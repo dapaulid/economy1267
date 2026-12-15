@@ -2,6 +2,7 @@
  * Schnelle Prüfungen der Debug-Werkzeuge: Token-Format, Prüfsumme und Springen in der App.
  * Läuft vor dem Regressionstest (npm test), dauert wenige Sekunden.
  */
+import { readFileSync } from "node:fs";
 import { NullSound } from "../src/audio/sound";
 import { formatToken, parseToken, tokenLink } from "../src/game/state-token";
 import { stateHash } from "../src/game/state-hash";
@@ -40,7 +41,6 @@ check("ohne chk und type", JSON.stringify(parsed("v=1&map=1&ai=2&step=3")) === J
 check("v muss am Anfang des Tokens stehen", parsed("step=3&ai=2&map=1&v=1").ok === false); // v muss vorn stehen (Beginn des Tokens)
 check("Token in einem Link", JSON.stringify(parsed(tokenLink("file:///C:/x/index.html", sample))) === JSON.stringify({ ok: true, token: sample }));
 check("Token in der Zeile 'Zustand:'", parsed(`Zustand: ${formatToken(sample)}`).ok === true);
-check("Token im ganzen Debug-Text", parsed(`Modus: pause\nSpielfeld: 19\nZustand: ${formatToken(sample)}\nNachspielen: x --state "${formatToken(sample)}"\n`).ok === true);
 check("Token mit Anführungszeichen", parsed(`"${formatToken(sample)}"`).ok === true);
 check("Ablehnung: Version 2", parsed("v=2&map=1&ai=2&step=3").ok === false);
 check("Ablehnung: type=save", parsed("v=1&type=save&map=1&ai=2&step=3").ok === false);
@@ -55,6 +55,19 @@ check("Prüfsumme: gleiche Partie, gleicher Wert", reference(7, 4711, 800) === r
 check("Prüfsumme: anderer Schritt, anderer Wert", reference(7, 4711, 800) !== reference(7, 4711, 801));
 check("Prüfsumme: anderer KI-Startwert, anderer Wert", reference(7, 4711, 800) !== reference(7, 4712, 800));
 check("Prüfsumme: 1998-Modus macht einen Unterschied (nach dem Hausbau)", reference(7, 4711, 6000, true) !== reference(7, 4711, 6000, false));
+
+// ---- Beispiel-Tokens in Seite und Dokumentation ---------------------------------------------
+// Ein Beispiel mit chk, das nicht mehr stimmt (weil sich das Spiel geändert hat), wäre irreführend.
+for (const file of ["public/index.html", "README.md", "CLAUDE.md"]) {
+  const content = readFileSync(file, "utf8").replaceAll("&amp;", "&");
+  const examples = content.match(/v=1&type=demo&map=\d[^\s`"'<>]*/g) ?? [];
+  check(`${file}: enthält ein Beispiel-Token`, examples.length > 0);
+  for (const example of new Set(examples)) {
+    const result = parseToken(example);
+    const ok = result.ok && (!result.token.chk || reference(result.token.map, result.token.ai, result.token.step, result.token.cheat) === result.token.chk);
+    check(`${file}: Beispiel gültig und chk aktuell (${example})`, ok);
+  }
+}
 
 // ---- Springen in der App ----------------------------------------------------------------
 {

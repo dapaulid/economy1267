@@ -12,7 +12,7 @@ canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
 .tabs button,.bar button{background:#222;color:#aaa;border:1px solid #555;padding:5px 16px;font:inherit;cursor:pointer}
 .tabs button[aria-selected=true],.bar button[aria-pressed=true]{background:#00a;color:#fff;border-bottom-color:#00a}
 #timeline{flex:1;min-width:160px}
-textarea{width:100%;box-sizing:border-box;background:#111;color:#ddd;border:1px solid #555;font:13px ui-monospace,Consolas,monospace}
+#jump-text{flex:1;min-width:220px;box-sizing:border-box;padding:5px 8px;background:#111;color:#ddd;border:1px solid #555;font:13px ui-monospace,Consolas,monospace}
 summary{cursor:pointer;margin:8px 0}
 #debug{background:#111;color:#ddd;padding:8px;overflow-x:auto;font:13px/1.35 ui-monospace,Consolas,monospace;margin:8px 0 0}
 h2{font-size:16px;color:#ff5}
@@ -90,9 +90,12 @@ th{background:#00a;color:#fff}
 </div>
 <details>
 <summary>Zu einer Stelle springen</summary>
-<p>Einfügen: das Token (<code>v=1&amp;type=demo&amp;map=19&amp;ai=152459&amp;step=9254&amp;chk=...</code>). Ein Link oder der kopierte Debug-Text geht auch, das Token darin wird gefunden. Die Prüfsumme <code>chk</code> zeigt, ob dieselbe Partie herauskommt.</p>
-<textarea id=jump-text rows=3 spellcheck=false></textarea>
-<div class=bar><button id=jump-go>Springen</button> <span id=jump-message></span></div>
+<p>Token einfügen und Return drücken. Mit Tab im leeren Feld wird das graue Beispiel eingesetzt. Ein Link, der ein Token enthält, geht auch. Die Prüfsumme <code>chk</code> zeigt, ob dieselbe Partie herauskommt.</p>
+<form id=jump-form class=bar>
+<input id=jump-text type=text spellcheck=false autocomplete=off placeholder="v=1&amp;type=demo&amp;map=19&amp;ai=152459&amp;step=9254&amp;chk=207ca296" aria-label="Token">
+<button id=jump-go type=submit>Springen</button>
+</form>
+<p id=jump-message></p>
 </details>
 <pre id=debug>Kein Spiel gestartet.</pre>
 </div>

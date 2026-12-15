@@ -72,15 +72,25 @@ document.getElementById("debug-step")?.addEventListener("click", (event) => {
   (event.currentTarget as HTMLElement).blur();
 });
 const jumpMessage = document.getElementById("jump-message")!;
-document.getElementById("jump-go")?.addEventListener("click", (event) => {
-  const parsed = parseToken((document.getElementById("jump-text") as HTMLTextAreaElement).value);
+const jumpInput = document.getElementById("jump-text") as HTMLInputElement;
+// Tab im leeren Feld setzt das graue Beispiel (der Platzhalter) als Text ein. Die Seite hat es nur einmal.
+jumpInput.addEventListener("keydown", (event) => {
+  if (event.key === "Tab" && !event.shiftKey && jumpInput.value === "") {
+    event.preventDefault();
+    jumpInput.value = jumpInput.placeholder;
+  }
+});
+// Das Formular löst bei Return und beim Knopf dasselbe aus
+document.getElementById("jump-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const parsed = parseToken(jumpInput.value);
   if (parsed.ok) {
     app.jumpTo(parsed.token);
     jumpMessage.textContent = `Springe zu Spielfeld ${parsed.token.map}, Schritt ${parsed.token.step} ...`;
   } else {
     jumpMessage.textContent = parsed.error;
   }
-  (event.currentTarget as HTMLElement).blur();
+  jumpInput.blur();
 });
 
 /** Schiebt den Zeitstrahl auf die aktuelle Spielzeit, ausser man hält ihn gerade fest. */
@@ -126,6 +136,8 @@ if (location.search.includes("v=")) {
 
 addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  // In Eingabefeldern gehören die Tasten dem Feld: Ziffern, Leertaste und Buchstaben sind sonst Spieltasten
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (app.handleKey(event.code)) event.preventDefault();
 });
 addEventListener("blur", () => app.handleBlur());

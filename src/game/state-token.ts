@@ -57,7 +57,7 @@ function integer(params: URLSearchParams, name: string, max: number): number | s
  * Liest ein Token aus eingefügtem Text. Es gilt eine einzige Regel: Das Token beginnt bei `v=` (am
  * Anfang, nach einem Leerzeichen, einem `?` oder einem Anführungszeichen) und endet am nächsten
  * Leerzeichen. So funktionieren das reine Token, ein ganzer Link und die Zeile "Zustand: ..."
- * ohne Sonderfälle, und auch ein ganzer kopierter Debug-Text.
+ * ohne Sonderfälle.
  */
 export function parseToken(text: string): ParseResult {
   const found = /(?:^|[?\s"'])(v=[^\s#"']*)/.exec(text);
