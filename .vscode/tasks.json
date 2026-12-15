@@ -1,0 +1,44 @@
+{
+  // Strg+Umschalt+B startet "Build": baut einmal dist/index.html und beendet sich.
+  // "Watch" ist optional (baut und prüft Typen bei jeder Änderung im Hintergrund).
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build",
+      "type": "npm",
+      "script": "build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Watch: Build",
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "dev", "reveal": "silent" }
+    },
+    {
+      "label": "Watch: Typecheck",
+      "type": "shell",
+      "command": "npx tsc --noEmit --watch --preserveWatchOutput",
+      "isBackground": true,
+      "problemMatcher": "$tsc-watch",
+      "presentation": { "group": "dev", "reveal": "silent" }
+    },
+    {
+      "label": "Check (Typecheck + Simulation)",
+      "type": "npm",
+      "script": "check",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Watch",
+      "dependsOn": ["Watch: Build", "Watch: Typecheck"],
+      "dependsOrder": "parallel",
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}
