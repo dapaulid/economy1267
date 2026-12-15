@@ -16,7 +16,8 @@ npm install
 npm run dev         # baut bei jeder Änderung neu nach dist/index.html
 npm run build       # dist/index.html (eine Datei, JS und Schrift eingebettet)
 npm run typecheck   # tsc --noEmit, strikt (noUnusedLocals/Parameters sind an)
-npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall (npm run simulate 5 = fünf Spielfelder)
+npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall (npm run simulate -- 5 = fünf Spielfelder)
+npm run simulate -- --map 7 [--ai 4711]   # eine Partie mit Einzelheiten (Absicht, Stillstand jeder Figur)
 npm test            # Regressionstest: 8 feste Partien gegen test/golden.json (dauert ca. 40 s)
 npm test -- --update  # neuen Sollstand speichern, nur nach bewusster Verhaltensänderung
 npm run check       # typecheck + test (das läuft auch bei GitHub vor dem Veröffentlichen)
@@ -33,6 +34,7 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 * **Der Bildschirm ist der Spielstand.** Wie im Original erkennt das Spiel Bäume, Felsen, Gegenstände, Türen und Tore an Zeichen und Farbe (`Tiles`, `Glyph`, `Color`). Eingänge sind unsichtbare schwarze Buchstaben auf Schwarz (`Door` in `buildings.ts`). Gesperrte Zellen (`lock`) sind Fundamente.
 * **Spielzeit statt Uhrzeit.** `world.time` läuft nur in `Game.update(dt)`. Nie `performance.now()` oder `Date.now()` in der Spiellogik benutzen. Pause heisst: `update` nicht aufrufen.
 * **Dieselben Aktionen für alle.** Mensch (`HumanController`), Computer (`ComputerBrain`) und Arbeiter (`WorkerBrain`) rufen `Actions` und `Builder` auf. Keine Sonderwege für die KI.
+* **Debug-Ansicht:** Unter dem Spielfeld gibt es die Reiter "Hilfe" und "Debug" (`public/index.html`, Reiterlogik in `main.ts`, Text aus `ui/debug.ts`). Sie zeigt Spielfeld, **KI-Startwert**, Spielzeit, Schritte und pro Figur Position, Last, Absicht (`Brain.intent`, in Worten) und die Zeit ohne Fortschritt (`game/progress.ts`, ab 3 min mit Warnung). Der Browser würfelt den KI-Startwert bei jedem Start neu (`App.aiSeed`, `Rng`), also ist jede beobachtete Partie mit `npm run simulate -- --map N --ai WERT` exakt nachspielbar. Neue Entscheidungszweige in der KI setzen bitte `this.intent`.
 * **Gehirne** implementieren `Brain` (`interval`, `think()`, optional `onRaid()`) und hängen an `unit.brain`.
 * **Neues Gebäude:** Eintrag in `BUILDINGS` und `B` (`buildings.ts`), Türverhalten in `Actions.enterDoor` (Buchstabe in `Door`), ggf. Spezialfall in `Builder.finish`. Bautaste = Index + 1.
 * **Wegsuche** (`Pathfinder`) ist eine Breitensuche über freie Felder (`ch == 32 && !lock`). Das Ziel darf ein Hindernis sein. Die Richtungsreihenfolge `DIRECTIONS` bestimmt die Wegwahl bei Gleichstand.
@@ -61,5 +63,5 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 
 ## Bekannte offene Punkte
 
-* In der Simulation endet etwa jede vierte Partie nach 30 Minuten ohne Sieger, teils mit 0 Arbeitern (im Golden-Stand z.B. Spielfeld 7 und 8). Ob das ein altes KI-Verhalten oder ein Portierungsfehler ist, ist ungeklärt. Dank festem Zufall lassen sich diese Partien jetzt gezielt nachspielen: zuerst nachsehen, wo der Computer hängt (Baustelle, Bauplatz, Material).
+* In der Simulation endet noch etwa jede zwölfte Partie nach 30 Minuten ohne Sieger (Spielfeld 1 bis 40: Nr. 18, 19, 38). Behoben ist das Pendeln beim Wegtragen von Material in `clearSpaceFor` (früher Nr. 7 und 8). Die übrigen sind andere Fehler, laut Absicht-Anzeige (`npm run simulate -- --map N`): **Nr. 19**: beide wollen das Weltwunder bauen, finden keinen Platz und irren mit Brechstange bzw. Gold umher. **Nr. 38**: beide stehen bei "Bauen: Metzgerei" und bewegen sich nur hin und her, ohne Arbeiter. **Nr. 18**: Spieler 2 bewegt sich nie ("Bauen: Haus → irrt umher"), Spieler 1 steckt bei "Ware tragen: Weizen" fest. Das sind Ansatzpunkte, noch nicht untersucht.
 * Ideen, die Dani früher gut fand, aber noch nicht umgesetzt sind: Streik der Arbeiter ohne neue Wurst, Geologe, Trampelpfade, Watchdog gegen festgefahrene KI.

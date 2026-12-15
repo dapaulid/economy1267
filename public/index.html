@@ -7,6 +7,10 @@
 body{margin:0;background:#000;color:#aaa;font:15px/1.5 system-ui,sans-serif}
 main{max-width:960px;margin:auto;padding:12px}
 canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
+.tabs{display:flex;gap:4px;margin-top:12px;border-bottom:1px solid #555}
+.tabs button,#debug-copy{background:#222;color:#aaa;border:1px solid #555;padding:5px 16px;font:inherit;cursor:pointer}
+.tabs button[aria-selected=true]{background:#00a;color:#fff;border-bottom-color:#00a}
+#debug{background:#111;color:#ddd;padding:8px;overflow-x:auto;font:13px/1.35 ui-monospace,Consolas,monospace;margin:8px 0 0}
 h2{font-size:16px;color:#ff5}
 table{border-collapse:collapse;width:100%}
 th,td{border:1px solid #555;padding:5px 9px;text-align:left;vertical-align:top}
@@ -16,6 +20,11 @@ th{background:#00a;color:#fff}
 </style>
 <main>
 <canvas width="640" height="400"></canvas>
+<div class=tabs role=tablist>
+<button role=tab data-tab=help aria-selected=true aria-controls=panel-help>Hilfe</button>
+<button role=tab data-tab=debug aria-selected=false aria-controls=panel-debug>Debug</button>
+</div>
+<div id=panel-help role=tabpanel>
 <h2>So wird gespielt</h2>
 <p><b>Ziel:</b> Baue das Weltwunder und halte es 2 Minuten lang.</p>
 <h2>Steuerung</h2>
@@ -55,6 +64,12 @@ th{background:#00a;color:#fff}
 <li>Dieselbe Bautaste nochmals bricht den Bau ab. Das Material bleibt liegen.</li>
 <li>Wird das Tor Deines Weltwunders aufgebrochen, repariere es mit einem Stein. Der Countdown beginnt von vorn.</li>
 </ul>
+</div>
+<div id=panel-debug role=tabpanel hidden>
+<p>Zustand der laufenden Partie. Mit <b>Kopieren</b> lässt sich der Text in eine Fehlermeldung einfügen.</p>
+<button id=debug-copy>Kopieren</button>
+<pre id=debug>Kein Spiel gestartet.</pre>
+</div>
 </main>
 <!--GAME_SCRIPT-->
 </html>

@@ -13,12 +13,15 @@ export const STEP_MS = 20;
 /** Längste Partie in Minuten Spielzeit. */
 export const MAX_MINUTES = 30;
 
-/** Startwert des KI-Zufalls einer Partie. Getrennt von der Spielfeld-Nummer, aber daraus abgeleitet. */
-const aiSeed = (map: number): number => map * 7919 + 1998;
+/** Standard-Startwert des KI-Zufalls einer Partie: getrennt von der Spielfeld-Nummer, aber daraus abgeleitet. */
+export const defaultAiSeed = (map: number): number => map * 7919 + 1998;
 
-/** Eine neue Computer-gegen-Computer-Partie mit nachspielbarem Zufall. */
-export function newMatch(map: number): Game {
-  const random = new Rng(aiSeed(map)).asRandom();
+/**
+ * Eine neue Computer-gegen-Computer-Partie mit nachspielbarem Zufall. Spielfeld-Nummer und
+ * KI-Startwert zusammen bestimmen die Partie, so wie sie die Debug-Ansicht im Browser anzeigt.
+ */
+export function newMatch(map: number, aiSeed: number = defaultAiSeed(map)): Game {
+  const random = new Rng(aiSeed).asRandom();
   return new Game({ seed: map, computerControlled: [true, true], cheat1998: false, random }, new NullSound());
 }
 
@@ -54,8 +57,8 @@ export interface MatchResult {
 }
 
 /** Spielt eine Partie bis zum Sieg oder bis MAX_MINUTES vergangen sind. */
-export function playMatch(map: number): MatchResult {
-  const game = newMatch(map);
+export function playMatch(map: number, aiSeed?: number): MatchResult {
+  const game = newMatch(map, aiSeed);
   const checkpoints: string[] = [];
   let nextCheckpoint = 60_000;
   while (!game.winner && game.world.time < MAX_MINUTES * 60_000) {

@@ -2,7 +2,7 @@ import { TIMING } from "../config";
 import { Color } from "../core/charset";
 import type { Cell } from "../core/screen";
 import { Tiles, type ItemName } from "../game/tiles";
-import { B, Door } from "../game/buildings";
+import { B, BUILDINGS, Door } from "../game/buildings";
 import type { Game } from "../game/game";
 import type { Brain, Player } from "../game/units";
 import type { Wonder } from "../game/wonder";
@@ -47,6 +47,8 @@ interface Zone {
 export class ComputerBrain implements Brain {
   readonly interval = TIMING.COMPUTER_STEP;
   readonly label: string;
+  /** Was er beim letzten Gedanken vorhatte (für die Debug-Ansicht). */
+  intent = "";
 
   /** Frühester Zeitpunkt des nächsten Überfalls (nur für Räuber). */
   private raidAt: number;
@@ -83,6 +85,7 @@ export class ComputerBrain implements Brain {
     const booming = me.points < this.personality.houses;
     const trees = () => world.screen.count(isTree);
     const lying = (item: ItemName) => world.screen.count(isItem(item));
+    this.intent = "nichts zu tun";
 
     // 1. Angriff
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
@@ -96,6 +99,7 @@ export class ComputerBrain implements Brain {
 
     // 2. Wald aufforsten
     if (me.forests && !me.points && (held === "Setzling" || trees() < WOOD_LOW)) {
+      this.intent = "Wald aufforsten";
       if (!chores.forestry(me)) this.wander();
       return;
     }
@@ -104,15 +108,23 @@ export class ComputerBrain implements Brain {
     if (site) {
       const stuck = site.building !== B.FORESTER && site.needs.Holz > 0 && !me.forests &&
         held !== "Holz" && trees() === 0 && lying("Holz") === 0;
-      if (stuck) return builder.cancel(me);
+      if (stuck) {
+        this.intent = "Baustelle abbrechen (kein Holz mehr)";
+        return builder.cancel(me);
+      }
+      this.intent = `Baustelle beliefern: ${BUILDINGS[site.building].name}`;
       if (!chores.supply(me, site)) this.wander();
       return;
     }
 
     // 4. Eigenes Weltwunder: nur noch das Tor reparieren, falls es aufgebrochen wurde
     if (ownWonder) {
-      if (ownWonder.held) return;
+      if (ownWonder.held) {
+        this.intent = "Weltwunder: Tor halten (wartet)";
+        return;
+      }
       if (held === "Stein") {
+        this.intent = "Weltwunder: Tor reparieren";
         const moved = pathfinder.thenDo(
           me,
           (_cell, y, x) => y === ownWonder.row && x === ownWonder.col,
@@ -120,9 +132,11 @@ export class ComputerBrain implements Brain {
         );
         if (!moved) this.wander();
       } else if (held) {
+        this.intent = "Weltwunder: Last ablegen";
         actions.putDown(me);
-      } else if (!pathfinder.approach(me, isItem("Stein")) && !pathfinder.work(me, isStoneRock)) {
-        this.wander();
+      } else {
+        this.intent = "Weltwunder: Stein für das Tor besorgen";
+        if (!pathfinder.approach(me, isItem("Stein")) && !pathfinder.work(me, isStoneRock)) this.wander();
       }
       return;
     }
@@ -137,7 +151,11 @@ export class ComputerBrain implements Brain {
 
     // 5. Waren dorthin tragen, wo sie gebraucht werden (nur solange er noch "boomt")
     const destination = this.destinationFor(held);
-    if (destination && booming && pathfinder.approach(me, destination)) return;
+    if (destination && booming) {
+      this.intent = `Ware tragen: ${held}`;
+      if (pathfinder.approach(me, destination)) return;
+      this.intent = "nichts zu tun";
+    }
 
     // Was als Nächstes gebaut wird. Ein Räuber wartet erst ab, ob der Gegner die Produktionsgebäude baut.
     const steps = (booming ? this.buildOrder : [[Door.WORKSHOP, B.WORKSHOP] as BuildStep]).filter(
@@ -150,6 +168,7 @@ export class ComputerBrain implements Brain {
 
     // 6. Genug Häuser: Überschuss in einer Burg lagern (nur bei viel Platz), sonst Wald oder Weltwunder
     if (wanted === undefined && !booming) {
+      this.intent = "Burg als Lager bauen";
       if (!me.castle && lying("Holz") + lying("Stein") >= SURPLUS_FOR_CASTLE && this.place(B.CASTLE, [2])) {
         if (me.site) me.castle = true;
         return;
@@ -158,22 +177,33 @@ export class ComputerBrain implements Brain {
     }
 
     if (wanted !== undefined) {
+      this.intent = `Bauen: ${BUILDINGS[wanted].name}`;
       if (!this.place(wanted, [2, 1]) && !this.clearSpaceFor(wanted)) this.wander();
       return;
     }
 
     // 7. Nichts zu bauen: Waren transportieren und Vorrat halten
-    if (held) return actions.putDown(me);
+    if (held) {
+      this.intent = "Vorrat: Last ablegen";
+      return actions.putDown(me);
+    }
     const sinks: readonly (readonly [ItemName, boolean])[] = [
       ["Wurst", this.hasOwnHouse()],
       ["Schwein", this.has(Door.BUTCHER)],
       ["Weizen", this.has(Door.STY)],
     ];
-    for (const [item, needed] of sinks) if (needed && pathfinder.approach(me, isItem(item))) return;
-    if (
-      (this.has(Door.STY) && pathfinder.work(me, isRipeWheat)) ||
-      (this.has(Door.FARM) && pathfinder.work(me, isPond))
-    ) {
+    for (const [item, needed] of sinks) {
+      if (needed && pathfinder.approach(me, isItem(item))) {
+        this.intent = `Vorrat: ${item} einsammeln`;
+        return;
+      }
+    }
+    if (this.has(Door.STY) && pathfinder.work(me, isRipeWheat)) {
+      this.intent = "Vorrat: Weizen ernten";
+      return;
+    }
+    if (this.has(Door.FARM) && pathfinder.work(me, isPond)) {
+      this.intent = "Vorrat: Wasser für den Acker holen";
       return;
     }
     const stock = [
@@ -181,7 +211,10 @@ export class ComputerBrain implements Brain {
       ["Stein", isStoneRock],
     ] as const;
     for (const [item, source] of stock) {
-      if (lying(item) < STOCK_LIMIT && pathfinder.work(me, source)) return;
+      if (lying(item) < STOCK_LIMIT && pathfinder.work(me, source)) {
+        this.intent = `Vorrat: ${item} sammeln`;
+        return;
+      }
     }
   }
 
@@ -201,11 +234,15 @@ export class ComputerBrain implements Brain {
     if (held === "Brechstange") {
       const raidSite = rival.site && RAID_TARGETS.includes(rival.site.building) ? rival.site : null;
       if (target?.held) {
+        this.intent = "Angriff: Tor des Weltwunders aufbrechen";
         const hit = pathfinder.thenDo(me, (_c, y, x) => y === target.row && x === target.col, () => actions.act(me));
         if (!hit) this.wander();
       } else if (this.personality.raider && raidSite) {
+        this.intent = "Angriff: gegnerisches Fundament zerstören";
         const hit = pathfinder.thenDo(me, (_c, y, x) => raidSite.contains(y, x), () => actions.act(me));
         if (!hit) this.wander();
+      } else {
+        this.intent = "Angriff: Brechstange bereit, wartet auf ein Ziel";
       }
       return;
     }
@@ -213,6 +250,7 @@ export class ComputerBrain implements Brain {
     // Werkstätten zuerst: ohne Schmiede keine Brechstange, ohne Werkstatt keine Picke für das Eisen
     for (const [door, building] of [[Door.SMITHY, B.SMITHY], [Door.WORKSHOP, B.WORKSHOP]] as const) {
       if (this.has(door)) continue;
+      this.intent = `Angriff: ${BUILDINGS[building].name} bauen`;
       if (me.site && me.site.building !== building) builder.cancel(me);
       if (me.site) {
         if (!chores.supply(me, me.site)) this.wander();
@@ -223,15 +261,20 @@ export class ComputerBrain implements Brain {
     }
 
     const wander = () => this.wander();
+    this.intent = "Angriff: Material für die Brechstange suchen";
     if (held === "Eisen") {
+      this.intent = "Angriff: Eisen zur Schmiede tragen";
       if (!pathfinder.approach(me, isDoor(Door.SMITHY))) wander();
     } else if (held === "Picke") {
+      this.intent = "Angriff: Eisenader anschlagen";
       const found =
         pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
       if (!found) wander();
     } else if (held === "Holz") {
+      this.intent = "Angriff: Holz zur Werkstatt tragen";
       if (!pathfinder.approach(me, isDoor(Door.WORKSHOP))) wander();
     } else if (held) {
+      this.intent = "Angriff: Last ablegen";
       actions.putDown(me);
     } else {
       const items: readonly ItemName[] = ["Brechstange", "Eisen", "Picke", "Holz"];
@@ -294,26 +337,29 @@ export class ComputerBrain implements Brain {
     }
     const zone = this.zone;
     if (!zone) return false;
+    const name = BUILDINGS[building].name;
 
     const { top, left, right } = placement.reach(building);
     const inside = (y: number, x: number) =>
       y >= zone.row + top && y <= zone.row && x >= zone.col + left && x <= zone.col + right;
 
     if (me.item) {
-      // Erst die Hände leeren: ausserhalb des Bauplatzes ablegen
-      const at = world.near(me.row, me.col, inside);
-      const dumped =
-        at &&
-        pathfinder.thenDo(me, (_c, y, x) => y === at[0] && x === at[1], (y, x) => {
-          if (me.item) world.drop(y, x, me.item);
-          me.item = null;
-        });
+      this.intent = `Platz räumen für ${name}: Last ablegen`;
+      // Erst die Hände leeren: auf dem nächsten freien Feld ausserhalb des Bauplatzes ablegen.
+      // Die Wegsuche wählt das nächste passende Feld bei jedem Schritt selbst und verkürzt so
+      // den Weg stetig. (Ein vorab gewähltes Ziel mit `world.near` wechselte von Feld zu Feld
+      // und liess die Figur ewig zwischen zwei Positionen pendeln.)
+      const dumped = pathfinder.thenDo(me, (_c, y, x) => world.free(y, x) && !inside(y, x), (y, x) => {
+        if (me.item) world.drop(y, x, me.item);
+        me.item = null;
+      });
       if (!dumped) actions.putDown(me);
       return true;
     }
 
     const removable = (cell: Cell): boolean =>
       Tiles.itemAt(cell) !== undefined || Tiles.isTree(cell) || Tiles.isRock(cell, Color.DARK_GRAY);
+    this.intent = `Platz räumen für ${name}: Hindernis entfernen`;
     const cleared = pathfinder.thenDo(
       me,
       (cell, y, x) => inside(y, x) && removable(cell),
@@ -366,6 +412,7 @@ export class ComputerBrain implements Brain {
 
   /** Ein zufälliger Schritt, wenn nichts anderes geht. */
   private wander(): void {
+    this.intent += " → irrt umher (nichts Passendes gefunden)";
     const [dr, dc] = pick(DIRECTIONS, this.game.world.random);
     this.game.actions.move(this.me, dr, dc);
   }

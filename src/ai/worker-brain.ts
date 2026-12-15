@@ -17,6 +17,7 @@ const STOCK_LIMIT = 8;
  */
 export class WorkerBrain implements Brain {
   readonly interval = TIMING.WORKER_STEP;
+  intent = "";
 
   constructor(
     private readonly game: Game,
@@ -33,18 +34,29 @@ export class WorkerBrain implements Brain {
       (world.screen.count(isTree) < FOREST_LIMIT || worker.item === "Setzling") &&
       chores.forestry(worker)
     ) {
+      this.intent = "Förster: Wald pflanzen";
       return;
     }
-    if (owner.site && chores.supply(worker, owner.site)) return;
-    if (worker.item) return actions.putDown(worker);
+    if (owner.site && chores.supply(worker, owner.site)) {
+      this.intent = "Baustelle beliefern";
+      return;
+    }
+    if (worker.item) {
+      this.intent = "Last ablegen";
+      return actions.putDown(worker);
+    }
 
     const stock = [
       ["Holz", isTree],
       ["Stein", isStoneRock],
     ] as const;
     for (const [item, source] of stock) {
-      if (world.screen.count(isItem(item)) < STOCK_LIMIT && pathfinder.work(worker, source)) return;
+      if (world.screen.count(isItem(item)) < STOCK_LIMIT && pathfinder.work(worker, source)) {
+        this.intent = `Vorrat: ${item} sammeln`;
+        return;
+      }
     }
+    this.intent = "nichts zu tun";
   }
 
   /** Die ersten Arbeiter eines Spielers sind Förster, so viele wie er Förstereien hat. */

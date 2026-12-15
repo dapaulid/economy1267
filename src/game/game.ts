@@ -9,6 +9,7 @@ import { shuffle, type Random } from "../util/random";
 import { Actions, type ActionHooks } from "./actions";
 import { Builder } from "./builder";
 import { Placement } from "./placement";
+import { ProgressWatch } from "./progress";
 import { Player, START_POSITIONS, Worker, type Unit } from "./units";
 import { World } from "./world";
 
@@ -39,6 +40,10 @@ export class Game implements ActionHooks {
   readonly actions: Actions;
   readonly pathfinder: Pathfinder;
   readonly chores: Chores;
+  readonly progress: ProgressWatch;
+
+  /** Anzahl der Spielschritte (update-Aufrufe) seit dem Start. Nur zur Anzeige. */
+  ticks = 0;
 
   /** Der Gewinner, sobald es einen gibt. Danach vergeht keine Spielzeit mehr. */
   winner: Player | null = null;
@@ -53,6 +58,7 @@ export class Game implements ActionHooks {
     this.actions = new Actions(this.world, this.builder, this);
     this.pathfinder = new Pathfinder(this.world, this.actions);
     this.chores = new Chores(this);
+    this.progress = new ProgressWatch(this.world);
 
     this.world.generate(options.seed);
     this.createPlayers();
@@ -84,6 +90,7 @@ export class Game implements ActionHooks {
   update(dt: number): void {
     if (this.winner) return;
     const { world } = this;
+    this.ticks++;
     world.time += dt;
 
     this.growSaplings();
@@ -96,6 +103,7 @@ export class Game implements ActionHooks {
       for (const player of world.players) this.think(player);
     }
     this.refreshPlayerGlyphs();
+    this.progress.update();
   }
 
   /** Ruft das Gehirn einer Figur auf, wenn sie dran und nicht beschäftigt ist. */

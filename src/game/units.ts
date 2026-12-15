@@ -12,6 +12,8 @@ export interface Brain {
   readonly interval: number;
   /** Anzeigename in der Statuszeile (nur bei Computerspielern). */
   readonly label?: string;
+  /** Was das Gehirn beim letzten Gedanken vorhatte, in Worten (für die Debug-Ansicht). */
+  readonly intent?: string;
   think(): void;
   /** Wird gemeldet, wenn ein Überfall mit der Brechstange gelungen ist. */
   onRaid?(): void;

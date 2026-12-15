@@ -64,6 +64,13 @@ public/index.html    Seitenvorlage mit der Spielanleitung
   ein fester Startwert). `Game.createPlayers` und die KI rufen ihn in fester Reihenfolge auf. Wer sie
   ändert, verändert auch die Partien einer Spielfeld-Nummer.
 
+## Debug-Ansicht
+
+Unter dem Spielfeld wechselt der Reiter **Debug** auf eine Textansicht der laufenden Partie: Spielzeit,
+Schritte, pro Figur Position, Last, Absicht und die Zeit ohne Fortschritt. Dazu der **KI-Startwert**:
+Mit Spielfeld-Nummer und KI-Startwert lässt sich eine beobachtete Demo-Partie in der Simulation exakt
+nachspielen (`npm run simulate -- --map 7 --ai 4711`). Mit "Kopieren" landet der Text in der Zwischenablage.
+
 ## Steuerung
 
 Spieler 1: Pfeile, Leertaste = Aktion, 1–9 = bauen, 0 = ablegen.

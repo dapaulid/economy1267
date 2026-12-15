@@ -5,6 +5,7 @@ import type { Sound } from "../audio/sound";
 import { Game } from "../game/game";
 import type { Player } from "../game/units";
 import type { ScreenView } from "../render/renderer";
+import { Rng } from "../util/rng";
 import { HumanController } from "./human-controller";
 import { Hud } from "./hud";
 import { PLAYER_ONE_KEYS, PLAYER_TWO_KEYS, isGameKey } from "./key-bindings";
@@ -43,7 +44,14 @@ export class App {
   private readonly hud = new Hud();
   private readonly menuScreen = new Screen();
   private controllers: HumanController[] = [];
-  private kind: GameKind = "twoPlayers";
+  /** Welche Spielart gerade läuft oder zuletzt gewählt wurde. */
+  kind: GameKind = "twoPlayers";
+  /**
+   * Startwert des KI-Zufalls der laufenden Partie. Er wird bei jedem Start neu gewürfelt, aber
+   * gemerkt und in der Debug-Ansicht angezeigt: Spielfeld-Nummer plus dieser Wert ergeben
+   * dieselbe Partie in der Simulation (npm run simulate -- --map N --ai WERT).
+   */
+  aiSeed = 0;
   private lastTimestamp: number | null = null;
   /** Wie lange das Siegbild schon steht (für den Neustart im Demo-Modus). */
   private winTime = 0;
@@ -139,7 +147,9 @@ export class App {
     const seed = (this.menu.seedNumber || Date.now()) >>> 0;
     const computerControlled: [boolean, boolean] =
       this.kind === "twoPlayers" ? [false, false] : this.kind === "vsComputer" ? [false, true] : [true, true];
-    const game = new Game({ seed, computerControlled, cheat1998: this.menu.cheat1998 }, this.sound);
+    this.aiSeed = Math.floor(Math.random() * 0x100000000);
+    const random = new Rng(this.aiSeed).asRandom();
+    const game = new Game({ seed, computerControlled, cheat1998: this.menu.cheat1998, random }, this.sound);
     this.game = game;
     this.controllers = [];
     const keys = [PLAYER_ONE_KEYS, PLAYER_TWO_KEYS];
