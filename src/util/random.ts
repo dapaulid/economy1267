@@ -8,13 +8,20 @@
 export type Random = () => number;
 
 /**
- * Mischt eine Liste zufällig und liefert eine Kopie (das Original bleibt unverändert).
+ * Mischt eine Liste zufällig (Fisher-Yates) und liefert eine Kopie (das Original bleibt unverändert).
  *
- * Achtung: `sort` mit zufälligem Vergleich mischt nicht gleichmässig. Das ist beabsichtigt
- * unverändert geblieben, denn eine andere Mischung würde die Partien aller Spielfelder ändern.
+ * Bewusst von Hand und nicht mit `sort(() => random() - 0.5)`: Bei einem zufälligen Vergleich legt
+ * der Sprachstandard nicht fest, wie oft und in welcher Reihenfolge die Engine ihn aufruft. Node und
+ * die Browser verbrauchen dann verschieden viele Zufallszahlen, und eine Partie mit gleichem
+ * Startwert verläuft nicht mehr gleich. Hier ist der Verbrauch fest: n-1 Zahlen für n Elemente.
  */
 export function shuffle<T>(items: readonly T[], random: Random): T[] {
-  return [...items].sort(() => random() - 0.5);
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
 }
 
 /** Zufälliges Element einer nicht leeren Liste. */
