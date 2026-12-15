@@ -14,6 +14,17 @@ export class NullSound implements Sound {
   }
 }
 
+/** Reicht Töne durch oder schluckt sie, z.B. beim Vorspulen und Zeitraffer. */
+export class SwitchableSound implements Sound {
+  muted = false;
+
+  constructor(private readonly inner: Sound) {}
+
+  beep(frequency: number, seconds?: number, delay?: number): void {
+    if (!this.muted) this.inner.beep(frequency, seconds, delay);
+  }
+}
+
 /** Echter Ton im Browser. Der AudioContext entsteht erst beim ersten Ton. */
 export class SquareWaveSound implements Sound {
   private context: AudioContext | null = null;

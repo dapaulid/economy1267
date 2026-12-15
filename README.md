@@ -69,7 +69,10 @@ public/index.html    Seitenvorlage mit der Spielanleitung
 Unter dem Spielfeld wechselt der Reiter **Debug** auf eine Textansicht der laufenden Partie: Spielzeit,
 Schritte, pro Figur Position, Last, Absicht und die Zeit ohne Fortschritt. Dazu der **KI-Startwert**:
 Mit Spielfeld-Nummer und KI-Startwert lässt sich eine beobachtete Demo-Partie in der Simulation exakt
-nachspielen (`npm run simulate -- --map 7 --ai 4711`). Mit "Kopieren" landet der Text in der Zwischenablage.
+nachspielen (`npm run simulate -- --map 7 --ai 4711`) und umgekehrt eine Simulation im Browser ansehen:
+`index.html?map=7&ai=4711&t=900` startet diese Demo und spult 900 Sekunden vor. Der Knopf "Link zu dieser
+Stelle kopieren" erzeugt so einen Link, die Tempo-Knöpfe (×1 bis ×64) beschleunigen die Demo. Möglich ist das,
+weil die Spielzeit immer in festen 20-ms-Schritten läuft.
 
 ## Steuerung
 

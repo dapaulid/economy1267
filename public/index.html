@@ -8,8 +8,9 @@ body{margin:0;background:#000;color:#aaa;font:15px/1.5 system-ui,sans-serif}
 main{max-width:960px;margin:auto;padding:12px}
 canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
 .tabs{display:flex;gap:4px;margin-top:12px;border-bottom:1px solid #555}
-.tabs button,#debug-copy{background:#222;color:#aaa;border:1px solid #555;padding:5px 16px;font:inherit;cursor:pointer}
-.tabs button[aria-selected=true]{background:#00a;color:#fff;border-bottom-color:#00a}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tabs button,.bar button{background:#222;color:#aaa;border:1px solid #555;padding:5px 16px;font:inherit;cursor:pointer}
+.tabs button[aria-selected=true],.bar button[aria-pressed=true]{background:#00a;color:#fff;border-bottom-color:#00a}
 #debug{background:#111;color:#ddd;padding:8px;overflow-x:auto;font:13px/1.35 ui-monospace,Consolas,monospace;margin:8px 0 0}
 h2{font-size:16px;color:#ff5}
 table{border-collapse:collapse;width:100%}
@@ -66,8 +67,16 @@ th{background:#00a;color:#fff}
 </ul>
 </div>
 <div id=panel-debug role=tabpanel hidden>
-<p>Zustand der laufenden Partie. Mit <b>Kopieren</b> lässt sich der Text in eine Fehlermeldung einfügen.</p>
-<button id=debug-copy>Kopieren</button>
+<p>Zustand der laufenden Partie. Der Text lässt sich in eine Fehlermeldung einfügen, der Link öffnet dieselbe Demo-Partie an derselben Stelle, auch auf einem anderen Rechner.</p>
+<div class=bar>
+<button id=debug-copy>Text kopieren</button>
+<button id=debug-link title="Öffnet dieselbe Partie an derselben Stelle wieder (nur Demo)">Link zu dieser Stelle kopieren</button>
+<span>Tempo:</span>
+<button class=speed data-speed=1 aria-pressed=true>×1</button>
+<button class=speed data-speed=4 aria-pressed=false>×4</button>
+<button class=speed data-speed=16 aria-pressed=false>×16</button>
+<button class=speed data-speed=64 aria-pressed=false>×64</button>
+</div>
 <pre id=debug>Kein Spiel gestartet.</pre>
 </div>
 </main>

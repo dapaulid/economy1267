@@ -28,9 +28,10 @@ export function debugText(app: App): string {
   lines.push(
     `Spielfeld: ${game.options.seed}   KI-Startwert: ${app.aiSeed}`,
     `Nachspielen (nur Demo): npm run simulate -- --map ${game.options.seed} --ai ${app.aiSeed}`,
-    `Spielzeit: ${clock(world.time)}   Schritte: ${game.ticks}`,
+    `Spielzeit: ${clock(world.time)}   Schritte: ${game.ticks}   Tempo: ×${app.speed}`,
     `Bäume: ${world.screen.count(isTree)}   Holz am Boden: ${world.screen.count(isItem("Holz"))}   ` +
       `Stein am Boden: ${world.screen.count(isItem("Stein"))}   Weltwunder: ${world.wonders.length}`,
+    ...(game.options.cheat1998 ? ["Achtung: 1998-Modus ist an, die Simulation kennt ihn nicht (Nachspielen weicht ab)."] : []),
     "",
   );
 

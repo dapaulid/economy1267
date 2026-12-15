@@ -1,7 +1,7 @@
 import { TIMING } from "../config";
 import { Color } from "../core/charset";
 import { Screen } from "../core/screen";
-import type { Sound } from "../audio/sound";
+import { SwitchableSound, type Sound } from "../audio/sound";
 import { Game } from "../game/game";
 import type { Player } from "../game/units";
 import type { ScreenView } from "../render/renderer";
@@ -41,6 +41,8 @@ export class App {
   game: Game | null = null;
 
   private readonly menu: Menu;
+  /** Schaltet den Ton beim Vorspulen und im Zeitraffer ab. */
+  private readonly gate: SwitchableSound;
   private readonly hud = new Hud();
   private readonly menuScreen = new Screen();
   private controllers: HumanController[] = [];
@@ -52,16 +54,21 @@ export class App {
    * dieselbe Partie in der Simulation (npm run simulate -- --map N --ai WERT).
    */
   aiSeed = 0;
+  /** Zeitraffer: Wie viel schneller als in Echtzeit die Spielzeit läuft (1, 4, 16 ...). */
+  speed = 1;
+  /** Zeit, die noch nicht für einen ganzen Spielschritt gereicht hat (Millisekunden). */
+  private pending = 0;
   private lastTimestamp: number | null = null;
   /** Wie lange das Siegbild schon steht (für den Neustart im Demo-Modus). */
   private winTime = 0;
 
   constructor(
     private readonly view: ScreenView,
-    private readonly sound: Sound,
+    sound: Sound,
     private readonly hooks: AppHooks,
   ) {
-    this.menu = new Menu(sound);
+    this.gate = new SwitchableSound(sound);
+    this.menu = new Menu(this.gate);
   }
 
   /** Der Bildschirm, der gerade angezeigt wird. */
@@ -100,7 +107,13 @@ export class App {
   private advanceGame(dt: number): void {
     const game = this.game;
     if (!game) return;
-    game.update(dt);
+    // Die Spielzeit läuft in festen Schritten, unabhängig von der Bilddauer (siehe TIMING.STEP).
+    this.gate.muted = this.speed > 1;
+    this.pending += dt * this.speed;
+    while (this.pending >= TIMING.STEP && !game.winner) {
+      game.update(TIMING.STEP);
+      this.pending -= TIMING.STEP;
+    }
     this.hud.draw(game.world.screen, game);
     if (game.winner) this.showWinner(game.winner);
   }
@@ -143,13 +156,33 @@ export class App {
 
   // ---- Betriebsartwechsel -------------------------------------------------------
 
-  private startGame(): void {
-    const seed = (this.menu.seedNumber || Date.now()) >>> 0;
+  /**
+   * Startet eine Demo mit vorgegebenen Werten, z.B. aus einem Link der Debug-Ansicht.
+   * `skipSeconds` spult die Partie zuerst ohne Bild und Ton vor, um die Stelle zu erreichen.
+   */
+  startReplay(seed: number, aiSeed: number, skipSeconds = 0): void {
+    this.kind = "demo";
+    this.startGame({ seed: seed >>> 0, aiSeed: aiSeed >>> 0, cheat1998: false });
+    const game = this.game;
+    if (!game) return;
+    this.gate.muted = true;
+    for (let t = 0; t < skipSeconds * 1000 && !game.winner; t += TIMING.STEP) game.update(TIMING.STEP);
+  }
+
+  /** Stellt den Zeitraffer ein (1 = Echtzeit). */
+  setSpeed(speed: number): void {
+    this.speed = speed;
+  }
+
+  private startGame(fixed?: { seed: number; aiSeed: number; cheat1998: boolean }): void {
+    const seed = fixed?.seed ?? (this.menu.seedNumber || Date.now()) >>> 0;
     const computerControlled: [boolean, boolean] =
       this.kind === "twoPlayers" ? [false, false] : this.kind === "vsComputer" ? [false, true] : [true, true];
-    this.aiSeed = Math.floor(Math.random() * 0x100000000);
+    this.aiSeed = fixed?.aiSeed ?? Math.floor(Math.random() * 0x100000000);
+    this.speed = 1;
+    this.pending = 0;
     const random = new Rng(this.aiSeed).asRandom();
-    const game = new Game({ seed, computerControlled, cheat1998: this.menu.cheat1998, random }, this.sound);
+    const game = new Game({ seed, computerControlled, cheat1998: fixed?.cheat1998 ?? this.menu.cheat1998, random }, this.gate);
     this.game = game;
     this.controllers = [];
     const keys = [PLAYER_ONE_KEYS, PLAYER_TWO_KEYS];

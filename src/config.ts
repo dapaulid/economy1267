@@ -40,6 +40,12 @@ export const TIMING = {
   PATIENCE: 120_000,
   /** Demo-Modus: Pause nach einem Sieg bis zur nächsten Partie. */
   DEMO_RESTART: 8_000,
+  /**
+   * Fester Zeitschritt der Spielzeit. Die App rechnet immer in Schritten dieser Grösse, egal wie
+   * lange ein Bild dauert. So verläuft eine Partie mit gleichem Zufall auf jedem Rechner und
+   * in der Simulation gleich, und eine Demo lässt sich nachspielen.
+   */
+  STEP: 20,
   /** Längster Zeitsprung pro Bild. Schützt vor Sprüngen, wenn der Browser stockt. */
   MAX_FRAME: 250,
 } as const;

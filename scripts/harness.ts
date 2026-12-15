@@ -3,13 +3,13 @@
  * mit festem Zufall spielen. Dieselbe Spielfeld-Nummer ergibt so jedes Mal dieselbe Partie.
  */
 import { NullSound } from "../src/audio/sound";
-import { COLS, ROWS } from "../src/config";
+import { COLS, ROWS, TIMING } from "../src/config";
 import type { Screen } from "../src/core/screen";
 import { Game } from "../src/game/game";
 import { Rng } from "../src/util/rng";
 
 /** Zeitschritt pro Update in Millisekunden (wie ein Browser-Bild bei 50 Bildern pro Sekunde). */
-export const STEP_MS = 20;
+export const STEP_MS = TIMING.STEP;
 /** Längste Partie in Minuten Spielzeit. */
 export const MAX_MINUTES = 30;
 
