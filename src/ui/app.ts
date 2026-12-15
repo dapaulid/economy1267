@@ -3,6 +3,8 @@ import { Color } from "../core/charset";
 import { Screen } from "../core/screen";
 import { SwitchableSound, type Sound } from "../audio/sound";
 import { Game } from "../game/game";
+import { stateHash } from "../game/state-hash";
+import type { StateToken } from "../game/state-token";
 import type { Player } from "../game/units";
 import type { ScreenView } from "../render/renderer";
 import { Rng } from "../util/rng";
@@ -61,6 +63,21 @@ export class App {
   private lastTimestamp: number | null = null;
   /** Wie lange das Siegbild schon steht (für den Neustart im Demo-Modus). */
   private winTime = 0;
+  /** Spielzeit, bis zu der gerade ohne Echtzeit vorgespult wird (Millisekunden), sonst null. */
+  private seekTarget: number | null = null;
+  /** Spielzeit, bei der das Vorspulen begann (für die Fortschrittsanzeige). */
+  private seekFrom = 0;
+  /**
+   * Wie viel Rechenzeit das Vorspulen pro Bild höchstens braucht (Millisekunden). Der Rest folgt im
+   * nächsten Bild, so bleibt die Seite bedienbar. Tests setzen Infinity.
+   */
+  seekBudgetMs = 25;
+  /** Prüfsumme, die nach dem nächsten Sprung zutreffen soll (aus einem Token), sonst null. */
+  private expected: { step: number; chk: string } | null = null;
+  /** Ergebnis der letzten Token-Prüfung: stimmt der Zustand mit der Prüfsumme des Tokens überein? */
+  lastCheck: { ok: boolean; expected: string; actual: string; step: number } | null = null;
+  /** Die späteste Spielzeit, die in dieser Partie erreicht wurde (Millisekunden). Das Ende des Zeitstrahls. */
+  furthestMs = 0;
 
   constructor(
     private readonly view: ScreenView,
@@ -88,6 +105,10 @@ export class App {
 
   /** Lässt `dt` Millisekunden vergehen und zeichnet die Statusanzeige. */
   advance(dt: number): void {
+    if (this.game && this.seekTarget !== null) {
+      this.runSeek();
+      return;
+    }
     switch (this.mode) {
       case "game":
         this.advanceGame(dt);
@@ -114,8 +135,110 @@ export class App {
       game.update(TIMING.STEP);
       this.pending -= TIMING.STEP;
     }
+    this.furthestMs = Math.max(this.furthestMs, game.world.time);
     this.hud.draw(game.world.screen, game);
     if (game.winner) this.showWinner(game.winner);
+  }
+
+  // ---- Vorspulen und Zeitstrahl (nur Demo) ------------------------------------------
+
+  /** Wie weit das Vorspulen ist (0 bis 1), oder null, wenn gerade nicht vorgespult wird. */
+  get seekProgress(): number | null {
+    if (!this.game || this.seekTarget === null) return null;
+    const span = this.seekTarget - this.seekFrom;
+    return span <= 0 ? 1 : Math.min(1, (this.game.world.time - this.seekFrom) / span);
+  }
+
+  /** Rechnet in einer Portion weiter bis zur Zielzeit, ohne Echtzeit und ohne Ton. */
+  private runSeek(): void {
+    const game = this.game;
+    const target = this.seekTarget;
+    if (!game || target === null) return;
+    this.gate.muted = true;
+    const started = performance.now();
+    while (game.world.time < target && !game.winner) {
+      game.update(TIMING.STEP);
+      // Die Uhr nur alle 64 Schritte lesen, sie ist teurer als ein Spielschritt
+      if ((game.ticks & 63) === 0 && performance.now() - started > this.seekBudgetMs) break;
+    }
+    this.furthestMs = Math.max(this.furthestMs, game.world.time);
+    this.hud.draw(game.world.screen, game);
+    if (game.world.time >= target || game.winner) {
+      this.seekTarget = null;
+      this.pending = 0;
+      this.verifyToken();
+      if (this.mode === "pause") this.drawPauseBanner();
+      else if (game.winner) this.showWinner(game.winner);
+    }
+  }
+
+  /**
+   * Springt in der laufenden Demo zu dieser Spielzeit. Vorwärts rechnet sie einfach weiter, rückwärts
+   * beginnt sie wieder bei null und rechnet bis zur Zielzeit (das Spiel kann keinen Zustand speichern,
+   * ist aber vollständig nachrechenbar). Pause bleibt Pause.
+   */
+  seek(ms: number): void {
+    const game = this.game;
+    if (!game || this.kind !== "demo") return;
+    const target = Math.max(0, Math.floor(ms / TIMING.STEP) * TIMING.STEP);
+    const keep = { paused: this.mode === "pause", speed: this.speed, furthest: this.furthestMs };
+    this.expected = null;
+    this.lastCheck = null;
+    if (target < game.world.time) {
+      this.startGame({ seed: game.options.seed, aiSeed: this.aiSeed, cheat1998: game.options.cheat1998 });
+    } else if (game.winner) {
+      return; // die Partie ist zu Ende, vorwärts gibt es nichts mehr
+    }
+    this.speed = keep.speed;
+    this.furthestMs = keep.furthest;
+    this.seekFrom = this.game!.world.time;
+    this.seekTarget = target;
+    if (keep.paused) this.pause();
+  }
+
+  /** Eine Spielschritt weiter, solange pausiert ist. Zum genauen Hinschauen. */
+  stepOnce(): void {
+    const game = this.game;
+    if (this.mode !== "pause" || !game || game.winner || this.seekTarget !== null) return;
+    this.gate.muted = false;
+    game.update(TIMING.STEP);
+    this.furthestMs = Math.max(this.furthestMs, game.world.time);
+    this.hud.draw(game.world.screen, game);
+    this.drawPauseBanner();
+    if (game.winner) this.showWinner(game.winner);
+  }
+
+  /** Das Token der laufenden Demo-Partie an dieser Stelle, oder null (kein Spiel oder keine Demo). */
+  get token(): StateToken | null {
+    const game = this.game;
+    if (!game || this.kind !== "demo") return null;
+    return { map: game.options.seed, ai: this.aiSeed, step: game.ticks, chk: stateHash(game), cheat: game.options.cheat1998 };
+  }
+
+  /**
+   * Geht zu der Stelle eines Tokens: Gehört sie zur laufenden Partie, wird nur die Zeit verstellt,
+   * sonst startet die Partie neu. Enthält das Token eine Prüfsumme, steht das Ergebnis der Prüfung
+   * nach dem Erreichen der Stelle in `lastCheck`.
+   */
+  jumpTo(token: StateToken): void {
+    const cheat = token.cheat ?? false;
+    const game = this.game;
+    const same = game && this.kind === "demo" && game.options.seed === token.map >>> 0 && this.aiSeed === token.ai >>> 0 && game.options.cheat1998 === cheat;
+    const ms = token.step * TIMING.STEP;
+    if (same) this.seek(ms);
+    else this.startReplay(token.map, token.ai, ms, cheat);
+    this.expected = token.chk ? { step: token.step, chk: token.chk } : null;
+    if (this.seekTarget === null) this.verifyToken(); // schon am Ziel, kein Vorspulen nötig
+  }
+
+  /** Vergleicht den aktuellen Zustand mit der Prüfsumme, die ein Token versprochen hat. */
+  private verifyToken(): void {
+    const game = this.game;
+    const want = this.expected;
+    this.expected = null;
+    if (!game || !want) return;
+    const actual = stateHash(game);
+    this.lastCheck = { ok: game.ticks === want.step && actual === want.chk, expected: want.chk, actual, step: game.ticks };
   }
 
   // ---- Eingabe ------------------------------------------------------------
@@ -158,15 +281,13 @@ export class App {
 
   /**
    * Startet eine Demo mit vorgegebenen Werten, z.B. aus einem Link der Debug-Ansicht.
-   * `skipSeconds` spult die Partie zuerst ohne Bild und Ton vor, um die Stelle zu erreichen.
+   * `skipMs` spult die Partie zuerst vor (in Portionen pro Bild, ohne Ton), um die Stelle zu erreichen.
    */
-  startReplay(seed: number, aiSeed: number, skipSeconds = 0): void {
+  startReplay(seed: number, aiSeed: number, skipMs = 0, cheat1998 = false): void {
     this.kind = "demo";
-    this.startGame({ seed: seed >>> 0, aiSeed: aiSeed >>> 0, cheat1998: false });
-    const game = this.game;
-    if (!game) return;
-    this.gate.muted = true;
-    for (let t = 0; t < skipSeconds * 1000 && !game.winner; t += TIMING.STEP) game.update(TIMING.STEP);
+    this.startGame({ seed: seed >>> 0, aiSeed: aiSeed >>> 0, cheat1998 });
+    this.seekFrom = 0;
+    this.seekTarget = skipMs > 0 ? Math.floor(skipMs / TIMING.STEP) * TIMING.STEP : null;
   }
 
   /** Stellt den Zeitraffer ein (1 = Echtzeit). */
@@ -181,6 +302,10 @@ export class App {
     this.aiSeed = fixed?.aiSeed ?? Math.floor(Math.random() * 0x100000000);
     this.speed = 1;
     this.pending = 0;
+    this.seekTarget = null;
+    this.furthestMs = 0;
+    this.expected = null;
+    this.lastCheck = null;
     const random = new Rng(this.aiSeed).asRandom();
     const game = new Game({ seed, computerControlled, cheat1998: fixed?.cheat1998 ?? this.menu.cheat1998, random }, this.gate);
     this.game = game;
@@ -198,6 +323,11 @@ export class App {
   private pause(): void {
     if (this.mode !== "game" || !this.game) return;
     this.mode = "pause";
+    this.drawPauseBanner();
+  }
+
+  private drawPauseBanner(): void {
+    if (!this.game) return;
     const { screen } = this.game.world;
     screen.text(21, 1, " ".repeat(80), Color.GRAY);
     screen.text(21, 22, "** PAUSE **   P: weiter   Q: Menü", Color.YELLOW);

@@ -2,6 +2,7 @@ import { SquareWaveSound } from "./audio/sound";
 import { Renderer } from "./render/renderer";
 import { App } from "./ui/app";
 import { debugText } from "./ui/debug";
+import { formatToken, parseToken, tokenLink } from "./game/state-token";
 
 /**
  * Einstiegspunkt im Browser: verbindet die App mit Canvas, Tastatur und Zeittakt.
@@ -32,14 +33,73 @@ function copy(text: string, event: Event): void {
   (event.currentTarget as HTMLElement).blur();
 }
 document.getElementById("debug-copy")?.addEventListener("click", (event) => copy(debugOutput?.textContent ?? "", event));
-document.getElementById("debug-link")?.addEventListener("click", (event) => {
-  const game = app.game;
-  if (!game) return;
-  // Seite ohne Suchteil und Anker, so geht es auch bei file:// und auf GitHub Pages
-  const page = location.href.split(/[?#]/)[0];
-  const seconds = Math.floor(game.world.time / 1000);
-  copy(`${page}?map=${game.options.seed}&ai=${app.aiSeed}&t=${seconds}`, event);
+document.getElementById("debug-token")?.addEventListener("click", (event) => {
+  const token = app.token;
+  if (token) copy(formatToken(token), event);
 });
+document.getElementById("debug-link")?.addEventListener("click", (event) => {
+  const token = app.token;
+  if (!token) return;
+  // Seite ohne Suchteil und Anker, so geht es auch bei file:// und auf GitHub Pages
+  copy(tokenLink(location.href.split(/[?#]/)[0], token), event);
+});
+
+// ---- Zeitstrahl, Pause, Schritt, Springen -----------------------------------------------
+const timeline = document.getElementById("timeline") as HTMLInputElement;
+const timelineLabel = document.getElementById("timeline-label")!;
+let dragging = false;
+const mmss = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+timeline.addEventListener("pointerdown", () => (dragging = true));
+timeline.addEventListener("input", () => {
+  timelineLabel.textContent = `${mmss(Number(timeline.value))} / ${mmss(Number(timeline.max))}`;
+});
+timeline.addEventListener("change", () => {
+  dragging = false;
+  app.seek(Number(timeline.value) * 1000);
+  timeline.blur();
+});
+document.getElementById("debug-pause")?.addEventListener("click", (event) => {
+  app.handleKey("KeyP");
+  (event.currentTarget as HTMLElement).blur();
+});
+document.getElementById("debug-back")?.addEventListener("click", (event) => {
+  if (app.game) app.seek(app.game.world.time - 10_000);
+  (event.currentTarget as HTMLElement).blur();
+});
+document.getElementById("debug-step")?.addEventListener("click", (event) => {
+  app.stepOnce();
+  (event.currentTarget as HTMLElement).blur();
+});
+const jumpMessage = document.getElementById("jump-message")!;
+document.getElementById("jump-go")?.addEventListener("click", (event) => {
+  const parsed = parseToken((document.getElementById("jump-text") as HTMLTextAreaElement).value);
+  if (parsed.ok) {
+    app.jumpTo(parsed.token);
+    jumpMessage.textContent = `Springe zu Spielfeld ${parsed.token.map}, Schritt ${parsed.token.step} ...`;
+  } else {
+    jumpMessage.textContent = parsed.error;
+  }
+  (event.currentTarget as HTMLElement).blur();
+});
+
+/** Schiebt den Zeitstrahl auf die aktuelle Spielzeit, ausser man hält ihn gerade fest. */
+function refreshTimeline(): void {
+  const game = app.game;
+  const usable = !!game && app.kind === "demo";
+  timeline.disabled = !usable;
+  if (!game || dragging) return;
+  const end = Math.max(Math.floor(app.furthestMs / 1000), Math.floor(game.world.time / 1000));
+  timeline.max = String(end);
+  timeline.value = String(Math.floor(game.world.time / 1000));
+  timelineLabel.textContent = `${mmss(game.world.time / 1000)} / ${mmss(end)}`;
+}
+
+/** Zeigt unter dem Sprungfeld, ob die Prüfsumme des Tokens gestimmt hat. */
+function refreshCheck(): void {
+  const check = app.lastCheck;
+  if (check) jumpMessage.textContent = check.ok ? "✓ Prüfsumme stimmt: identische Partie." : `⚠ Prüfsumme weicht ab (erwartet ${check.expected}, ist ${check.actual}). Das Spiel wurde seit dem Token verändert, oder das Token stammt aus einer anderen Partie.`;
+}
 const speedButtons = [...document.querySelectorAll<HTMLButtonElement>("button.speed")];
 for (const button of speedButtons) {
   button.addEventListener("click", () => {
@@ -56,11 +116,12 @@ const app = new App(new Renderer(canvas), new SquareWaveSound(), {
   },
 });
 
-// Link aus der Debug-Ansicht: ?map=7&ai=4711&t=900 startet diese Demo-Partie und spult 900 s vor
-const query = new URLSearchParams(location.search);
-if (query.has("map") && query.has("ai")) {
-  app.startReplay(Number(query.get("map")), Number(query.get("ai")), Number(query.get("t")) || 0);
+// Link aus der Debug-Ansicht: ?v=1&type=demo&map=7&ai=4711&step=45000&chk=... öffnet diese Stelle
+if (location.search.includes("v=")) {
+  const parsed = parseToken(location.search);
   selectTab("debug");
+  if (parsed.ok) app.jumpTo(parsed.token);
+  else jumpMessage.textContent = parsed.error;
 }
 
 addEventListener("keydown", (event) => {
@@ -76,6 +137,8 @@ const loop = (timestamp: number): void => {
   if (debugOutput && debugPanel && !debugPanel.hidden && timestamp - lastDebug >= 250) {
     lastDebug = timestamp;
     debugOutput.textContent = debugText(app);
+    refreshTimeline();
+    refreshCheck();
   }
   requestAnimationFrame(loop);
 };

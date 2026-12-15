@@ -1,5 +1,6 @@
 import { isItem, isTree } from "../ai/predicates";
 import type { Unit } from "../game/units";
+import { formatToken } from "../game/state-token";
 import type { App } from "./app";
 
 /** So lange (Spielzeit) ohne Fortschritt gilt eine Figur als festgefahren. */
@@ -27,13 +28,27 @@ export function debugText(app: App): string {
   const { world } = game;
   lines.push(
     `Spielfeld: ${game.options.seed}   KI-Startwert: ${app.aiSeed}`,
-    `Nachspielen (nur Demo): npm run simulate -- --map ${game.options.seed} --ai ${app.aiSeed}`,
-    `Spielzeit: ${clock(world.time)}   Schritte: ${game.ticks}   Tempo: ×${app.speed}`,
+    `Spielzeit: ${clock(world.time)}   Schritte: ${game.ticks}   Tempo: ×${app.speed}` +
+      (app.seekProgress !== null ? `   (spult vor: ${Math.round(app.seekProgress * 100)} %)` : ""),
     `Bäume: ${world.screen.count(isTree)}   Holz am Boden: ${world.screen.count(isItem("Holz"))}   ` +
       `Stein am Boden: ${world.screen.count(isItem("Stein"))}   Weltwunder: ${world.wonders.length}`,
-    ...(game.options.cheat1998 ? ["Achtung: 1998-Modus ist an, die Simulation kennt ihn nicht (Nachspielen weicht ab)."] : []),
     "",
   );
+  const token = app.token;
+  if (token) {
+    lines.push(`Zustand: ${formatToken(token)}`, `Nachspielen: npm run simulate -- --state "${formatToken(token)}"`);
+  } else {
+    lines.push("Zustand: (ein Token gibt es nur für Demo-Partien)");
+  }
+  const check = app.lastCheck;
+  if (check) {
+    lines.push(
+      check.ok
+        ? "Token-Prüfung: ✓ identisch"
+        : `Token-Prüfung: ⚠ weicht ab (erwartet ${check.expected}, ist ${check.actual} bei Schritt ${check.step})`,
+    );
+  }
+  lines.push("");
 
   const describe = (unit: Unit, name: string): string[] => {
     const idle = game.progress.idleFor(unit);

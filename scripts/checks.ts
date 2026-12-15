@@ -1,0 +1,96 @@
+/**
+ * Schnelle Prüfungen der Debug-Werkzeuge: Token-Format, Prüfsumme und Springen in der App.
+ * Läuft vor dem Regressionstest (npm test), dauert wenige Sekunden.
+ */
+import { NullSound } from "../src/audio/sound";
+import { formatToken, parseToken, tokenLink } from "../src/game/state-token";
+import { stateHash } from "../src/game/state-hash";
+import { App } from "../src/ui/app";
+import { newMatch } from "./harness";
+
+let failures = 0;
+function check(name: string, ok: boolean): void {
+  if (!ok) failures++;
+  console.log(`${ok ? "ok    " : "FEHLER"} ${name}`);
+}
+
+const parsed = (text: string) => parseToken(text);
+const mkApp = (): App => {
+  const app = new App({ render() {} }, new NullSound(), { showHelp() {} });
+  app.seekBudgetMs = Infinity;
+  return app;
+};
+const settle = (app: App): void => {
+  for (let i = 0; app.seekProgress !== null && i < 100_000; i++) app.advance(16.7);
+};
+/** Prüfsumme, die die Simulation an dieser Stelle liefert. */
+function reference(map: number, ai: number, step: number, cheat = false): string {
+  const game = newMatch(map, ai, cheat);
+  while (game.ticks < step) game.update(20);
+  return stateHash(game);
+}
+
+// ---- Token: Schreiben und Lesen --------------------------------------------------------
+const sample = { map: 19, ai: 152459, step: 9254, chk: "7c3f0a1e" };
+check("formatToken: feste Reihenfolge, type=demo", formatToken(sample) === "v=1&type=demo&map=19&ai=152459&step=9254&chk=7c3f0a1e");
+check("formatToken: cheat nur wenn an", formatToken({ ...sample, cheat: true }).endsWith("&cheat=1") && !formatToken({ ...sample, cheat: false }).includes("cheat"));
+check("Rundreise", JSON.stringify(parsed(formatToken(sample))) === JSON.stringify({ ok: true, token: sample }));
+check("Rundreise mit cheat", JSON.stringify(parsed(formatToken({ ...sample, cheat: true }))) === JSON.stringify({ ok: true, token: { ...sample, cheat: true } }));
+check("ohne chk und type", JSON.stringify(parsed("v=1&map=1&ai=2&step=3")) === JSON.stringify({ ok: true, token: { map: 1, ai: 2, step: 3 } }));
+check("v muss am Anfang des Tokens stehen", parsed("step=3&ai=2&map=1&v=1").ok === false); // v muss vorn stehen (Beginn des Tokens)
+check("Token in einem Link", JSON.stringify(parsed(tokenLink("file:///C:/x/index.html", sample))) === JSON.stringify({ ok: true, token: sample }));
+check("Token in der Zeile 'Zustand:'", parsed(`Zustand: ${formatToken(sample)}`).ok === true);
+check("Token im ganzen Debug-Text", parsed(`Modus: pause\nSpielfeld: 19\nZustand: ${formatToken(sample)}\nNachspielen: x --state "${formatToken(sample)}"\n`).ok === true);
+check("Token mit Anführungszeichen", parsed(`"${formatToken(sample)}"`).ok === true);
+check("Ablehnung: Version 2", parsed("v=2&map=1&ai=2&step=3").ok === false);
+check("Ablehnung: type=save", parsed("v=1&type=save&map=1&ai=2&step=3").ok === false);
+check("Ablehnung: Feld fehlt", parsed("v=1&map=1&ai=2").ok === false);
+check("Ablehnung: keine Zahl", parsed("v=1&map=x&ai=2&step=3").ok === false && parsed("v=1&map=-1&ai=2&step=3").ok === false);
+check("Ablehnung: zu grosse Zahl", parsed("v=1&map=99999999999&ai=2&step=3").ok === false);
+check("Ablehnung: chk kaputt", parsed("v=1&map=1&ai=2&step=3&chk=xyz").ok === false);
+check("Ablehnung: kein Token", parsed("hallo").ok === false);
+
+// ---- Prüfsumme --------------------------------------------------------------------------
+check("Prüfsumme: gleiche Partie, gleicher Wert", reference(7, 4711, 800) === reference(7, 4711, 800));
+check("Prüfsumme: anderer Schritt, anderer Wert", reference(7, 4711, 800) !== reference(7, 4711, 801));
+check("Prüfsumme: anderer KI-Startwert, anderer Wert", reference(7, 4711, 800) !== reference(7, 4712, 800));
+check("Prüfsumme: 1998-Modus macht einen Unterschied (nach dem Hausbau)", reference(7, 4711, 6000, true) !== reference(7, 4711, 6000, false));
+
+// ---- Springen in der App ----------------------------------------------------------------
+{
+  const app = mkApp();
+  const chk = reference(19, 152459, 1500);
+  app.jumpTo({ map: 19, ai: 152459, step: 1500, chk });
+  settle(app);
+  check("Sprung auf neue Partie: Prüfsumme stimmt", app.lastCheck?.ok === true && app.game?.ticks === 1500);
+  check("Token der laufenden Partie passt zur Simulation", app.token?.chk === chk && app.token?.step === 1500);
+
+  app.jumpTo({ map: 19, ai: 152459, step: 600, chk: reference(19, 152459, 600) });
+  settle(app);
+  check("Sprung zurück in derselben Partie: Prüfsumme stimmt", app.lastCheck?.ok === true && app.game?.ticks === 600);
+
+  app.jumpTo({ map: 19, ai: 152459, step: 900, chk: "deadbeef" });
+  settle(app);
+  check("falsche Prüfsumme wird gemeldet", app.lastCheck?.ok === false && app.lastCheck.actual === reference(19, 152459, 900));
+
+  app.jumpTo({ map: 19, ai: 152459, step: 900 });
+  settle(app);
+  check("ohne chk gibt es keine Prüfung", app.lastCheck === null);
+
+  app.jumpTo({ map: 7, ai: 4711, step: 5000, chk: reference(7, 4711, 5000, true), cheat: true });
+  settle(app);
+  check("Token mit cheat=1 startet den 1998-Modus nach", app.lastCheck?.ok === true && app.game?.options.cheat1998 === true);
+
+  const again = app.token!;
+  app.seek(0);
+  settle(app);
+  app.jumpTo(again);
+  settle(app);
+  check("Rundreise: eigenes Token führt zur selben Stelle zurück", app.token?.chk === again.chk);
+}
+
+if (failures) {
+  console.error(`${failures} Prüfung(en) fehlgeschlagen.`);
+  process.exit(1);
+}
+console.log("Alle Prüfungen bestanden.");

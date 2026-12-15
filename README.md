@@ -67,12 +67,23 @@ public/index.html    Seitenvorlage mit der Spielanleitung
 ## Debug-Ansicht
 
 Unter dem Spielfeld wechselt der Reiter **Debug** auf eine Textansicht der laufenden Partie: Spielzeit,
-Schritte, pro Figur Position, Last, Absicht und die Zeit ohne Fortschritt. Dazu der **KI-Startwert**:
-Mit Spielfeld-Nummer und KI-Startwert lässt sich eine beobachtete Demo-Partie in der Simulation exakt
-nachspielen (`npm run simulate -- --map 7 --ai 4711`) und umgekehrt eine Simulation im Browser ansehen:
-`index.html?map=7&ai=4711&t=900` startet diese Demo und spult 900 Sekunden vor. Der Knopf "Link zu dieser
-Stelle kopieren" erzeugt so einen Link, die Tempo-Knöpfe (×1 bis ×64) beschleunigen die Demo. Möglich ist das,
-weil die Spielzeit immer in festen 20-ms-Schritten läuft.
+Schritte, pro Figur Position, Last, Absicht und die Zeit ohne Fortschritt.
+
+**Token:** Jede Stelle einer Demo-Partie hat ein Token in einer Zeile:
+
+```
+v=1&type=demo&map=19&ai=152459&step=9254&chk=207ca296
+```
+
+Spielfeld (`map`), KI-Startwert (`ai`) und Schritt (`step`, zu je 20 ms) bestimmen die Partie genau, `chk`
+ist eine Prüfsumme des Zustands. Das Token ist zugleich der Suchteil eines Links
+(`index.html?v=1&type=demo&...`), die Zeile "Zustand:" der Debug-Ansicht und das Argument
+`npm run simulate -- --state "<Token>"`. Wer ein Token einfügt ("Zu einer Stelle springen"), bekommt
+gemeldet, ob die Prüfsumme stimmt (✓ identische Partie) oder abweicht (⚠ das Spiel wurde verändert).
+Möglich ist das, weil die Spielzeit immer in festen 20-ms-Schritten läuft.
+
+Die Tempo-Knöpfe (×1 bis ×64) beschleunigen die Demo, ein **Zeitstrahl** spult zurück und vor (zurück
+heisst: neu rechnen, das dauert bei langen Partien einige Sekunden).
 
 ## Steuerung
 

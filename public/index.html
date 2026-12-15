@@ -11,6 +11,9 @@ canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
 .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tabs button,.bar button{background:#222;color:#aaa;border:1px solid #555;padding:5px 16px;font:inherit;cursor:pointer}
 .tabs button[aria-selected=true],.bar button[aria-pressed=true]{background:#00a;color:#fff;border-bottom-color:#00a}
+#timeline{flex:1;min-width:160px}
+textarea{width:100%;box-sizing:border-box;background:#111;color:#ddd;border:1px solid #555;font:13px ui-monospace,Consolas,monospace}
+summary{cursor:pointer;margin:8px 0}
 #debug{background:#111;color:#ddd;padding:8px;overflow-x:auto;font:13px/1.35 ui-monospace,Consolas,monospace;margin:8px 0 0}
 h2{font-size:16px;color:#ff5}
 table{border-collapse:collapse;width:100%}
@@ -67,16 +70,30 @@ th{background:#00a;color:#fff}
 </ul>
 </div>
 <div id=panel-debug role=tabpanel hidden>
-<p>Zustand der laufenden Partie. Der Text lässt sich in eine Fehlermeldung einfügen, der Link öffnet dieselbe Demo-Partie an derselben Stelle, auch auf einem anderen Rechner.</p>
+<p>Zustand der laufenden Partie. Der Text lässt sich in eine Fehlermeldung einfügen, Token und Link öffnen dieselbe Demo-Partie an derselben Stelle, auch auf einem anderen Rechner.</p>
+<div class=bar>
+<button id=debug-pause title="Pause oder Weiter (wie die Taste P)">Pause / Weiter</button>
+<button id=debug-back title="Zehn Sekunden zurück (rechnet die Partie neu bis dorthin)">−10 s</button>
+<button id=debug-step title="Ein Spielschritt (20 ms) weiter, nur in der Pause">Schritt +1</button>
+<input id=timeline type=range min=0 max=0 value=0 step=1 disabled aria-label="Spielzeit">
+<span id=timeline-label>0:00 / 0:00</span>
+</div>
 <div class=bar>
 <button id=debug-copy>Text kopieren</button>
-<button id=debug-link title="Öffnet dieselbe Partie an derselben Stelle wieder (nur Demo)">Link zu dieser Stelle kopieren</button>
+<button id=debug-token title="Das Token dieser Stelle (nur Demo)">Token kopieren</button>
+<button id=debug-link title="Öffnet dieselbe Partie an derselben Stelle wieder (nur Demo)">Link kopieren</button>
 <span>Tempo:</span>
 <button class=speed data-speed=1 aria-pressed=true>×1</button>
 <button class=speed data-speed=4 aria-pressed=false>×4</button>
 <button class=speed data-speed=16 aria-pressed=false>×16</button>
 <button class=speed data-speed=64 aria-pressed=false>×64</button>
 </div>
+<details>
+<summary>Zu einer Stelle springen</summary>
+<p>Einfügen: das Token (<code>v=1&amp;type=demo&amp;map=19&amp;ai=152459&amp;step=9254&amp;chk=...</code>). Ein Link oder der kopierte Debug-Text geht auch, das Token darin wird gefunden. Die Prüfsumme <code>chk</code> zeigt, ob dieselbe Partie herauskommt.</p>
+<textarea id=jump-text rows=3 spellcheck=false></textarea>
+<div class=bar><button id=jump-go>Springen</button> <span id=jump-message></span></div>
+</details>
 <pre id=debug>Kein Spiel gestartet.</pre>
 </div>
 </main>
