@@ -1,4 +1,5 @@
 import type { Sound } from "../audio/sound";
+import type { Random } from "../util/random";
 import { Color, Glyph } from "../core/charset";
 import { Screen } from "../core/screen";
 import { FIELD, TIMING } from "../config";
@@ -42,7 +43,11 @@ export class World {
    */
   ghost: Unit | null = null;
 
-  constructor(readonly sound: Sound) {}
+  constructor(
+    readonly sound: Sound,
+    /** Zufallsquelle der Partie (Erzfunde, Computerspieler). Das Gelände nutzt sie nicht, es kommt aus der Spielfeld-Nummer. */
+    readonly random: Random,
+  ) {}
 
   /** Erzeugt die Karte aus einer Spielfeld-Nummer. */
   generate(seed: number): void {

@@ -366,7 +366,7 @@ export class ComputerBrain implements Brain {
 
   /** Ein zufälliger Schritt, wenn nichts anderes geht. */
   private wander(): void {
-    const [dr, dc] = pick(DIRECTIONS);
+    const [dr, dc] = pick(DIRECTIONS, this.game.world.random);
     this.game.actions.move(this.me, dr, dc);
   }
 }

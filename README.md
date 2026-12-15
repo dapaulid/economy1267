@@ -11,7 +11,8 @@ npm install
 npm run build       # erzeugt dist/index.html (alles in einer Datei, kann direkt auf GitHub Pages)
 npm run dev         # baut bei jeder Änderung neu
 npm run typecheck   # strenge TypeScript-Prüfung
-npm run simulate    # Computer gegen Computer ohne Browser, prüft auf Abstürze
+npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall
+npm test            # Regressionstest gegen test/golden.json (8 Partien, ca. 40 s)
 ```
 
 ## Aufbau
@@ -41,7 +42,8 @@ src/
     personality.ts      Boomer, Baumeister, Räuber
     worker-brain.ts     Was ein Arbeiter tut
   ui/                Menü, Statusanzeige, Tastatur, App (Zustandsautomat)
-scripts/             build.mjs (esbuild), simulate.ts
+scripts/             build.mjs (esbuild), run-ts.mjs (TS-Skripte ohne Browser), harness.ts, simulate.ts, regression.ts
+test/                golden.json: Sollstand des Regressionstests
 public/index.html    Seitenvorlage mit der Spielanleitung
 ```
 
@@ -58,8 +60,9 @@ public/index.html    Seitenvorlage mit der Spielanleitung
 * **Ein Gehirn ist ein Objekt mit `think()`.** Neue Figuren oder Strategien: `Brain` implementieren
   und an `unit.brain` hängen.
 * **Neues Gebäude:** Eintrag in `BUILDINGS`, Index in `B`, Türverhalten in `Actions.enterDoor`.
-* **Zufall ist Teil des Verhaltens.** `Game.createPlayers` und die KI rufen `Math.random` in fester
-  Reihenfolge auf. Wer sie ändert, verändert auch die Partien einer Spielfeld-Nummer.
+* **Zufall ist Teil des Verhaltens.** Er kommt aus `world.random` (im Browser `Math.random`, in Tests
+  ein fester Startwert). `Game.createPlayers` und die KI rufen ihn in fester Reihenfolge auf. Wer sie
+  ändert, verändert auch die Partien einer Spielfeld-Nummer.
 
 ## Steuerung
 
@@ -68,6 +71,9 @@ Spieler 2: E S D F, W = Aktion, F1–F9 oder untere Buchstabenreihe Z X C V B N 
 P oder Esc = Pause. Im Menü "1998" tippen schaltet den Geheimbonus für Spieler 2 ein oder aus.
 
 ## Prüfung
+
+`npm test` spielt 8 Partien Computer gegen Computer mit festem Zufall und vergleicht Ergebnis und
+Bildschirm-Prüfsummen mit `test/golden.json`. Bei Refactorings darf sich nichts ändern.
 
 Die Portierung wurde gegen die vorherige Ein-Datei-Version Bild für Bild verglichen (gleiche
 Spielfeld-Nummer, gleicher Zufall, gleicher Zeitschritt): Der Bildschirm war Zeichen für Zeichen

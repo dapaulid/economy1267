@@ -5,7 +5,7 @@ import { Pathfinder } from "../ai/pathfinder";
 import { WorkerBrain } from "../ai/worker-brain";
 import type { Sound } from "../audio/sound";
 import { Color, Glyph } from "../core/charset";
-import { shuffle } from "../util/random";
+import { shuffle, type Random } from "../util/random";
 import { Actions, type ActionHooks } from "./actions";
 import { Builder } from "./builder";
 import { Placement } from "./placement";
@@ -20,6 +20,8 @@ export interface GameOptions {
   computerControlled: readonly [boolean, boolean];
   /** Geheimer "1998-Modus": Spieler 2 baut sein Haus fast umsonst. */
   cheat1998: boolean;
+  /** Zufallsquelle für alles, was nicht aus der Spielfeld-Nummer kommt. Standard: `Math.random`. */
+  random?: Random;
 }
 
 /**
@@ -45,7 +47,7 @@ export class Game implements ActionHooks {
     readonly options: GameOptions,
     sound: Sound,
   ) {
-    this.world = new World(sound);
+    this.world = new World(sound, options.random ?? Math.random);
     this.placement = new Placement(this.world);
     this.builder = new Builder(this.world, this.placement, { cheat1998: options.cheat1998 });
     this.actions = new Actions(this.world, this.builder, this);
@@ -67,9 +69,9 @@ export class Game implements ActionHooks {
 
     // Reihenfolge der Zufallsaufrufe ist Teil des Spielverhaltens: erst die Charaktere,
     // dann pro Spieler (auch für Menschen) die Bauabfolge.
-    const personalities = shuffle(PERSONALITIES);
+    const personalities = shuffle(PERSONALITIES, world.random);
     for (const player of world.players) {
-      const order = shuffle(PRODUCTION_STEPS);
+      const order = shuffle(PRODUCTION_STEPS, world.random);
       if (this.options.computerControlled[player.index]) {
         player.brain = new ComputerBrain(this, player, personalities[player.index], order);
       }

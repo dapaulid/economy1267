@@ -193,7 +193,7 @@ export class Actions {
   private mine(row: number, col: number): void {
     const { world } = this;
     const vein = world.veinAt(row, col);
-    const item: ItemName = vein && Math.random() < 0.5 ? vein.metal : "Stein";
+    const item: ItemName = vein && world.random() < 0.5 ? vein.metal : "Stein";
     if (vein && item !== "Stein") world.discovered.set(vein.id, vein.metal);
     world.putItem(row, col, item);
   }

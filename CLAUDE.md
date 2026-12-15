@@ -16,10 +16,14 @@ npm install
 npm run dev         # baut bei jeder Änderung neu nach dist/index.html
 npm run build       # dist/index.html (eine Datei, JS und Schrift eingebettet)
 npm run typecheck   # tsc --noEmit, strikt (noUnusedLocals/Parameters sind an)
-npm run simulate    # Computer gegen Computer ohne Browser (npm run simulate 5 = fünf Spielfelder)
+npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall (npm run simulate 5 = fünf Spielfelder)
+npm test            # Regressionstest: 8 feste Partien gegen test/golden.json (dauert ca. 40 s)
+npm test -- --update  # neuen Sollstand speichern, nur nach bewusster Verhaltensänderung
+npm run check       # typecheck + test (das läuft auch bei GitHub vor dem Veröffentlichen)
 ```
 
-Nach jeder Änderung mindestens `npm run typecheck`. Bei Änderungen an Spiellogik oder KI zusätzlich `npm run simulate`.
+Nach jeder Änderung mindestens `npm run typecheck`. Bei Änderungen an Spiellogik oder KI zusätzlich `npm test`.
+Bei einem **reinen Refactoring** muss `npm test` unverändert bestehen. Ändert man das Spielverhalten bewusst, sieht man sich die Folgen mit `npm run simulate` an und speichert dann mit `--update`.
 
 ## Architektur in Kürze
 
@@ -37,7 +41,7 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 
 * **Authentizität:** Nur Dinge, die ein 12-Jähriger in QBasic hätte machen können. Alles wird mit CP437-Zeichen im 80×25-Textmodus dargestellt, **keine Pixelgrafik** (z.B. sind Zäune echte `+ - |`-Zeichen). Neue Zeichen müssen im CP437-Zeichensatz existieren (`util/cp437.ts`).
 * **Spielregeln unverändert lassen**, ausser Dani wünscht es ausdrücklich. Aktuelle Kosten (Holz/Stein): Schmiede 2/3, Burg 1/5, Acker 2/1, Schweinestall 3/1, Metzgerei 3/2, Haus 3/2, Försterei 0/3, Werkstatt 2/1, Weltwunder 8/8 plus 4 Gold.
-* **Zufall gehört zum Verhalten.** `Math.random` wird in fester Reihenfolge aufgerufen: `shuffle(PERSONALITIES)`, dann `shuffle(PRODUCTION_STEPS)` pro Spieler (auch für Menschen), später `wander` und Erzsuche. Wer die Reihenfolge ändert, ändert die Partien. Das Gelände ist dagegen deterministisch (`Rng`, gleiche Spielfeld-Nummer = gleiche Karte).
+* **Zufall gehört zum Verhalten.** Er kommt nie direkt aus `Math.random`, sondern aus `world.random` (Typ `Random` in `util/random.ts`, Standard im Browser `Math.random`; `GameOptions.random` überschreibt ihn). Simulation und Test übergeben einen festen Zufall (`Rng.asRandom()`). Die Zufallsaufrufe geschehen in fester Reihenfolge: `shuffle(PERSONALITIES)`, dann `shuffle(PRODUCTION_STEPS)` pro Spieler (auch für Menschen), später `wander` und Erzsuche. Wer die Reihenfolge ändert, ändert die Partien (der Regressionstest schlägt dann an). Das Gelände ist dagegen deterministisch (`Rng`, gleiche Spielfeld-Nummer = gleiche Karte).
 * Geheimer Bonus: Im Menü "1998" tippen, dann baut Spieler 2 sein Haus für 1 Holz und 1 Stein. Bitte erhalten.
 * Die Schrift (`src/render/font-data.ts`) stammt aus dem Linux-Kernel (`lib/fonts/font_8x16.c`, GPL-2.0). Deshalb steht das ganze Projekt unter GPL-2.0 (`LICENSE`, `package.json`). Neue Fremdcode- oder Schrift-Quellen müssen damit verträglich sein.
 
@@ -51,11 +55,11 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 
 ## Testen
 
-* `scripts/simulate.ts` spielt Demo-Partien ohne Browser.
-* Die Portierung wurde einmal Bild für Bild gegen die frühere Ein-Datei-Version verglichen (gleiche Spielfeld-Nummer, gleicher Zufall, Zeitschritt 20 ms). Das Testskript ist nicht im Repo. Wenn die Logik künftig bewusst geändert wird, ist ein solcher Vergleich nicht mehr sinnvoll. Für reine Refactorings lohnt er sich weiterhin: Screen-Dump pro Frame vergleichen, vorher und nachher.
+* `scripts/harness.ts` spielt Partien Computer gegen Computer mit festem Zufall. `scripts/simulate.ts` zeigt die Ergebnisse, `scripts/regression.ts` vergleicht Ergebnis und Bildschirm-Prüfsummen (eine pro Spielminute) mit `test/golden.json`. Gleiche Spielfeld-Nummer ergibt so jedes Mal dieselbe Partie.
+* Die Portierung wurde einmal Bild für Bild gegen die frühere Ein-Datei-Version verglichen (gleiche Spielfeld-Nummer, gleicher Zufall, Zeitschritt 20 ms). Dessen Rolle übernimmt jetzt der Regressionstest (grobkörniger: eine Prüfsumme pro Spielminute). Die Abweichungsmeldung nennt die erste Minute, die sich unterscheidet.
 * Vor grösseren Änderungen im Browser selbst spielen. Menschliche Eingabe und Pause wurden bisher nur von Hand getestet.
 
 ## Bekannte offene Punkte
 
-* In der Simulation (Spielfeld 2, Boomer gegen Baumeister) gab es nach 30 Minuten Spielzeit keinen Sieger und 0 Arbeiter. Ob das ein altes KI-Verhalten oder ein Portierungsfehler ist, ist ungeklärt. Hier zuerst nachsehen, wo der Computer hängt (Baustelle, Bauplatz, Material).
+* In der Simulation endet etwa jede vierte Partie nach 30 Minuten ohne Sieger, teils mit 0 Arbeitern (im Golden-Stand z.B. Spielfeld 7 und 8). Ob das ein altes KI-Verhalten oder ein Portierungsfehler ist, ist ungeklärt. Dank festem Zufall lassen sich diese Partien jetzt gezielt nachspielen: zuerst nachsehen, wo der Computer hängt (Baustelle, Bauplatz, Material).
 * Ideen, die Dani früher gut fand, aber noch nicht umgesetzt sind: Streik der Arbeiter ohne neue Wurst, Geologe, Trampelpfade, Watchdog gegen festgefahrene KI.
