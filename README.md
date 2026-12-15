@@ -1,0 +1,82 @@
+# The Economy of the Year 1267
+
+Browser-Port eines QBasic-Spiels von 1998 (80×25 Textmodus, CP437, VGA-Schrift).
+Zwei Spieler (oder Mensch gegen Computer, oder Computer gegen Computer) bauen eine
+Wirtschaft auf und kämpfen um das Weltwunder. Das Spiel steht als eine einzige HTML-Datei zur Verfügung.
+
+## Loslegen
+
+```bash
+npm install
+npm run build       # erzeugt dist/index.html (alles in einer Datei, kann direkt auf GitHub Pages)
+npm run dev         # baut bei jeder Änderung neu
+npm run typecheck   # strenge TypeScript-Prüfung
+npm run simulate    # Computer gegen Computer ohne Browser, prüft auf Abstürze
+```
+
+## Aufbau
+
+```
+reference/
+  ECONOMY.BAS        Original QBasic-Spiel von Daniel Pauli, anno 1998. Basis für diesen Browser-Port.
+src/
+  main.ts            Einstieg im Browser: Canvas, Tastatur, Zeittakt
+  config.ts          Konstanten: Spielfeldgrösse, alle Zeiten (hier lässt sich das Tempo einstellen)
+  core/              Screen (80×25 Zeichen + Farben) und Charset (Namen für Zeichen und Farben)
+  render/            Renderer (Canvas + VGA-Font) und font-data
+  audio/             Sound (Rechteckwellen wie der PC-Lautsprecher)
+  util/              Zufall, CP437-Umwandlung
+  game/              Spielregeln, kennt weder Browser noch KI
+    world.ts            Zustand: Bildschirm, Figuren, Baustellen, Wunder, Erzadern, Spielzeit
+    world-generator.ts  Karte aus einer Spielfeld-Nummer
+    buildings.ts        Gebäude als reine Daten (Kosten, Grundriss, Aussehen)
+    placement.ts        Wo darf gebaut werden? Wie viel Abstand? Wie viel müsste man räumen?
+    builder.ts          Fundament abstecken, abbrechen, fertigstellen
+    actions.ts          Was eine Figur tun kann: laufen, Aktionstaste, Türen, Ablegen
+    game.ts             Setzt alles zusammen, update(dt) treibt die Spielzeit an
+  ai/                Computerspieler und Arbeiter, nutzen dieselben Actions wie Menschen
+    pathfinder.ts       Breitensuche: wie läuft eine Figur selbständig zu einem Ziel?
+    chores.ts           Gemeinsame Aufgaben: Baustelle beliefern, Förster
+    computer-brain.ts   Die Strategie des Computergegners
+    personality.ts      Boomer, Baumeister, Räuber
+    worker-brain.ts     Was ein Arbeiter tut
+  ui/                Menü, Statusanzeige, Tastatur, App (Zustandsautomat)
+scripts/             build.mjs (esbuild), simulate.ts
+public/index.html    Seitenvorlage mit der Spielanleitung
+```
+
+### Ein paar Ideen, die man kennen sollte
+
+* **Der Bildschirm ist der Spielstand.** Wie im QBasic-Original (`SCREEN(zeile, spalte)`) erkennt das
+  Spiel Bäume, Felsen, Gegenstände und Türen an Zeichen und Farbe. Die "magischen Zahlen" haben
+  jetzt Namen (`Glyph`, `Color`, `Tiles`). Eingänge sind unsichtbare schwarze Buchstaben
+  (`Door` in `buildings.ts`).
+* **Spielzeit statt Uhrzeit.** `world.time` läuft nur in `Game.update(dt)`. Pause heisst: nicht
+  aufrufen. Nichts muss verschoben werden, und Tests laufen beliebig schnell.
+* **Dieselben Aktionen für alle.** Menschen (`HumanController`), Computer (`ComputerBrain`) und
+  Arbeiter (`WorkerBrain`) rufen die Methoden von `Actions` und `Builder` auf.
+* **Ein Gehirn ist ein Objekt mit `think()`.** Neue Figuren oder Strategien: `Brain` implementieren
+  und an `unit.brain` hängen.
+* **Neues Gebäude:** Eintrag in `BUILDINGS`, Index in `B`, Türverhalten in `Actions.enterDoor`.
+* **Zufall ist Teil des Verhaltens.** `Game.createPlayers` und die KI rufen `Math.random` in fester
+  Reihenfolge auf. Wer sie ändert, verändert auch die Partien einer Spielfeld-Nummer.
+
+## Steuerung
+
+Spieler 1: Pfeile, Leertaste = Aktion, 1–9 = bauen, 0 = ablegen.
+Spieler 2: E S D F, W = Aktion, F1–F9 oder untere Buchstabenreihe Z X C V B N M , . = bauen, R = ablegen.
+P oder Esc = Pause. Im Menü "1998" tippen schaltet den Geheimbonus für Spieler 2 ein oder aus.
+
+## Prüfung
+
+Die Portierung wurde gegen die vorherige Ein-Datei-Version Bild für Bild verglichen (gleiche
+Spielfeld-Nummer, gleicher Zufall, gleicher Zeitschritt): Der Bildschirm war Zeichen für Zeichen
+identisch, bis hin zum Sieg. Bewusste Unterschiede: kleiner Siegtext-Fix ("zurück"), Setzlinge
+am Boden ablegen pflanzt sie, und lange Ruckler des Browsers werden pro Bild auf 250 ms begrenzt.
+
+## Lizenz
+
+Hobbyprojekt, nicht kommerziell. Das Spiel steht unter der **GNU General Public License, Version 2**
+(siehe `LICENSE`). Der Grund: Der Schriftsatz in `src/render/font-data.ts` ist die 8×16-VGA-Schrift
+aus dem Linux-Kernel (`lib/fonts/font_8x16.c`, GPL-2.0) und steckt in der fertigen Datei drin.
+Wer das Spiel weitergibt, muss auch den Quelltext zugänglich machen. Das tut dieses Repository.

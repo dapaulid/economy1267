@@ -1,0 +1,63 @@
+import { Color, Glyph } from "../core/charset";
+import type { Cell } from "../core/screen";
+
+/** Gegenstände, die eine Figur tragen oder die am Boden liegen können. */
+export type ItemName =
+  | "Holz" | "Stein" | "Eisen" | "Gold" | "Brechstange"
+  | "Wasser" | "Weizen" | "Schwein" | "Wurst" | "Picke";
+
+/** Was eine Figur trägt. Der Setzling liegt nie am Boden: Ablegen pflanzt ihn. */
+export type HeldItem = ItemName | "Setzling";
+
+/** Aussehen der Gegenstände am Boden (immer auf grünem Hintergrund). */
+export const ITEMS: Readonly<Record<ItemName, { ch: number; fg: number }>> = {
+  Holz: { ch: Glyph.WOOD, fg: Color.BROWN },
+  Stein: { ch: Glyph.STONE, fg: Color.DARK_GRAY },
+  Eisen: { ch: Glyph.ORE, fg: Color.RED },
+  Gold: { ch: Glyph.ORE, fg: Color.YELLOW },
+  Brechstange: { ch: Glyph.CROWBAR, fg: Color.DARK_GRAY },
+  Wasser: { ch: Glyph.WATER, fg: Color.BLUE },
+  Weizen: { ch: Glyph.WHEAT, fg: Color.YELLOW },
+  Schwein: { ch: Glyph.SMILEY, fg: Color.LIGHT_RED },
+  Wurst: { ch: Glyph.SAUSAGE, fg: Color.BROWN },
+  Picke: { ch: Glyph.PICKAXE, fg: Color.DARK_GRAY },
+};
+
+const ITEM_NAMES = Object.keys(ITEMS) as ItemName[];
+const ROCK_GLYPHS: readonly number[] = [Glyph.BLOCK_FULL, Glyph.BLOCK_UPPER, Glyph.BLOCK_LOWER];
+
+/**
+ * Erkennungsfunktionen für Zellen. Hier steht, woran man ein Ding auf dem Bildschirm
+ * erkennt (Zeichen + Farbe), genau wie die "magischen Zahlen" im QBasic-Original.
+ */
+export const Tiles = {
+  /** Gegenstand am Boden (nicht in einem gesperrten Fundament). */
+  itemAt(cell: Cell): ItemName | undefined {
+    if (cell.lock || cell.bg !== Color.GREEN) return undefined;
+    return ITEM_NAMES.find((k) => ITEMS[k].ch === cell.ch && ITEMS[k].fg === cell.fg);
+  },
+
+  /** Natürlicher Baum (Gebäudeteile haben einen anderen Hintergrund). */
+  isTree(cell: Cell): boolean {
+    return cell.ch === Glyph.TREE && cell.bg === Color.GREEN;
+  },
+
+  /** Fels. Mit `fg`: grau (Stein), braun (Erz/Gold) oder blau (Teich). */
+  isRock(cell: Cell, fg?: number): boolean {
+    return (
+      cell.bg === Color.GREEN &&
+      ROCK_GLYPHS.includes(cell.ch) &&
+      (fg === undefined || cell.fg === fg)
+    );
+  },
+
+  /** Ist die Zelle irgendein unsichtbarer Eingang (schwarzer Buchstabe auf Schwarz)? */
+  isDoorCell(cell: Cell): boolean {
+    return cell.fg === Color.BLACK && cell.bg === Color.BLACK;
+  },
+
+  /** Unsichtbarer Eingang mit genau diesem Buchstaben. */
+  isDoor(cell: Cell, letter: string): boolean {
+    return Tiles.isDoorCell(cell) && cell.ch === letter.charCodeAt(0);
+  },
+};

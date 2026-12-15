@@ -1,0 +1,20 @@
+{
+  "name": "economy1267",
+  "version": "1.0.0",
+  "description": "The Economy of the Year 1267: Browser-Port eines QBasic-Spiels von 1998 (Textmodus-Grafik, TypeScript)",
+  "private": true,
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "simulate": "node scripts/run-simulation.mjs",
+    "check": "npm run typecheck && npm run simulate"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

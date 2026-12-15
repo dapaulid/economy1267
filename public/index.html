@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<title>The Economy of the Year 1267</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#000;color:#aaa;font:15px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:12px}
+canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
+h2{font-size:16px;color:#ff5}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #555;padding:5px 9px;text-align:left;vertical-align:top}
+th{background:#00a;color:#fff}
+.t{overflow-x:auto}
+.p1{color:#aaf}th .p2{color:#faa}
+</style>
+<main>
+<canvas width="640" height="400"></canvas>
+<h2>So wird gespielt</h2>
+<p><b>Ziel:</b> Baue das Weltwunder und halte es 2 Minuten lang.</p>
+<h2>Steuerung</h2>
+<div class=t><table>
+<tr><th></th><th><b class=p1>Spieler 1</b></th><th><b class=p2>Spieler 2</b></th></tr>
+<tr><td>Bewegen</td><td>Pfeiltasten</td><td>E S D F</td></tr>
+<tr><td>Aktion</td><td>Leertaste</td><td>W</td></tr>
+<tr><td>Ablegen / pflanzen</td><td>0</td><td>R</td></tr>
+<tr><td>Bauen</td><td>1–9</td><td>F1–F9 oder Y bis Punkt</td></tr>
+</table></div>
+<p>Lauf gegen etwas und drücke dann die Aktionstaste. Du trägst immer nur einen Gegenstand. <b>P</b> oder <b>Esc</b> pausiert, in der Pause führt <b>Q</b> zum Menü.</p>
+<h2>Rohstoffe</h2>
+<div class=t><table>
+<tr><th>Rohstoff</th><th>Woher</th></tr>
+<tr><td>Holz</td><td>Bäume fällen</td></tr>
+<tr><td>Stein</td><td>Graue Felsen, auch braune Berge</td></tr>
+<tr><td>Gold oder Eisen</td><td>Braune Berge mit Picke. Jeder Berg führt nur eines von beiden.</td></tr>
+<tr><td>Wasser</td><td>Teich, mit leeren Händen</td></tr>
+</table></div>
+<h2>Gebäude</h2>
+<div class=t><table>
+<tr><th>Taste</th><th>Name</th><th>Kosten</th><th>Nutzen</th></tr>
+<tr><td>1</td><td>Schmiede</td><td>2 Holz, 3 Stein</td><td>Eisen → Brechstange, bricht Tore auf</td></tr>
+<tr><td>2</td><td>Burg</td><td>1 Holz, 5 Stein</td><td>Mauern mit Tor, das nur der Besitzer passiert</td></tr>
+<tr><td>3</td><td>Acker</td><td>2 Holz, 1 Stein</td><td>3× Wasser bringen, dann Weizen ernten</td></tr>
+<tr><td>4</td><td>Schweinestall</td><td>3 Holz, 1 Stein</td><td>Weizen → Schwein</td></tr>
+<tr><td>5</td><td>Metzgerei</td><td>3 Holz, 2 Stein</td><td>Schwein → Wurst</td></tr>
+<tr><td>6</td><td>Haus</td><td>3 Holz, 2 Stein</td><td>1 Wurst → 1 Arbeiter ☺ (einmal pro Haus)</td></tr>
+<tr><td>7</td><td>Försterei</td><td>3 Stein</td><td>Wasser → Setzling; ein Arbeiter wird Förster</td></tr>
+<tr><td>8</td><td>Werkstatt</td><td>2 Holz, 1 Stein</td><td>Holz → Picke (hält einen Schlag)</td></tr>
+<tr><td>9</td><td>Weltwunder</td><td>8 Holz, 8 Stein, 4 Gold</td><td>2 Minuten halten = Sieg</td></tr>
+</table></div>
+<h2>Gut zu wissen</h2>
+<ul>
+<li>Die Brechstange zerstört auch ein gegnerisches Fundament.</li>
+<li>Material einzeln zum eingezäunten Fundament bringen und Aktion drücken.</li>
+<li>Dieselbe Bautaste nochmals bricht den Bau ab. Das Material bleibt liegen.</li>
+<li>Wird das Tor Deines Weltwunders aufgebrochen, repariere es mit einem Stein. Der Countdown beginnt von vorn.</li>
+</ul>
+</main>
+<!--GAME_SCRIPT-->
+</html>

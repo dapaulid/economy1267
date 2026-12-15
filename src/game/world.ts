@@ -1,0 +1,140 @@
+import type { Sound } from "../audio/sound";
+import { Color, Glyph } from "../core/charset";
+import { Screen } from "../core/screen";
+import { FIELD, TIMING } from "../config";
+import type { Plot } from "./construction-site";
+import { ITEMS, type HeldItem, type ItemName } from "./tiles";
+import { Player, Unit, Worker } from "./units";
+import { Wonder } from "./wonder";
+import { generateTerrain, veinKey, type Metal, type Vein } from "./world-generator";
+
+/** Ein gepflanzter Setzling, der zu einem Baum heranwächst. */
+export interface Sapling {
+  row: number;
+  col: number;
+  /** Spielzeit, zu der er ein Baum wird. */
+  readyAt: number;
+}
+
+/**
+ * Der Zustand einer Partie: Bildschirm (= Karte), Figuren, Baustellen, Wunder, Erzadern.
+ *
+ * Die Klasse enthält nur Zustand und einfache Abfragen. Was passiert (laufen,
+ * arbeiten, bauen), steckt in Actions und Builder.
+ */
+export class World {
+  readonly screen = new Screen();
+  readonly players: Player[] = [];
+  readonly workers: Worker[] = [];
+  /** Grundrisse aller Gebäude und Baustellen. Sie bestimmen, wo noch Platz ist. */
+  readonly plots: Plot[] = [];
+  readonly saplings: Sapling[] = [];
+  readonly wonders: Wonder[] = [];
+  /** Erzadern der braunen Berge, nach Zelle. */
+  veins = new Map<number, Vein>();
+  /** Welche Adern schon angeschlagen wurden (Bergnummer -> Metall). Beide Spieler wissen es. */
+  readonly discovered = new Map<number, Metal>();
+  /** Spielzeit in Millisekunden. Sie läuft nur, solange das Spiel nicht pausiert ist. */
+  time = 0;
+  /**
+   * Figur, die gerade einen Bauplatz sucht. Ihr eigenes Feld zählt dabei als frei,
+   * sonst stünde sie sich selbst im Weg und würde zwischen zwei Plätzen pendeln.
+   */
+  ghost: Unit | null = null;
+
+  constructor(readonly sound: Sound) {}
+
+  /** Erzeugt die Karte aus einer Spielfeld-Nummer. */
+  generate(seed: number): void {
+    this.veins = generateTerrain(this.screen, seed);
+  }
+
+  /** Alle Figuren: erst die Spieler, dann die Arbeiter. */
+  get units(): Unit[] {
+    return [...this.players, ...this.workers];
+  }
+
+  opponentOf(player: Player): Player {
+    return this.players[1 - player.index];
+  }
+
+  // ---- Felder ---------------------------------------------------------------
+
+  /** Ist das Feld im Spielfeld und begehbar frei? */
+  free(row: number, col: number): boolean {
+    if (row < FIELD.top || row > FIELD.bottom || col < FIELD.left || col > FIELD.right) return false;
+    const cell = this.screen.get(row, col);
+    if (!cell) return false;
+    return (cell.ch === Glyph.SPACE && !cell.lock) || (this.ghost?.row === row && this.ghost.col === col);
+  }
+
+  /** Das nächste freie Feld (kreisförmig suchend), optional ohne bestimmte Felder. */
+  near(row: number, col: number, reject: (r: number, c: number) => boolean = () => false): [number, number] | undefined {
+    for (let d = 1; d < 78; d++) {
+      for (let y = row - d; y <= row + d; y++) {
+        for (let x = col - d; x <= col + d; x++) {
+          if (this.free(y, x) && !reject(y, x)) return [y, x];
+        }
+      }
+    }
+    return undefined;
+  }
+
+  /** Ein Setzling braucht Abstand: nur jedes zweite Feld, ringsum nur Natur. Wege bleiben so frei. */
+  isSoil(row: number, col: number): boolean {
+    if (row % 2 !== 0 || col % 2 !== 0 || !this.free(row, col)) return false;
+    const natural: readonly number[] = [Glyph.SPACE, Glyph.HAPPY_FACE, Glyph.SMILEY, Glyph.TREE, Glyph.SAPLING];
+    for (let a = -1; a <= 1; a++) {
+      for (let b = -1; b <= 1; b++) {
+        const cell = this.screen.get(row + a, col + b);
+        if (!cell || cell.bg !== Color.GREEN || !natural.includes(cell.ch)) return false;
+      }
+    }
+    return true;
+  }
+
+  /** Stellt die Zelle unter einer Figur wieder her (Tor) oder macht das Feld wieder leer. */
+  leave(unit: Unit): void {
+    if (unit.under) this.screen.restore(unit.row, unit.col, unit.under);
+    else this.screen.grass(unit.row, unit.col);
+    unit.under = null;
+  }
+
+  // ---- Gegenstände und Pflanzen --------------------------------------------
+
+  /** Legt einen Gegenstand auf den Boden. */
+  putItem(row: number, col: number, item: ItemName): void {
+    this.screen.put(row, col, ITEMS[item].ch, ITEMS[item].fg, Color.GREEN);
+  }
+
+  /** Legt etwas ab. Ein Setzling wird dabei gepflanzt. */
+  drop(row: number, col: number, item: HeldItem): void {
+    if (item === "Setzling") this.plant(row, col);
+    else this.putItem(row, col, item);
+  }
+
+  plant(row: number, col: number): void {
+    this.screen.put(row, col, Glyph.SAPLING, Color.BLACK, Color.GREEN);
+    this.saplings.push({ row, col, readyAt: this.time + TIMING.SAPLING_GROW });
+  }
+
+  // ---- Erz und Wunder --------------------------------------------------------
+
+  veinAt(row: number, col: number): Vein | undefined {
+    return this.veins.get(veinKey(row, col));
+  }
+
+  /** Das Metall einer Ader, falls schon jemand sie angeschlagen hat. */
+  knownMetalAt(row: number, col: number): Metal | undefined {
+    const vein = this.veinAt(row, col);
+    return vein ? this.discovered.get(vein.id) : undefined;
+  }
+
+  wonderAt(row: number, col: number): Wonder | undefined {
+    return this.wonders.find((w) => w.row === row && w.col === col);
+  }
+
+  wonderOf(player: Player): Wonder | undefined {
+    return this.wonders.find((w) => w.owner === player);
+  }
+}

@@ -1,0 +1,102 @@
+import { COLS, ROWS } from "../config";
+import { cp437 } from "../util/cp437";
+import { Color, Glyph } from "./charset";
+
+/**
+ * Eine Bildschirmzelle: ein Zeichen mit Vorder- und Hintergrundfarbe.
+ *
+ * Wie im Original ist der Bildschirm zugleich der Spielstand: Ob an einer
+ * Stelle ein Baum, ein Stein oder ein Gebäude steht, erkennt das Spiel am Zeichen
+ * und seiner Farbe (so, wie QBasic es mit SCREEN(zeile, spalte) abfragte).
+ */
+export interface Cell {
+  /** CP437-Zeichencode (0-255). */
+  ch: number;
+  /** Vordergrundfarbe 0-15. */
+  fg: number;
+  /** Hintergrundfarbe 0-7 (VGA kennt im Textmodus nur 8 Hintergrundfarben). */
+  bg: number;
+  /** Gesperrt: Fundamente sind unbegehbar, ihr Inhalt lässt sich nicht aufheben. */
+  lock: boolean;
+}
+
+/** Prüffunktion für eine Zelle samt Position. Wird u.a. von der Wegsuche benutzt. */
+export type CellMatch = (cell: Cell, row: number, col: number) => boolean;
+
+const blank = (): Cell => ({ ch: Glyph.SPACE, fg: Color.GRAY, bg: Color.BLACK, lock: false });
+
+/**
+ * Der 80x25-Textbildschirm.
+ *
+ * Zeilen und Spalten zählen ab 1. Index 0 existiert nur als unsichtbarer Rand,
+ * damit Abfragen knapp neben dem Bildschirm keine Fehler auslösen.
+ */
+export class Screen {
+  private rows: Cell[][] = [];
+
+  constructor() {
+    this.clear();
+  }
+
+  /** Leert den ganzen Bildschirm. */
+  clear(): void {
+    this.rows = Array.from({ length: ROWS + 1 }, () => Array.from({ length: COLS + 1 }, blank));
+  }
+
+  /** Liest eine Zelle. Ausserhalb des Bildschirms: undefined. */
+  get(row: number, col: number): Cell | undefined {
+    return this.rows[row]?.[col];
+  }
+
+  /** Setzt ein Zeichen. Ausserhalb des Bildschirms passiert nichts. */
+  put(row: number, col: number, ch: number, fg: number, bg: number): void {
+    if (row >= 1 && row <= ROWS && col >= 1 && col <= COLS) {
+      this.rows[row][col] = { ch, fg, bg: bg % 8, lock: false };
+    }
+  }
+
+  /** Schreibt Text. Unicode-Zeichen werden nach CP437 übersetzt. */
+  text(row: number, col: number, s: string, fg: number, bg: number = Color.BLACK): void {
+    [...s].forEach((ch, i) => this.put(row, col + i, cp437(ch), fg, bg));
+  }
+
+  /** Leeres Gras: der "freie" Zustand eines Spielfeldfelds. */
+  grass(row: number, col: number): void {
+    this.put(row, col, Glyph.SPACE, Color.BLACK, Color.GREEN);
+  }
+
+  /** Stellt eine zuvor gemerkte Zelle wieder her (z.B. das Tor unter einer Figur). */
+  restore(row: number, col: number, cell: Cell): void {
+    this.rows[row][col] = cell;
+  }
+
+  /** Markiert eine Zelle als gesperrt (Fundament). */
+  lock(row: number, col: number): void {
+    const cell = this.get(row, col);
+    if (cell) cell.lock = true;
+  }
+
+  /** Leert die Zeilen von..bis (inklusive) auf schwarzen Grund. */
+  clearRows(from: number, to: number): void {
+    for (let r = from; r <= to; r++) {
+      for (let c = 1; c <= COLS; c++) this.put(r, c, Glyph.SPACE, Color.GRAY, Color.BLACK);
+    }
+  }
+
+  /** Gibt es irgendwo eine passende Zelle? */
+  some(match: CellMatch): boolean {
+    for (let r = 0; r <= ROWS; r++) {
+      for (let c = 0; c <= COLS; c++) if (match(this.rows[r][c], r, c)) return true;
+    }
+    return false;
+  }
+
+  /** Wie viele Zellen passen? */
+  count(match: CellMatch): number {
+    let n = 0;
+    for (let r = 0; r <= ROWS; r++) {
+      for (let c = 0; c <= COLS; c++) if (match(this.rows[r][c], r, c)) n++;
+    }
+    return n;
+  }
+}

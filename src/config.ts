@@ -1,0 +1,53 @@
+/**
+ * Zentrale Konstanten des Spiels.
+ *
+ * Das Spielfeld ist, wie im QBasic-Original, ein Textbildschirm mit 80 Spalten
+ * und 25 Zeilen. Koordinaten sind 1-basiert: (Zeile, Spalte) = (1, 1) ist oben links.
+ */
+
+/** Grösse des Textbildschirms. */
+export const COLS = 80;
+export const ROWS = 25;
+
+/** Begehbarer Bereich innerhalb des Rahmens. Darunter liegt die Statusanzeige. */
+export const FIELD = { top: 2, bottom: 19, left: 2, right: 79 } as const;
+
+/** Statusanzeige unter dem Spielfeld (Zeilen von..bis). */
+export const HUD_ROWS = { first: 21, last: 25 } as const;
+
+/**
+ * Alle Zeiten in Millisekunden Spielzeit.
+ * Hier lässt sich das Tempo des Spiels einstellen.
+ */
+export const TIMING = {
+  /** Dauer eines Arbeitstakts (ein Baum braucht 20 Takte, Wasser holen 10). */
+  WORK_TICK: 150,
+  /** So lange wächst ein Setzling zum Baum. */
+  SAPLING_GROW: 30_000,
+  /** So lange muss ein Weltwunder gehalten werden, um zu gewinnen. */
+  WONDER_HOLD: 120_000,
+  /** Abstand zwischen zwei Schritten eines Computerspielers. Grösser = gemütlicher. */
+  COMPUTER_STEP: 220,
+  /** Abstand zwischen zwei Schritten eines Arbeiters. */
+  WORKER_STEP: 400,
+  /** So lange verschwindet eine Figur, die ein Gebäude betritt. */
+  DOOR_HIDE: 900,
+  /** Räuber: Wartezeit bis zum ersten Überfall. */
+  RAID_START: 60_000,
+  /** Räuber: Pause nach einem erfolgreichen Überfall. */
+  RAID_COOLDOWN: 90_000,
+  /** Räuber: So lange wartet er, ob der Gegner Produktionsgebäude baut. */
+  PATIENCE: 120_000,
+  /** Demo-Modus: Pause nach einem Sieg bis zur nächsten Partie. */
+  DEMO_RESTART: 8_000,
+  /** Längster Zeitsprung pro Bild. Schützt vor Sprüngen, wenn der Browser stockt. */
+  MAX_FRAME: 250,
+} as const;
+
+/** Arbeitstakte für eine Tätigkeit. */
+export const WORK_TICKS = {
+  /** Baum fällen, Stein hauen, Weizen ernten, Berg bearbeiten. */
+  HEAVY: 20,
+  /** Wasser schöpfen. */
+  WATER: 10,
+} as const;

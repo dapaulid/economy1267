@@ -1,0 +1,278 @@
+import { Color, Glyph } from "../core/charset";
+import type { Cell } from "../core/screen";
+import { FIELD, TIMING, WORK_TICKS } from "../config";
+import { Door } from "./buildings";
+import type { Builder } from "./builder";
+import { ITEMS, Tiles, type HeldItem, type ItemName } from "./tiles";
+import { isMaterial } from "./construction-site";
+import type { Unit } from "./units";
+import type { World } from "./world";
+
+/** Ereignisse, auf die das Spiel von aussen reagiert. */
+export interface ActionHooks {
+  /** Eine Figur hat ein Haus mit Wurst versorgt: Es zieht ein neuer Arbeiter ein. */
+  houseFed(unit: Unit): void;
+}
+
+/**
+ * Die Dinge, die eine Figur tun kann: laufen, ein Gebäude betreten, etwas
+ * bearbeiten (Aktionstaste), ablegen. Menschen und Computer benutzen dieselben Aktionen.
+ */
+export class Actions {
+  constructor(
+    private readonly world: World,
+    private readonly builder: Builder,
+    private readonly hooks: ActionHooks,
+  ) {}
+
+  // ---- Laufen ---------------------------------------------------------------
+
+  /**
+   * Ein Schritt in Richtung (dr, dc). Die Figur dreht sich immer zuerst.
+   * Das Feld davor kann frei sein (laufen), ein Gegenstand (aufheben, wenn die Hände
+   * leer sind), ein eigenes Tor (durchgehen) oder ein Eingang (Gebäude benutzen).
+   */
+  move(unit: Unit, dr: number, dc: number): void {
+    const { screen } = this.world;
+    unit.dir = [dr, dc];
+    const row = unit.row + dr;
+    const col = unit.col + dc;
+    const cell = screen.get(row, col);
+    if (!cell || row < FIELD.top || row > FIELD.bottom || col < FIELD.left || col > FIELD.right) return;
+
+    const item = Tiles.itemAt(cell);
+    if ((cell.ch === Glyph.SPACE && !cell.lock) || (item && !unit.item)) {
+      if (item) unit.item = item;
+      this.stepTo(unit, row, col, null);
+    } else if (cell.ch === Glyph.GATE && cell.fg === unit.color) {
+      this.stepTo(unit, row, col, cell); // eigenes Tor: durchgehen und merken
+    } else if (Tiles.isDoorCell(cell)) {
+      this.enterDoor(unit, String.fromCharCode(cell.ch), row, col);
+    }
+  }
+
+  /** Setzt die Figur auf ein neues Feld. `under` ist die Zelle, die unter ihr bleibt (Tor), sonst null. */
+  private stepTo(unit: Unit, row: number, col: number, under: Cell | null): void {
+    this.world.leave(unit);
+    unit.under = under;
+    unit.row = row;
+    unit.col = col;
+    this.world.screen.put(row, col, unit.glyph, unit.color, Color.GREEN);
+  }
+
+  // ---- Gebäude betreten -------------------------------------------------------
+
+  /** Tauscht den getragenen Gegenstand. Die Figur verschwindet kurz im Gebäude. */
+  private exchange(unit: Unit, need: HeldItem, give: HeldItem | null): boolean {
+    if (unit.item !== need) return false;
+    unit.item = give;
+    unit.hideUntil = this.world.time + TIMING.DOOR_HIDE;
+    this.world.sound.beep(600);
+    return true;
+  }
+
+  /** Die Figur läuft gegen einen Eingang: Je nach Gebäude verwandelt sich ihr Gegenstand. */
+  private enterDoor(unit: Unit, letter: string, row: number, col: number): void {
+    const { screen } = this.world;
+    // Innenfläche von Acker und Schweinestall, relativ zum Eingang
+    const interior: [number, number][] = [];
+    for (let y = row - 2; y < row; y++) for (let x = col + 2; x < col + 6; x++) interior.push([y, x]);
+
+    switch (letter) {
+      case Door.SMITHY:
+        this.exchange(unit, "Eisen", "Brechstange");
+        break;
+      case Door.WORKSHOP:
+        this.exchange(unit, "Holz", "Picke");
+        break;
+      case Door.BUTCHER:
+        this.exchange(unit, "Schwein", "Wurst");
+        break;
+      case Door.FORESTER:
+        this.exchange(unit, "Wasser", "Setzling");
+        break;
+      case Door.FARM:
+        // Jedes Wasser lässt den Acker eine Stufe reifen: leer -> ░ -> ▒ -> ▓ (erntereif)
+        if (this.exchange(unit, "Wasser", null)) {
+          const next: Record<number, number> = {
+            [Glyph.SPACE]: Glyph.FIELD_SOWN,
+            [Glyph.FIELD_SOWN]: Glyph.FIELD_GROWING,
+            [Glyph.FIELD_GROWING]: Glyph.FIELD_RIPE,
+          };
+          for (const [y, x] of interior) {
+            const stage = next[screen.get(y, x)?.ch ?? -1];
+            if (stage) screen.put(y, x, stage, Color.YELLOW, Color.GREEN);
+          }
+        }
+        break;
+      case Door.STY: {
+        // Weizen wird zu einem Schwein auf einem freien Stallfeld
+        const spot = interior.find(([y, x]) => this.world.free(y, x));
+        if (spot && this.exchange(unit, "Weizen", null)) {
+          screen.put(spot[0], spot[1], Glyph.SMILEY, Color.LIGHT_RED, Color.GREEN);
+        }
+        break;
+      }
+      case Door.HOUSE: {
+        // Nur das Haus des eigenen Spielers, das noch keine Wurst hatte (farbige Marke)
+        const mark = screen.get(row - 1, col + 1);
+        if (mark?.fg === unit.color && this.exchange(unit, "Wurst", null)) {
+          screen.put(row - 1, col + 1, Glyph.FENCE_CORNER, Color.WHITE, unit.color);
+          unit.boss.points++;
+          this.hooks.houseFed(unit);
+        }
+        break;
+      }
+    }
+  }
+
+  // ---- Aktionstaste -------------------------------------------------------------
+
+  /** Läuft gerade jemand anderes an genau diesem Feld mit einer Arbeit? */
+  private isBeingWorkedOn(unit: Unit, row: number, col: number): boolean {
+    const key = `${row},${col}`;
+    return this.world.units.some((u) => u !== unit && u.work?.key === key);
+  }
+
+  /**
+   * Aktionstaste: wirkt auf das Feld, das vor der Figur liegt.
+   * Bäume fällen, Stein hauen, Berg bearbeiten, Wasser schöpfen, ernten,
+   * Tore aufbrechen oder reparieren und Material auf dem Fundament abliefern.
+   */
+  act(unit: Unit): void {
+    const { world } = this;
+    const { screen } = world;
+    const row = unit.row + unit.dir[0];
+    const col = unit.col + unit.dir[1];
+    const cell = screen.get(row, col);
+    if (!cell || unit.work || this.isBeingWorkedOn(unit, row, col)) return;
+
+    const boss = unit.boss;
+    const foe = world.opponentOf(boss);
+
+    // Brechstange gegen ein gegnerisches Fundament
+    if (unit.item === "Brechstange" && foe.site?.contains(row, col)) {
+      this.builder.cancel(foe);
+      unit.item = null;
+      unit.brain?.onRaid?.();
+      return;
+    }
+
+    // Das aufgebrochene Tor des eigenen Weltwunders mit einem Stein reparieren
+    const wonder = world.wonderAt(row, col);
+    if (wonder && !wonder.held && wonder.owner === boss && unit.item === "Stein" && cell.ch === Glyph.SPACE) {
+      screen.put(row, col, Glyph.GATE, unit.color, Color.GREEN);
+      unit.item = null;
+      wonder.endsAt = world.time + TIMING.WONDER_HOLD;
+      return;
+    }
+
+    const yields = (item: ItemName) => () => world.putItem(row, col, item);
+
+    if (Tiles.isTree(cell)) {
+      this.startWork(unit, row, col, WORK_TICKS.HEAVY, yields("Holz"));
+    } else if (cell.ch === Glyph.FIELD_RIPE) {
+      this.startWork(unit, row, col, WORK_TICKS.HEAVY, yields("Weizen"));
+    } else if (Tiles.isRock(cell, Color.DARK_GRAY)) {
+      this.startWork(unit, row, col, WORK_TICKS.HEAVY, yields("Stein"));
+    } else if (Tiles.isRock(cell, Color.BROWN) && unit.item === "Picke") {
+      unit.item = null; // die Picke hält nur einen Schlag
+      this.startWork(unit, row, col, WORK_TICKS.HEAVY, () => this.mine(row, col));
+    } else if (Tiles.isRock(cell, Color.BLUE) && !unit.item) {
+      this.startWork(unit, row, col, WORK_TICKS.WATER, () => (unit.item = "Wasser"), true);
+    } else if (cell.ch === Glyph.GATE && unit.item === "Brechstange") {
+      screen.grass(row, col);
+      unit.item = null;
+      for (let i = 0; i < 8; i++) world.sound.beep(100 + i * 30, 0.05, i * 0.05);
+    } else if (boss.site?.contains(row, col)) {
+      this.deliver(unit, row, col);
+    }
+  }
+
+  /** Ergebnis eines Schlags auf einen braunen Berg: je zur Hälfte Stein oder das Metall seiner Ader. */
+  private mine(row: number, col: number): void {
+    const { world } = this;
+    const vein = world.veinAt(row, col);
+    const item: ItemName = vein && Math.random() < 0.5 ? vein.metal : "Stein";
+    if (vein && item !== "Stein") world.discovered.set(vein.id, vein.metal);
+    world.putItem(row, col, item);
+  }
+
+  /** Liefert den getragenen Gegenstand auf dem Fundament ab. Ist alles da, wird fertig gebaut. */
+  private deliver(unit: Unit, row: number, col: number): void {
+    const { world } = this;
+    const boss = unit.boss;
+    const site = boss.site;
+    const material = unit.item;
+    if (!site || !site.contains(row, col) || !material || !isMaterial(material) || !site.accepts(material)) return;
+
+    const next = site.nextCell;
+    if (next) {
+      world.screen.put(next[0], next[1], ITEMS[material].ch, ITEMS[material].fg, Color.GREEN);
+      world.screen.lock(next[0], next[1]);
+    }
+    site.delivered.push(material);
+    site.needs[material]--;
+    unit.item = null;
+    world.sound.beep(200, 0.3);
+    if (site.complete) this.builder.finish(boss);
+  }
+
+  // ---- Arbeit ---------------------------------------------------------------------
+
+  private startWork(unit: Unit, row: number, col: number, ticks: number, done: () => void, water = false): void {
+    const cell = this.world.screen.get(row, col);
+    if (!cell) return;
+    unit.work = { key: `${row},${col}`, row, col, cell, ticks, done, water, progress: 0, nextAt: 0 };
+  }
+
+  /** Lässt die laufende Arbeit einer Figur einen Takt weiterlaufen. */
+  advanceWork(unit: Unit): void {
+    const { world } = this;
+    const work = unit.work;
+    if (!work || world.time < work.nextAt) return;
+    work.nextAt = world.time + TIMING.WORK_TICK;
+    work.progress++;
+
+    if (work.progress >= work.ticks) {
+      unit.work = null;
+      work.done();
+    } else if (work.water) {
+      world.sound.beep(500 + work.progress * 50, 0.05);
+    } else if (work.progress % 2) {
+      // Schlag-Animation: das Ziel blinkt als Strich
+      world.sound.beep(200, 0.05);
+      const stroke = unit.dir[0] ? Glyph.STROKE_V : Glyph.STROKE_H;
+      world.screen.put(work.row, work.col, stroke, Color.DARK_GRAY, Color.GREEN);
+    } else {
+      world.screen.restore(work.row, work.col, work.cell);
+    }
+  }
+
+  // ---- Ablegen ----------------------------------------------------------------------
+
+  /** Legt den getragenen Gegenstand ab. Ein Setzling wird gepflanzt. */
+  putDown(unit: Unit): void {
+    const { world } = this;
+    if (unit.item === "Setzling") {
+      const row = unit.row + unit.dir[0];
+      const col = unit.col + unit.dir[1];
+      const at = world.free(row, col) ? ([row, col] as const) : world.near(unit.row, unit.col);
+      if (at) {
+        world.plant(at[0], at[1]);
+        unit.item = null;
+      }
+      return;
+    }
+    // Auf das erste freie Feld in der Umgebung (3x3), von links oben beginnend
+    for (let y = -1; y < 2; y++) {
+      for (let x = -1; x < 2; x++) {
+        if (unit.item && world.free(unit.row + y, unit.col + x)) {
+          world.drop(unit.row + y, unit.col + x, unit.item);
+          unit.item = null;
+          world.sound.beep(200);
+        }
+      }
+    }
+  }
+}
