@@ -67,3 +67,19 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 
 * In der Simulation endet etwa jede vierte Partie nach 30 Minuten ohne Sieger (Spielfeld 1 bis 40, Stand mit fairem Mischen: Nr. 1, 8, 16, 17, 19, 20, 25, 31, 33, 39). Behoben ist das Pendeln beim Wegtragen von Material in `clearSpaceFor`. Bei den übrigen zeigt die Absicht-Anzeige (`npm run simulate -- --map N`) typische Muster, z.B. "Bauen: Weltwunder → irrt umher" (kein Bauplatz gefunden, die Figur irrt mit Brechstange oder Gold umher) oder zwei Figuren, die sich beim Bauplatzsuchen gegenseitig im Weg stehen. Noch nicht untersucht. Früher sah es besser aus (nur jede zwölfte Partie), weil das alte Mischen die Charaktere ungleich verteilte (Baumeister fast die Hälfte, Räuber nur jede fünfte Partie) und Räuber/Boomer-Paarungen die schwierigeren sind.
 * Ideen, die Dani früher gut fand, aber noch nicht umgesetzt sind: Streik der Arbeiter ohne neue Wurst, Geologe, Trampelpfade, Watchdog gegen festgefahrene KI.
+
+## Stand und nächste Schritte (Notiz vom 16.12.2026)
+
+**Erledigt:** Zufall von aussen (`world.random`), Regressionstest, Debug-Reiter mit Absicht, Zeit ohne Fortschritt und Token (`v=1&type=demo&...&chk=...`, Query-Format, nur Demo), Zeitstrahl, fester 20-ms-Schritt, fairer Mischer (Fisher-Yates). Alles committet bis auf die jüngste Kleinigkeit (Tab ergänzt das Beispiel im Sprungfeld, einzeiliges Feld).
+
+**Geplant: Spielstände speichern und laden** (mit Dani besprochen, in dieser Reihenfolge):
+1. ~~Token mit Prüfsumme~~ (fertig).
+2. **Laufende Arbeit in Daten umbauen.** `Unit.work.done` ist heute eine Funktion (Closure) und lässt sich nicht speichern. Drei Arten gibt es in `game/actions.ts`: Ertrag legen (Holz, Weizen, Stein), Berg anschlagen (`mine`), Wasser schöpfen. Als Daten (`{art: ...}`) abbilden. Reines Refactoring: `npm test` muss unverändert bestehen.
+3. **`GameState`:** reine Daten-Schicht (Interfaces ohne Methoden) plus `Game.save()` / `Game.load()`, dazu ein Codec für den Bildschirm (Palette plus Lauflängenkodierung; Spielfeld sind 78 x 18 = 1404 Zellen). Zum Zustand gehören auch das versteckte Gedächtnis der KI (`raidAt`, `zone`, `rejected`), der Zähler des Zufalls (`Rng`, Zustand herausgeben), der `ProgressWatch` und Stellen, an denen dasselbe Objekt zweimal hängt (z.B. `plot` in `world.plots` und in der Baustelle: Verbindung beim Laden erhalten). Ein **Rundlauf-Test** in `npm test` (speichern, laden, weiterrechnen, mit durchgehendem Lauf vergleichen, an vielen Stellen, alle 8 Spielfelder) fängt vergessene Felder ab.
+4. **Automatische Spielstände alle ca. 10 s** im Speicher und der Zeitstrahl, der damit live beim Ziehen reagiert (heute: neu rechnen, ca. 6 ms pro Spielsekunde, 10 Minuten zurück dauern ca. 3 s).
+
+Entscheidungen: Ein **Spielstand ist kein Token** (zu lang), sondern eine **Datei** (JSON, Knöpfe Speichern/Laden) oder `localStorage`. Das Token bleibt das kurze Rezept für Demos. Echtes Speichern für Menschen-Partien ist ein Zusatz, den Dani noch bestätigen muss.
+
+**Danach: die KI-Hänger** (siehe oben). Ansatz: Spielfeld 19 (Räuber gegen Boomer) im Browser anschauen (Demo-Token mit map=19, gültige Werte liefert die Debug-Ansicht), zuerst nur klären, warum für das Weltwunder kein Platz gefunden wird, bevor etwas geändert wird. Rückfrage an Dani offen: eher Platz schaffen oder mit kleinerem Abstand bauen?
+
+**Arbeitsweise:** Dani committet selbst (Commit-Message englisch vorschlagen), kleine erklärte Schritte, Aussagen am echten Ziel (Browser) prüfen, nicht nur in Node.
