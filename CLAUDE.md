@@ -18,7 +18,7 @@ npm run build       # dist/index.html (eine Datei, JS und Schrift eingebettet)
 npm run typecheck   # tsc --noEmit, strikt (noUnusedLocals/Parameters sind an)
 npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall (npm run simulate -- 5 = fünf Spielfelder)
 npm run simulate -- --map 7 [--ai 4711]   # eine Partie mit Einzelheiten (Absicht, Stillstand jeder Figur)
-npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=207ca296"   # bis zur Stelle eines Tokens, prüft chk
+npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=124eecc8"   # bis zur Stelle eines Tokens, prüft chk
 npm test            # schnelle Prüfungen (scripts/checks.ts: Token, Prüfsumme, Springen) und Regressionstest: 8 feste Partien gegen test/golden.json (zusammen ca. 40 s)
 npm test -- --update  # neuen Sollstand speichern, nur nach bewusster Verhaltensänderung
 npm run check       # typecheck + test (das läuft auch bei GitHub vor dem Veröffentlichen)

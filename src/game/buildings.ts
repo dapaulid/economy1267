@@ -57,13 +57,17 @@ export const BUILDINGS: readonly BuildingSpec[] = [
       [-2, -2, "██ƒ███", 7, 6], [-3, -2, "████▀█", 7, 0],
     ],
   },
-  { // Burg: Mauern mit Tor, das nur der Besitzer passiert
+  { // Burg: Türme und Mauern mit Tor, das nur der Besitzer passiert.
+    // Das Aussehen stammt aus dem alten Spiel ISLAND.BAS (Routine "schloss").
     name: "Burg", wood: 1, stone: 5, gold: 0, door: null, extraCells: [],
-    area: { top: -5, bottom: -1, left: -4, right: 4 },
+    area: { top: -5, bottom: -1, left: -6, right: 6 },
     parts: [
-      [-1, -4, "╚═══ ═══╝", 8, 2],
-      ...wall([-2, -3, -4], -4, 8, 2), ...wall([-2, -3, -4], 4, 8, 2),
-      [-5, -4, "╔═══════╗", 8, 2],
+      // Türme oben und unten (rot), Mauer dazwischen (grau). Das Tor (Mitte, unten) setzt Builder.finish.
+      [-5, -6, "▄██▄", 4, 2], [-5, 3, "▄██▄", 4, 2],
+      [-4, -5, "██═══════██", 8, 2],
+      [-3, -5, "║", 8, 2], [-3, 5, "║", 8, 2],
+      [-2, -6, "▄██▄", 4, 2], [-2, 3, "▄██▄", 4, 2],
+      [-1, -5, "██═══", 8, 2], [-1, 1, "═══██", 8, 2],
     ],
   },
   { // Acker: dreimal giessen, dann Weizen ernten
