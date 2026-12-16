@@ -40,6 +40,10 @@ export function stateHash(game: Game): string {
     mixText(unit.work?.key ?? "");
     mix(unit.work?.progress ?? -1);
   }
+  for (const sty of world.sties) {
+    mix(sty.nextStep);
+    mix(sty.nextRelease ?? -1);
+  }
   for (const player of world.players) {
     mix(player.points);
     mix(player.forests);

@@ -19,7 +19,7 @@ npm run typecheck   # tsc --noEmit, strikt (noUnusedLocals/Parameters sind an)
 npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall (npm run simulate -- 5 = fünf Spielfelder)
 npm run simulate -- --stats 60   # 60 Spielfelder mit Statistik: wie viele ohne Sieger, wie viele davon festgefahren (über 3 min ohne Fortschritt)
 npm run simulate -- --map 7 [--ai 4711]   # eine Partie mit Einzelheiten (Absicht, Stillstand jeder Figur)
-npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=362787b9"   # bis zur Stelle eines Tokens, prüft chk
+npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=660b6eea"   # bis zur Stelle eines Tokens, prüft chk
 npm test            # schnelle Prüfungen (scripts/checks.ts: Token, Prüfsumme, Springen) und Regressionstest: 8 feste Partien gegen test/golden.json (zusammen ca. 15 s: `scripts/parallel.ts` rechnet die Partien parallel auf allen Kernen, das Ergebnis ist dasselbe wie nacheinander)
 npm test -- --update  # neuen Sollstand speichern, nur nach bewusster Verhaltensänderung
 npm run check       # typecheck + test (das läuft auch bei GitHub vor dem Veröffentlichen)
@@ -53,6 +53,7 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 
 ## Spielmechanik zum Nachschlagen
 
+* Schweinestall: Das Gehege ist ganz zugezäunt (`game/sty.ts`). Weizen in der Tür ergibt ein Schwein im Gehege (☻ hellrot), die Schweine laufen umher (alle `TIMING.PIG_STEP`). Erst ab `TIMING.PIGS_NEEDED` (4) Schweinen im Gehege kommt nach zufälliger Zeit (`PIG_RIPEN_MIN` bis `PIG_RIPEN_MAX`) eines neben der Tür heraus, wo es aufgehoben werden kann. Drei Schweine bleiben also im Gehege. Auf Danis Wunsch (Vorbild Siedler 1). Vorher war das Schwein sofort im offenen Gehege zu holen. Die Ställe merkt sich `world.sties` (reine Daten, später mit zu speichern).
 * Kette: Wasser (Teich) → Acker (3× giessen) → Weizen → Schweinestall → Schwein → Metzgerei → Wurst → Haus → neuer Arbeiter. Wasser → Försterei → Setzling → pflanzen → nach 30 s Baum.
 * Werkstatt: Holz → Picke (ein Schlag). Schmiede: Eisen → Brechstange.
 * Jeder braune Berg enthält entweder Eisen (gerade Nummer) oder Gold (ungerade), nicht sichtbar. Jeder Schlag liefert zu 50 % Stein oder das Metall. Angeschlagene Adern sind für beide Spieler bekannt.

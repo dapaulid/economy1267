@@ -42,6 +42,13 @@ export const TIMING = {
   DELIVERY_PATIENCE: 10_000,
   /** So lange sucht er danach keine Ware dieser Art mehr, damit er nicht gleich wieder dasselbe versucht. */
   GIVE_UP_PAUSE: 30_000,
+  /** Schweinestall: So oft macht ein Schwein im Gehege einen Schritt (Spielzeit). */
+  PIG_STEP: 600,
+  /** Schweinestall: Erst ab so vielen Schweinen im Gehege kommt eines heraus. */
+  PIGS_NEEDED: 4,
+  /** Schweinestall: Nach so langer Zeit (zufällig zwischen Minimum und Maximum) kommt es heraus. */
+  PIG_RIPEN_MIN: 4_000,
+  PIG_RIPEN_MAX: 10_000,
   /** So lange ohne Fortschritt, bis eine Figur ausbricht (Spielzeit). */
   STUCK_AFTER: 20_000,
   /** So lange läuft sie dann zufällig, um aus einem gegenseitigen Ausweichen herauszukommen. */

@@ -10,6 +10,7 @@ import { Actions, type ActionHooks } from "./actions";
 import { Builder } from "./builder";
 import { Placement } from "./placement";
 import { ProgressWatch } from "./progress";
+import { tickSties } from "./sty";
 import { Player, START_POSITIONS, Worker, type Unit } from "./units";
 import { World } from "./world";
 
@@ -94,6 +95,7 @@ export class Game implements ActionHooks {
     world.time += dt;
 
     this.growSaplings();
+    tickSties(world);
     this.checkWonders();
     for (const unit of world.units) this.actions.advanceWork(unit);
 

@@ -72,7 +72,7 @@ Schritte, pro Figur Position, Last, Absicht und die Zeit ohne Fortschritt.
 **Token:** Jede Stelle einer Demo-Partie hat ein Token in einer Zeile:
 
 ```
-v=1&type=demo&map=19&ai=152459&step=9254&chk=362787b9
+v=1&type=demo&map=19&ai=152459&step=9254&chk=660b6eea
 ```
 
 Spielfeld (`map`), KI-Startwert (`ai`) und Schritt (`step`, zu je 20 ms) bestimmen die Partie genau, `chk`

@@ -4,6 +4,10 @@
  */
 import { readFileSync } from "node:fs";
 import { NullSound } from "../src/audio/sound";
+import { Color } from "../src/core/charset";
+import { BUILDINGS } from "../src/game/buildings";
+import { Tiles } from "../src/game/tiles";
+import { cp437 } from "../src/util/cp437";
 import { formatToken, parseToken, tokenLink } from "../src/game/state-token";
 import { stateHash } from "../src/game/state-hash";
 import { App } from "../src/ui/app";
@@ -29,6 +33,26 @@ function reference(map: number, ai: number, step: number, cheat = false): string
   const game = newMatch(map, ai, cheat);
   while (game.ticks < step) game.update(20);
   return stateHash(game);
+}
+
+// ---- Gebäude dürfen nicht wie Natur aussehen -----------------------------------------------
+// Das Spiel erkennt Felsen, Bäume und Gegenstände an Zeichen und Farbe. Ein Gebäudeteil, das so
+// aussieht (z.B. graues █ auf Grün), würde abgebaut, gefällt oder aufgehoben.
+for (const building of BUILDINGS) {
+  const lookalikes: string[] = [];
+  for (const [dr, dc, text, fg, bg] of building.parts) {
+    for (const [i, char] of [...text].entries()) {
+      if (char === " ") continue;
+      for (const color of fg === "owner" ? [Color.BLUE, Color.RED] : [fg]) {
+        const cell = { ch: cp437(char), fg: color, bg, lock: false };
+        const nature =
+          Tiles.isRock(cell, Color.DARK_GRAY) || Tiles.isRock(cell, Color.BROWN) || Tiles.isRock(cell, Color.BLUE) ||
+          Tiles.isTree(cell) || Tiles.itemAt(cell) !== undefined;
+        if (nature) lookalikes.push(`(${dr},${dc + i}) "${char}"`);
+      }
+    }
+  }
+  check(`${building.name}: kein Teil sieht aus wie Fels, Baum oder Gegenstand${lookalikes.length ? ": " + lookalikes.join(" ") : ""}`, lookalikes.length === 0);
 }
 
 // ---- Token: Schreiben und Lesen --------------------------------------------------------

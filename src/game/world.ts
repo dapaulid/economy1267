@@ -4,6 +4,7 @@ import { Color, Glyph } from "../core/charset";
 import { Screen } from "../core/screen";
 import { FIELD, TIMING } from "../config";
 import type { Plot } from "./construction-site";
+import type { Sty } from "./sty";
 import { ITEMS, type HeldItem, type ItemName } from "./tiles";
 import { Player, Unit, Worker } from "./units";
 import { Wonder } from "./wonder";
@@ -31,6 +32,8 @@ export class World {
   readonly plots: Plot[] = [];
   readonly saplings: Sapling[] = [];
   readonly wonders: Wonder[] = [];
+  /** Die fertigen Schweineställe (Schweine laufen im Gehege umher und kommen heraus). */
+  readonly sties: Sty[] = [];
   /** Erzadern der braunen Berge, nach Zelle. */
   veins = new Map<number, Vein>();
   /** Welche Adern schon angeschlagen wurden (Bergnummer -> Metall). Beide Spieler wissen es. */

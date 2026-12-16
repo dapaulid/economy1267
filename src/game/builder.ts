@@ -4,6 +4,7 @@ import { B, BUILDINGS } from "./buildings";
 import { ConstructionSite, type CellPos } from "./construction-site";
 import type { Placement } from "./placement";
 import type { Player } from "./units";
+import { registerSty } from "./sty";
 import { Wonder } from "./wonder";
 import type { World } from "./world";
 
@@ -109,6 +110,7 @@ export class Builder {
     else world.screen.put(site.row, site.col, Glyph.GATE, player.color, Color.GREEN);
 
     if (site.building === B.FORESTER) player.forests++;
+    if (site.building === B.STY) registerSty(world, site.row, site.col);
     if (site.building === B.WONDER) {
       world.wonders.push(new Wonder(player, site.row, site.col, world.time + TIMING.WONDER_HOLD));
     }

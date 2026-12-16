@@ -64,10 +64,11 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     parts: [
       // Türme oben und unten (rot), Mauer dazwischen (grau). Das Tor (Mitte, unten) setzt Builder.finish.
       [-5, -6, "▄██▄", 4, 2], [-5, 3, "▄██▄", 4, 2],
-      [-4, -5, "██═══════██", 8, 2],
+      // Volle Blöcke mit schwarzem Grund: Grau auf Grün hielte das Spiel für Felsen (und man schlüge Stein aus der Burg)
+      [-4, -5, "██", 8, 0], [-4, -3, "═══════", 8, 2], [-4, 4, "██", 8, 0],
       [-3, -5, "║", 8, 2], [-3, 5, "║", 8, 2],
       [-2, -6, "▄██▄", 4, 2], [-2, 3, "▄██▄", 4, 2],
-      [-1, -5, "██═══", 8, 2], [-1, 1, "═══██", 8, 2],
+      [-1, -5, "██", 8, 0], [-1, -3, "═══", 8, 2], [-1, 1, "═══", 8, 2], [-1, 4, "██", 8, 0],
     ],
   },
   { // Acker: dreimal giessen, dann Weizen ernten
@@ -83,7 +84,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     name: "Schweinestall", wood: 3, stone: 1, gold: 0, door: Door.STY, extraCells: [],
     area: { top: -4, bottom: -1, left: -2, right: 5 },
     parts: [
-      [-1, -2, "╚═ ═", 8, 7], [-1, 2, "═ ═╝", 6, 2],
+      [-1, -2, "╚═ ═", 8, 7], [-1, 2, "═══╝", 6, 2], // Zaun ganz geschlossen: Schweine kommen nur durch die Tür heraus
       ...wall([-2, -3, -4], -2, 8, 7), ...rowsOf([-2, -3], -1, "███", 4, 7),
       ...wall([-2, -3], 5, 6, 2), [-4, -1, "█▀████", 4, 0], [-4, 5, "║", 6, 2],
     ],
