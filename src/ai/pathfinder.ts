@@ -48,13 +48,47 @@ export class Pathfinder {
   }
 
   /**
-   * Breitensuche. Begehbar sind nur freie Felder. Das Ziel selbst darf ein
-   * Hindernis sein (Baum, Tür, Gegenstand), es wird nur daneben angesteuert.
-   * Liefert false, wenn es nichts Passendes gibt oder es nicht erreichbar ist.
+   * Gibt es zum Ziel nur deshalb keinen Weg, weil gerade andere Figuren im Weg stehen?
+   * Dann ist das Hindernis vorübergehend: warten oder ausweichen lohnt sich, aufgeben nicht.
+   * Falsch heisst: Es gibt den Weg (dann braucht man die Frage nicht) oder gar keinen.
    */
+  blockedByFigure(unit: Unit, match: CellMatch): boolean {
+    return this.find(unit, match, false) === null && this.find(unit, match, true) !== null;
+  }
+
+  /** Breitensuche mit anschliessender Handlung: den ersten Schritt gehen oder am Ziel arbeiten. */
   private search(unit: Unit, match: CellMatch, arrival: Arrival): boolean {
+    const hit = this.find(unit, match, false);
+    if (!hit) return false;
+    const { dir, first, row, col } = hit;
+    if (first) {
+      this.actions.move(unit, first[0], first[1]); // noch nicht da: ersten Schritt gehen
+    } else if (arrival.kind === "callback") {
+      unit.dir = [dir[0], dir[1]];
+      arrival.run(row, col);
+    } else {
+      this.actions.move(unit, dir[0], dir[1]); // zum Ziel drehen, ggf. betreten
+      if (arrival.kind === "work") this.actions.act(unit);
+    }
+    return true;
+  }
+
+  /**
+   * Breitensuche, die nichts verändert. Begehbar sind nur freie Felder (mit
+   * `throughFigures` auch solche, auf denen eine andere Figur steht). Das Ziel selbst
+   * darf ein Hindernis sein (Baum, Tür, Gegenstand), es wird nur daneben angesteuert.
+   * Liefert das gefundene Ziel samt erstem Schritt, oder null, wenn es nichts
+   * Passendes gibt oder es nicht erreichbar ist.
+   */
+  private find(
+    unit: Unit,
+    match: CellMatch,
+    throughFigures: boolean,
+  ): { dir: readonly [number, number]; first: readonly [number, number] | null; row: number; col: number } | null {
     const { screen } = this.world;
     const seen = new Set<number>();
+    const figures = new Set<number>();
+    if (throughFigures) for (const other of this.world.units) if (other !== unit) figures.add(other.row * 100 + other.col);
     const queue: { row: number; col: number; first: readonly [number, number] | null }[] = [
       { row: unit.row, col: unit.col, first: null },
     ];
@@ -67,25 +101,15 @@ export class Pathfinder {
         const cell = screen.get(y, x);
         if (!cell) continue;
 
-        if (match(cell, y, x)) {
-          if (first) {
-            this.actions.move(unit, first[0], first[1]); // noch nicht da: ersten Schritt gehen
-          } else if (arrival.kind === "callback") {
-            unit.dir = [dir[0], dir[1]];
-            arrival.run(y, x);
-          } else {
-            this.actions.move(unit, dir[0], dir[1]); // zum Ziel drehen, ggf. betreten
-            if (arrival.kind === "work") this.actions.act(unit);
-          }
-          return true;
-        }
+        if (match(cell, y, x)) return { dir, first, row: y, col: x };
         const key = y * 100 + x;
-        if (cell.ch === Glyph.SPACE && !cell.lock && !seen.has(key)) {
+        const walkable = (cell.ch === Glyph.SPACE && !cell.lock) || figures.has(key);
+        if (walkable && !seen.has(key)) {
           seen.add(key);
           queue.push({ row: y, col: x, first: first ?? dir });
         }
       }
     }
-    return false;
+    return null;
   }
 }
