@@ -6,6 +6,7 @@
  *   npm run simulate -- 20                 die Spielfelder 1 bis 20
  *   npm run simulate -- --map 7            nur Spielfeld 7, mit allen Einzelheiten
  *   npm run simulate -- --map 7 --ai 4711  Spielfeld 7 mit dem KI-Startwert 4711 (steht in der Debug-Ansicht)
+ *   npm run simulate -- --stats 60        die Spielfelder 1 bis 60 mit Statistik (wie viele ohne Sieger, wie viele festgefahren)
  *   npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=..."
  *                                          bis zur Stelle des Tokens (aus der Debug-Ansicht), prüft die Prüfsumme
  */
@@ -13,6 +14,7 @@ import { MAX_MINUTES, STEP_MS, newMatch } from "./harness";
 import type { Game } from "../src/game/game";
 import { stateHash } from "../src/game/state-hash";
 import { parseToken } from "../src/game/state-token";
+import { isMainThread, runParallel, serve } from "./parallel";
 
 const args = process.argv.slice(2);
 const option = (name: string): number | undefined => {
@@ -49,31 +51,64 @@ function details(game: Game): void {
   }
 }
 
-const state = text("state");
-const single = option("map");
-if (state !== undefined) {
-  const parsed = parseToken(state);
-  if (!parsed.ok) {
-    console.error(parsed.error);
-    process.exit(1);
+/** Eine Partie, die ohne Sieger endet und in der jemand so lange ohne Fortschritt ist, gilt als festgefahren. */
+const STUCK_MINUTES = 3;
+
+interface Stats {
+  map: number;
+  won: boolean;
+  minutes: number;
+  idleMinutes: number;
+}
+
+const jobs = {
+  summary: (map: number) => summary(play(map), map),
+  stats: (map: number): Stats => {
+    const game = play(map);
+    const idle = Math.max(...game.world.units.map((unit) => game.progress.idleFor(unit)));
+    return { map, won: !!game.winner, minutes: game.world.time / 60_000, idleMinutes: idle / 60_000 };
+  },
+};
+if (!isMainThread) serve(jobs);
+else await main();
+
+async function main(): Promise<void> {
+  const stats = option("stats");
+
+  const state = text("state");
+  const single = option("map");
+  if (state !== undefined) {
+    const parsed = parseToken(state);
+    if (!parsed.ok) {
+      console.error(parsed.error);
+      process.exit(1);
+    }
+    const { token } = parsed;
+    const game = newMatch(token.map, token.ai, token.cheat ?? false);
+    while (game.ticks < token.step && !game.winner) game.update(STEP_MS);
+    console.log(`${summary(game, token.map)} (Schritt ${game.ticks}, ${minutes(game.world.time)} min)`);
+    details(game);
+    const actual = stateHash(game);
+    if (!token.chk) console.log(`Prüfsumme: ${actual} (das Token enthält keine)`);
+    else if (token.chk === actual && game.ticks === token.step) console.log(`✓ Prüfsumme stimmt (${actual}): identische Partie.`);
+    else {
+      console.log(`⚠ Prüfsumme weicht ab: erwartet ${token.chk}, ist ${actual} bei Schritt ${game.ticks}.`);
+      process.exitCode = 1;
+    }
+  } else if (stats !== undefined) {
+    const results = await runParallel<Stats>("stats", Array.from({ length: stats }, (_, i) => i + 1));
+    const noWinner = results.filter((r) => !r.won);
+    const stuck = noWinner.filter((r) => r.idleMinutes > STUCK_MINUTES);
+    const mean = results.reduce((sum, r) => sum + r.minutes, 0) / results.length;
+    console.log(`Spielfelder ${stats}: ohne Sieger ${noWinner.length}, davon festgefahren (über ${STUCK_MINUTES} min ohne Fortschritt) ${stuck.length}, mittlere Dauer ${mean.toFixed(1)} min`);
+    console.log(`festgefahren: ${stuck.map((r) => r.map).join(" ") || "-"}`);
+  } else if (single !== undefined) {
+    const game = play(single, option("ai"));
+    console.log(summary(game, single));
+    details(game);
+  } else {
+    const maps = Number(args[0]) || 3;
+    const lines = await runParallel<string>("summary", Array.from({ length: maps }, (_, i) => i + 1));
+    lines.forEach((line) => console.log(line));
   }
-  const { token } = parsed;
-  const game = newMatch(token.map, token.ai, token.cheat ?? false);
-  while (game.ticks < token.step && !game.winner) game.update(STEP_MS);
-  console.log(`${summary(game, token.map)} (Schritt ${game.ticks}, ${minutes(game.world.time)} min)`);
-  details(game);
-  const actual = stateHash(game);
-  if (!token.chk) console.log(`Prüfsumme: ${actual} (das Token enthält keine)`);
-  else if (token.chk === actual && game.ticks === token.step) console.log(`✓ Prüfsumme stimmt (${actual}): identische Partie.`);
-  else {
-    console.log(`⚠ Prüfsumme weicht ab: erwartet ${token.chk}, ist ${actual} bei Schritt ${game.ticks}.`);
-    process.exitCode = 1;
-  }
-} else if (single !== undefined) {
-  const game = play(single, option("ai"));
-  console.log(summary(game, single));
-  details(game);
-} else {
-  const maps = Number(args[0]) || 3;
-  for (let map = 1; map <= maps; map++) console.log(summary(play(map), map));
 }

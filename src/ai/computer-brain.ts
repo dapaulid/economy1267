@@ -24,6 +24,17 @@ const SURPLUS_FOR_CASTLE = 8;
 /** Mit so viel Holz oder Stein am Boden ist der Computer zufrieden und sammelt nicht weiter. */
 const STOCK_LIMIT = 6;
 
+/**
+ * Ein Vorhaben, an dem die KI festhält, statt in jedem Gedanken neu zu entscheiden.
+ * Reine Daten, damit man es später speichern kann. Bisher gibt es nur das Liefern.
+ */
+interface Goal {
+  kind: "Liefern";
+  item: string;
+  /** Seit wann der Weg zum Ziel versperrt ist (Spielzeit), oder null, wenn er frei ist. */
+  blockedSince: number | null;
+}
+
 /** Ein Bauplatz, der erst freigeräumt werden muss. */
 interface Zone {
   building: number;
@@ -58,6 +69,12 @@ export class ComputerBrain implements Brain {
   private zone: Zone | null = null;
   /** Bauplätze, die sich als nicht freiräumbar erwiesen haben. */
   private readonly rejected = new Set<number>();
+  /** Bis dahin läuft er zufällig (Ausbruch aus einem Hänger), und ab dann beginnt die Schonfrist. */
+  private breakoutUntil = 0;
+  /** Das Vorhaben, an dem er gerade festhält. */
+  private goal: Goal | null = null;
+  /** Waren, die er aufgegeben hat zu liefern, mit dem Zeitpunkt, bis zu dem er sie meidet. */
+  private readonly avoid = new Map<string, number>();
 
   constructor(
     private readonly game: Game,
@@ -86,6 +103,21 @@ export class ComputerBrain implements Brain {
     const trees = () => world.screen.count(isTree);
     const lying = (item: ItemName) => world.screen.count(isItem(item));
     this.intent = "nichts zu tun";
+
+    // 0. Hänger: Kommt er lange nicht voran (oft weichen sich zwei Figuren gegenseitig aus), läuft er
+    // kurz zufällig. Der Zufall bricht die Symmetrie, wo keine Regel mehr hilft. Danach hat er Ruhe.
+    if (world.time < this.breakoutUntil) {
+      this.intent = "Ausbruch: zufällig laufen (kam nicht voran)";
+      actions.move(me, ...pick(DIRECTIONS, world.random));
+      return;
+    }
+    if (
+      this.game.progress.idleFor(me) > TIMING.STUCK_AFTER &&
+      world.time - this.breakoutUntil > TIMING.STUCK_AFTER
+    ) {
+      this.breakoutUntil = world.time + TIMING.BREAKOUT;
+      return;
+    }
 
     // 1. Angriff
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
@@ -151,9 +183,26 @@ export class ComputerBrain implements Brain {
 
     // 5. Waren dorthin tragen, wo sie gebraucht werden (nur solange er noch "boomt")
     const destination = this.destinationFor(held);
+    if (!held) this.goal = null;
     if (destination && booming) {
       this.intent = `Ware tragen: ${held}`;
-      if (pathfinder.approach(me, destination)) return;
+      if (pathfinder.approach(me, destination)) {
+        this.goal = { kind: "Liefern", item: held!, blockedSince: null };
+        return;
+      }
+      // Kein Weg. Stehen nur andere Figuren im Weg, ist das vorübergehend: Wer eine Ware trägt,
+      // wartet eine Weile, statt sie abzulegen. Sonst legt er sie hin, hebt sie wieder auf, und so fort.
+      if (pathfinder.blockedByFigure(me, destination)) {
+        const goal = this.goal?.item === held ? this.goal : (this.goal = { kind: "Liefern", item: held!, blockedSince: null });
+        goal.blockedSince ??= world.time;
+        if (world.time - goal.blockedSince < TIMING.DELIVERY_PATIENCE) {
+          this.intent = `Ware tragen: ${held} (wartet, Weg versperrt)`;
+          return;
+        }
+      }
+      // Wirklich unerreichbar oder zu lange versperrt: aufgeben und diese Ware eine Weile meiden
+      this.avoid.set(held!, world.time + TIMING.GIVE_UP_PAUSE);
+      this.goal = null;
       this.intent = "nichts zu tun";
     }
 
@@ -193,7 +242,7 @@ export class ComputerBrain implements Brain {
       ["Weizen", this.has(Door.STY)],
     ];
     for (const [item, needed] of sinks) {
-      if (needed && pathfinder.approach(me, isItem(item))) {
+      if (needed && !this.avoiding(item) && pathfinder.approach(me, isItem(item))) {
         this.intent = `Vorrat: ${item} einsammeln`;
         return;
       }
@@ -408,6 +457,11 @@ export class ComputerBrain implements Brain {
       default:
         return undefined;
     }
+  }
+
+  /** Meidet er diese Ware gerade, weil er sie zuletzt nicht ausliefern konnte? */
+  private avoiding(item: string): boolean {
+    return (this.avoid.get(item) ?? 0) > this.game.world.time;
   }
 
   /** Ein zufälliger Schritt, wenn nichts anderes geht. */

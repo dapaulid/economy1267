@@ -12,7 +12,7 @@ npm run build       # erzeugt dist/index.html (alles in einer Datei, kann direkt
 npm run dev         # baut bei jeder Änderung neu
 npm run typecheck   # strenge TypeScript-Prüfung
 npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall
-npm test            # Regressionstest gegen test/golden.json (8 Partien, ca. 40 s)
+npm test            # Regressionstest gegen test/golden.json (8 Partien, ca. 15 s, parallel auf allen Kernen)
 ```
 
 ## Aufbau
@@ -42,7 +42,7 @@ src/
     personality.ts      Boomer, Baumeister, Räuber
     worker-brain.ts     Was ein Arbeiter tut
   ui/                Menü, Statusanzeige, Tastatur, App (Zustandsautomat)
-scripts/             build.mjs (esbuild), run-ts.mjs (TS-Skripte ohne Browser), harness.ts, simulate.ts, regression.ts
+scripts/             build.mjs (esbuild), run-ts.mjs (TS-Skripte ohne Browser), harness.ts, parallel.ts, simulate.ts, regression.ts
 test/                golden.json: Sollstand des Regressionstests
 public/index.html    Seitenvorlage mit der Spielanleitung
 ```
@@ -72,7 +72,7 @@ Schritte, pro Figur Position, Last, Absicht und die Zeit ohne Fortschritt.
 **Token:** Jede Stelle einer Demo-Partie hat ein Token in einer Zeile:
 
 ```
-v=1&type=demo&map=19&ai=152459&step=9254&chk=124eecc8
+v=1&type=demo&map=19&ai=152459&step=9254&chk=362787b9
 ```
 
 Spielfeld (`map`), KI-Startwert (`ai`) und Schritt (`step`, zu je 20 ms) bestimmen die Partie genau, `chk`

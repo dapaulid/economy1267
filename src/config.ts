@@ -38,6 +38,14 @@ export const TIMING = {
   RAID_COOLDOWN: 90_000,
   /** Räuber: So lange wartet er, ob der Gegner Produktionsgebäude baut. */
   PATIENCE: 120_000,
+  /** So lange wartet ein Träger, wenn nur andere Figuren den Weg zum Ziel versperren, bevor er aufgibt. */
+  DELIVERY_PATIENCE: 10_000,
+  /** So lange sucht er danach keine Ware dieser Art mehr, damit er nicht gleich wieder dasselbe versucht. */
+  GIVE_UP_PAUSE: 30_000,
+  /** So lange ohne Fortschritt, bis eine Figur ausbricht (Spielzeit). */
+  STUCK_AFTER: 20_000,
+  /** So lange läuft sie dann zufällig, um aus einem gegenseitigen Ausweichen herauszukommen. */
+  BREAKOUT: 4_000,
   /** Demo-Modus: Pause nach einem Sieg bis zur nächsten Partie. */
   DEMO_RESTART: 8_000,
   /**

@@ -10,6 +10,19 @@ export const DIRECTIONS: readonly (readonly [number, number])[] = [
   [-1, 0], [1, 0], [0, -1], [0, 1],
 ];
 
+/**
+ * So kurz muss die letzte Suche her sein, damit eine Figur bei ihrem Zielfeld bleibt.
+ * Länger als ein paar Gedanken (Tür betreten, Arbeit) hat sie ihr Vorhaben gewechselt.
+ */
+const HOLD_WINDOW = 2000;
+
+/** Das Zielfeld, das eine Figur zuletzt angesteuert hat, und wann. */
+interface Target {
+  row: number;
+  col: number;
+  time: number;
+}
+
 /** Was geschieht, sobald die Figur neben dem Ziel angekommen ist? */
 type Arrival =
   | { kind: "enter" } // ins Ziel laufen: aufheben oder Gebäude betreten
@@ -27,6 +40,13 @@ type Arrival =
  * das, bis sie neben dem Ziel steht.
  */
 export class Pathfinder {
+  /**
+   * Das zuletzt angesteuerte Zielfeld jeder Figur. Ohne dieses Gedächtnis wählt jeder Gedanke
+   * das gerade nächste Ziel neu. Steht dann eine andere Figur im Weg, wechselt es, und zwei
+   * Figuren, die sich begegnen, weichen sich ewig gegenseitig aus.
+   */
+  private readonly targets = new Map<Unit, Target>();
+
   constructor(
     private readonly world: World,
     private readonly actions: Actions,
@@ -58,8 +78,12 @@ export class Pathfinder {
 
   /** Breitensuche mit anschliessender Handlung: den ersten Schritt gehen oder am Ziel arbeiten. */
   private search(unit: Unit, match: CellMatch, arrival: Arrival): boolean {
-    const hit = this.find(unit, match, false);
-    if (!hit) return false;
+    const hit = this.findHolding(unit, match);
+    if (!hit) {
+      this.targets.delete(unit);
+      return false;
+    }
+    this.targets.set(unit, { row: hit.row, col: hit.col, time: this.world.time });
     const { dir, first, row, col } = hit;
     if (first) {
       this.actions.move(unit, first[0], first[1]); // noch nicht da: ersten Schritt gehen
@@ -71,6 +95,23 @@ export class Pathfinder {
       if (arrival.kind === "work") this.actions.act(unit);
     }
     return true;
+  }
+
+  /**
+   * Zuerst das bisherige Zielfeld, falls es noch passt und erreichbar ist. Sonst das nächste.
+   * So bleibt eine Figur bei ihrem Ziel, auch wenn eine andere Figur kurz einen anderen
+   * Weg oder ein anderes Ziel näher erscheinen lässt.
+   */
+  private findHolding(unit: Unit, match: CellMatch): ReturnType<Pathfinder["find"]> {
+    const prev = this.targets.get(unit);
+    if (prev && this.world.time - prev.time <= HOLD_WINDOW) {
+      const cell = this.world.screen.get(prev.row, prev.col);
+      if (cell && match(cell, prev.row, prev.col)) {
+        const same = this.find(unit, (_c, y, x) => y === prev.row && x === prev.col, false);
+        if (same) return same;
+      }
+    }
+    return this.find(unit, match, false);
   }
 
   /**
