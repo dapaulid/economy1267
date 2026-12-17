@@ -45,7 +45,7 @@ export class WorkerBrain extends AiBrain {
     }
     if (worker.item) {
       this.intent = "Last ablegen";
-      return actions.putDown(worker);
+      return actions.putDown(worker, true);
     }
 
     const stock = [

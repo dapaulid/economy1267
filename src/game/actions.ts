@@ -251,8 +251,12 @@ export class Actions {
 
   // ---- Ablegen ----------------------------------------------------------------------
 
-  /** Legt den getragenen Gegenstand ab. Ein Setzling wird gepflanzt. */
-  putDown(unit: Unit): void {
+  /**
+   * Legt den getragenen Gegenstand ab. Ein Setzling wird gepflanzt.
+   * Mit `keepDoorsClear` legt die Figur nichts vor einen Eingang. Das tut die KI, damit sie sich (und dem
+   * Gegner) nicht selbst Türen zustellt. Ein Mensch darf hinlegen, wo er will (Tür des Gegners versperren).
+   */
+  putDown(unit: Unit, keepDoorsClear = false): void {
     const { world } = this;
     if (unit.item === "Setzling") {
       const row = unit.row + unit.dir[0];
@@ -267,8 +271,10 @@ export class Actions {
     // Auf das erste freie Feld in der Umgebung (3x3), von links oben beginnend
     for (let y = -1; y < 2; y++) {
       for (let x = -1; x < 2; x++) {
-        if (unit.item && world.free(unit.row + y, unit.col + x)) {
-          world.drop(unit.row + y, unit.col + x, unit.item);
+        const row = unit.row + y;
+        const col = unit.col + x;
+        if (unit.item && world.free(row, col) && !(keepDoorsClear && world.beforeDoor(row, col))) {
+          world.drop(row, col, unit.item);
           unit.item = null;
           world.sound.beep(200);
         }

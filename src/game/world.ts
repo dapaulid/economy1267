@@ -78,6 +78,18 @@ export class World {
     return (cell.ch === Glyph.SPACE && !cell.lock) || (this.ghost?.row === row && this.ghost.col === col);
   }
 
+  /**
+   * Liegt das Feld direkt neben einem Eingang? Dort darf nichts liegen bleiben, was den Zugang versperrt:
+   * Eine Tür hat oft nur ein einziges Feld davor, und ein Gegenstand darauf macht das Gebäude unerreichbar.
+   */
+  beforeDoor(row: number, col: number): boolean {
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const cell = this.screen.get(row + dr, col + dc);
+      if (cell && cell.ch !== Glyph.SPACE && Tiles.isDoorCell(cell)) return true;
+    }
+    return false;
+  }
+
   /** Das nächste freie Feld (kreisförmig suchend), optional ohne bestimmte Felder. */
   near(row: number, col: number, reject: (r: number, c: number) => boolean = () => false): [number, number] | undefined {
     for (let d = 1; d < 78; d++) {

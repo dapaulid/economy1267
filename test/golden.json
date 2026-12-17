@@ -1,7 +1,7 @@
 {
  "1": {
   "winner": 1,
-  "endTime": 884760,
+  "endTime": 861220,
   "workers": 5,
   "names": "COMPUTER: Boomer vs COMPUTER: Räuber",
   "checkpoints": [
@@ -13,13 +13,13 @@
    "dfd0d2db",
    "abb58e1a",
    "db08b1b7",
-   "1b7aa308",
-   "1d8e0938",
-   "8d4615f3",
-   "be11669a",
-   "e2a372a6",
-   "81a837dc",
-   "7dc5142e"
+   "edbfbb88",
+   "2fb7bd6b",
+   "1da02ca2",
+   "9d8d774c",
+   "f38eb345",
+   "8d33e48d",
+   "ced701cc"
   ]
  },
  "2": {
@@ -64,7 +64,7 @@
  },
  "4": {
   "winner": 0,
-  "endTime": 1523620,
+  "endTime": 1279060,
   "workers": 2,
   "names": "COMPUTER: Baumeister vs COMPUTER: Räuber",
   "checkpoints": [
@@ -77,23 +77,19 @@
    "c0569457",
    "007477ec",
    "553daaba",
-   "93aa74c8",
-   "d554b24c",
-   "4098930b",
-   "f1ce6254",
-   "5dfc1b74",
-   "3f3544d1",
-   "d7fb3c6c",
-   "9b1e5707",
-   "41380c8c",
-   "9a913894",
-   "ee129f84",
-   "1277adc0",
-   "8a0e8a89",
-   "ce670b32",
-   "ac730154",
-   "47bde0d9",
-   "5eabfb4e"
+   "38adaa7e",
+   "2b37e254",
+   "89fc292d",
+   "9735457b",
+   "a3ecaadf",
+   "c67937ec",
+   "6e36aec6",
+   "e895a198",
+   "e92355f4",
+   "4400affd",
+   "626e90d6",
+   "ef738a2c",
+   "4b7138f7"
   ]
  },
  "5": {
@@ -137,7 +133,7 @@
  },
  "6": {
   "winner": 1,
-  "endTime": 1384900,
+  "endTime": 1377020,
   "workers": 5,
   "names": "COMPUTER: Boomer vs COMPUTER: Baumeister",
   "checkpoints": [
@@ -153,18 +149,17 @@
    "45d7b8ec",
    "2d445a79",
    "25409b8d",
-   "1594c601",
-   "47e9dde3",
-   "cbec3714",
-   "1b58d93d",
-   "323d6c83",
-   "0c7f1be5",
-   "d8335405",
-   "ad2223f0",
-   "c0a75f05",
-   "47f21642",
-   "8cfc64cc",
-   "d07a3024"
+   "66b5793d",
+   "ad63970b",
+   "d37a4a03",
+   "e94fc9fc",
+   "6698521e",
+   "545f86a6",
+   "39a98ff5",
+   "7bf5bb42",
+   "63b71c61",
+   "8dd3aec6",
+   "c0aad652"
   ]
  },
  "7": {
@@ -202,8 +197,8 @@
   ]
  },
  "8": {
-  "winner": null,
-  "endTime": 1800000,
+  "winner": 0,
+  "endTime": 1746000,
   "workers": 5,
   "names": "COMPUTER: Räuber vs COMPUTER: Boomer",
   "checkpoints": [
@@ -232,12 +227,11 @@
    "5acd1374",
    "fa2ce1b6",
    "d704ef5d",
-   "2a2b5316",
-   "39959257",
-   "f7f8100e",
-   "31caf11f",
-   "769a21f1",
-   "769a21f1"
+   "e8bbaffa",
+   "e50c6ad0",
+   "7e9ee268",
+   "05426a33",
+   "6a29fbfb"
   ]
  }
 }

@@ -150,7 +150,7 @@ export class ComputerBrain extends AiBrain {
         if (!moved) this.wander();
       } else if (held) {
         this.intent = "Weltwunder: Last ablegen";
-        actions.putDown(me);
+        actions.putDown(me, true);
       } else {
         this.intent = "Weltwunder: Stein für das Tor besorgen";
         if (!pathfinder.approach(me, isItem("Stein")) && !pathfinder.work(me, isStoneRock)) this.wander();
@@ -219,7 +219,7 @@ export class ComputerBrain extends AiBrain {
     // 7. Nichts zu bauen: Waren transportieren und Vorrat halten
     if (held) {
       this.intent = "Vorrat: Last ablegen";
-      return actions.putDown(me);
+      return actions.putDown(me, true);
     }
     // Aufheben nur, wenn man die Ware auch ausliefert (das geschieht nur, solange er noch "boomt"),
     // sonst legt er sie gleich wieder ab und hebt sie erneut auf.
@@ -312,7 +312,7 @@ export class ComputerBrain extends AiBrain {
       if (!pathfinder.approach(me, isDoor(Door.WORKSHOP))) wander();
     } else if (held) {
       this.intent = "Angriff: Last ablegen";
-      actions.putDown(me);
+      actions.putDown(me, true);
     } else {
       const items: readonly ItemName[] = ["Brechstange", "Eisen", "Picke", "Holz"];
       const found = items.some((item) => pathfinder.approach(me, isItem(item))) || pathfinder.work(me, isTree);
@@ -394,11 +394,11 @@ export class ComputerBrain extends AiBrain {
       // Die Wegsuche wählt das nächste passende Feld bei jedem Schritt selbst und verkürzt so
       // den Weg stetig. (Ein vorab gewähltes Ziel mit `world.near` wechselte von Feld zu Feld
       // und liess die Figur ewig zwischen zwei Positionen pendeln.)
-      const dumped = pathfinder.thenDo(me, (_c, y, x) => world.free(y, x) && !inside(y, x), (y, x) => {
+      const dumped = pathfinder.thenDo(me, (_c, y, x) => world.free(y, x) && !inside(y, x) && !world.beforeDoor(y, x), (y, x) => {
         if (me.item) world.drop(y, x, me.item);
         me.item = null;
       });
-      if (!dumped) actions.putDown(me);
+      if (!dumped) actions.putDown(me, true);
       return true;
     }
 

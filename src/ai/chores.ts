@@ -34,7 +34,7 @@ export class Chores {
     }
     if (wantsGold && held === "Holz") return pathfinder.approach(unit, isDoor(Door.WORKSHOP));
     if (held) {
-      actions.putDown(unit);
+      actions.putDown(unit, true);
       return true;
     }
 
@@ -70,7 +70,7 @@ export class Chores {
     }
     if (unit.item === "Wasser") return pathfinder.approach(unit, isDoor(Door.FORESTER));
     if (unit.item) {
-      actions.putDown(unit);
+      actions.putDown(unit, true);
       return true;
     }
     return pathfinder.work(unit, isPond);
