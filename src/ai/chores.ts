@@ -32,7 +32,7 @@ export class Chores {
       // erst die bekannte Goldader, sonst einen noch unerforschten Berg anschlagen
       return pathfinder.work(unit, isKnownVein(world, "Gold")) || pathfinder.work(unit, isUnknownVein(world));
     }
-    if (wantsGold && held === "Holz") return pathfinder.approach(unit, isDoor(Door.WORKSHOP));
+    if (wantsGold && held === "Holz") return pathfinder.approachClearing(unit, isDoor(Door.WORKSHOP));
     if (held) {
       actions.putDown(unit, true);
       return true;
@@ -68,7 +68,7 @@ export class Chores {
         },
       );
     }
-    if (unit.item === "Wasser") return pathfinder.approach(unit, isDoor(Door.FORESTER));
+    if (unit.item === "Wasser") return pathfinder.approachClearing(unit, isDoor(Door.FORESTER));
     if (unit.item) {
       actions.putDown(unit, true);
       return true;

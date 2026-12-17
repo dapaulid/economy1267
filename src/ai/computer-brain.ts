@@ -171,7 +171,7 @@ export class ComputerBrain extends AiBrain {
     if (!held) this.goal = null;
     if (destination && booming) {
       this.intent = `Ware tragen: ${held}`;
-      if (pathfinder.approach(me, destination)) {
+      if (pathfinder.approachClearing(me, destination)) {
         this.goal = { kind: "Liefern", item: held!, blockedSince: null };
         return;
       }
@@ -286,7 +286,7 @@ export class ComputerBrain extends AiBrain {
 
     // Werkstätten zuerst: ohne Schmiede keine Brechstange, ohne Werkstatt keine Picke für das Eisen
     for (const [door, building] of [[Door.SMITHY, B.SMITHY], [Door.WORKSHOP, B.WORKSHOP]] as const) {
-      if (this.has(door)) continue;
+      if (this.usable(door)) continue;
       this.intent = `Angriff: ${BUILDINGS[building].name} bauen`;
       if (me.site && me.site.building !== building) builder.cancel(me);
       if (me.site) {
@@ -301,7 +301,7 @@ export class ComputerBrain extends AiBrain {
     this.intent = "Angriff: Material für die Brechstange suchen";
     if (held === "Eisen") {
       this.intent = "Angriff: Eisen zur Schmiede tragen";
-      if (!pathfinder.approach(me, isDoor(Door.SMITHY))) wander();
+      if (!pathfinder.approachClearing(me, isDoor(Door.SMITHY))) wander();
     } else if (held === "Picke") {
       this.intent = "Angriff: Eisenader anschlagen";
       const found =
@@ -309,7 +309,7 @@ export class ComputerBrain extends AiBrain {
       if (!found) wander();
     } else if (held === "Holz") {
       this.intent = "Angriff: Holz zur Werkstatt tragen";
-      if (!pathfinder.approach(me, isDoor(Door.WORKSHOP))) wander();
+      if (!pathfinder.approachClearing(me, isDoor(Door.WORKSHOP))) wander();
     } else if (held) {
       this.intent = "Angriff: Last ablegen";
       actions.putDown(me, true);
@@ -423,6 +423,14 @@ export class ComputerBrain extends AiBrain {
   }
 
   // ---- Wahrnehmung -------------------------------------------------------------------
+
+  /**
+   * Gibt es ein Gebäude mit diesem Eingang, das er benutzen kann? Es darf jemand anderem gehören, aber
+   * er muss hinkommen. Eine Werkstatt in einer Tasche aus Erzbergen hilft ihm nichts: Er baut dann selbst.
+   */
+  private usable(doorLetter: string): boolean {
+    return this.has(doorLetter) && this.game.pathfinder.canReach(this.me, isDoor(doorLetter));
+  }
 
   /** Gibt es irgendwo (egal wem) ein Gebäude mit diesem Eingang? */
   private has(doorLetter: string): boolean {

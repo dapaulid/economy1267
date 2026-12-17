@@ -1,9 +1,10 @@
-import { Glyph } from "../core/charset";
-import type { CellMatch } from "../core/screen";
+import { Color, Glyph } from "../core/charset";
+import type { Cell, CellMatch } from "../core/screen";
 import type { Actions } from "../game/actions";
 import type { Unit } from "../game/units";
 import type { World } from "../game/world";
 import { FIELD } from "../config";
+import { Tiles } from "../game/tiles";
 
 /** Die vier Richtungen. Die Reihenfolge entscheidet, welchen Weg die Suche bei Gleichstand wählt. */
 export const DIRECTIONS: readonly (readonly [number, number])[] = [
@@ -31,6 +32,10 @@ const visited = new Uint32Array(BOARD);
 const queueCell = new Int32Array(BOARD);
 const queueFirst = new Int8Array(BOARD);
 let stamp = 0;
+
+/** Was eine Figur beim Räumen wegschaffen kann: Gegenstände, Bäume, grauer Fels. */
+const removable = (cell: Cell): boolean =>
+  Tiles.itemAt(cell) !== undefined || Tiles.isTree(cell) || Tiles.isRock(cell, Color.DARK_GRAY);
 
 /** Was geschieht, sobald die Figur neben dem Ziel angekommen ist? */
 type Arrival =
@@ -74,6 +79,32 @@ export class Pathfinder {
   /** Läuft neben das nächste passende Feld und ruft dort `run` auf. */
   thenDo(unit: Unit, match: CellMatch, run: (row: number, col: number) => void): boolean {
     return this.search(unit, match, { kind: "callback", run });
+  }
+
+  /**
+   * Wie `approach`, räumt aber auf dem Weg weg, was ihn versperrt. Das geht in zwei Schritten: Liegt
+   * nur deshalb etwas im Weg, weil ein Gegenstand liegt (vor einer Tür gibt es oft nur ein Feld), ein Baum
+   * steht oder grauer Fels ein Stück einschliesst, läuft die Figur dorthin. Einen Gegenstand hebt sie auf
+   * (hat sie die Hände voll, legt sie erst ihre Last ab), Baum und Fels bearbeitet sie, bis dort ein
+   * Gegenstand liegt. Dann ist es der Fall davor. Berge mit Erz und der Teich bleiben ein Hindernis.
+   */
+  approachClearing(unit: Unit, match: CellMatch): boolean {
+    if (this.approach(unit, match)) return true;
+    const hit = this.find(unit, match, false, true);
+    if (!hit?.first) return false;
+    const next = this.world.screen.get(unit.row + hit.first[0], unit.col + hit.first[1]);
+    if (next && Tiles.itemAt(next) && unit.item) {
+      this.actions.putDown(unit, true);
+    } else {
+      this.actions.move(unit, hit.first[0], hit.first[1]);
+      if (next && (Tiles.isTree(next) || Tiles.isRock(next, Color.DARK_GRAY))) this.actions.act(unit);
+    }
+    return true;
+  }
+
+  /** Kommt die Figur irgendwann zu einem passenden Feld, notfalls nach dem Wegräumen von Hindernissen? */
+  canReach(unit: Unit, match: CellMatch): boolean {
+    return this.find(unit, match, false, true) !== null;
   }
 
   /**
@@ -143,6 +174,7 @@ export class Pathfinder {
     unit: Unit,
     match: CellMatch,
     throughFigures: boolean,
+    throughItems = false,
   ): { dir: readonly [number, number]; first: readonly [number, number] | null; row: number; col: number } | null {
     const { screen } = this.world;
     const figures = new Set<number>();
@@ -177,7 +209,7 @@ export class Pathfinder {
         if (!cell) continue;
 
         if (match(cell, y, x)) return { dir, first: first < 0 ? null : DIRECTIONS[first], row: y, col: x };
-        const walkable = (cell.ch === Glyph.SPACE && !cell.lock) || figures.has(key);
+        const walkable = (cell.ch === Glyph.SPACE && !cell.lock) || figures.has(key) || (throughItems && removable(cell));
         if (walkable) {
           queueCell[tail] = key;
           queueFirst[tail++] = first < 0 ? d : first;
