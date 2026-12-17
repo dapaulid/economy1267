@@ -274,5 +274,11 @@ export class Actions {
         }
       }
     }
+    // Kein Feld frei (z.B. in einer Sackgasse am Teich, in der nur ein anderer Gegenstand liegt):
+    // Wasser schüttet man aus. Sonst käme die Figur nie wieder weg. Wasser gibt es ja unbegrenzt.
+    if (unit.item === "Wasser") {
+      unit.item = null;
+      world.sound.beep(120);
+    }
   }
 }

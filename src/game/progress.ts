@@ -1,3 +1,4 @@
+import { TIMING } from "../config";
 import type { Unit } from "./units";
 import type { World } from "./world";
 
@@ -11,6 +12,8 @@ import type { World } from "./world";
  */
 export class ProgressWatch {
   private readonly last = new Map<Unit, { signature: string; since: number }>();
+  /** Die letzten Positionswechsel jeder Figur (Zeit und Feld), nur so weit zurück, wie man sie braucht. */
+  private readonly trails = new Map<Unit, { at: number; moves: { time: number; cell: number }[] }>();
 
   constructor(private readonly world: World) {}
 
@@ -23,7 +26,28 @@ export class ProgressWatch {
       const signature = [unit.item, unit.work?.key ?? "", site, boss.points, boss.forests, world.wonders.length].join("|");
       const seen = this.last.get(unit);
       if (!seen || seen.signature !== signature) this.last.set(unit, { signature, since: world.time });
+
+      const cell = unit.row * 100 + unit.col;
+      const trail = this.trails.get(unit) ?? { at: cell, moves: [] };
+      this.trails.set(unit, trail);
+      if (cell !== trail.at) {
+        trail.at = cell;
+        trail.moves.push({ time: world.time, cell });
+      }
+      while (trail.moves.length > 0 && trail.moves[0].time < world.time - TIMING.SHUFFLE_WINDOW) trail.moves.shift();
     }
+  }
+
+  /**
+   * Pendelt die Figur? Sie bewegt sich viel (mehrere Schritte im letzten Zeitfenster), besucht aber
+   * nur wenige verschiedene Felder und hat in dieser Zeit nichts geschafft. So sieht ein gegenseitiges
+   * Ausweichen aus. Ein langer Weg besucht dagegen viele verschiedene Felder.
+   */
+  isShuffling(unit: Unit): boolean {
+    const trail = this.trails.get(unit);
+    if (!trail || trail.moves.length < TIMING.SHUFFLE_MOVES) return false;
+    if (this.idleFor(unit) < TIMING.SHUFFLE_WINDOW) return false;
+    return new Set(trail.moves.map((m) => m.cell)).size <= TIMING.SHUFFLE_CELLS;
   }
 
   /** Wie viele Millisekunden Spielzeit die Figur schon ohne Fortschritt ist. */

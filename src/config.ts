@@ -49,6 +49,14 @@ export const TIMING = {
   /** Schweinestall: Nach so langer Zeit (zufällig zwischen Minimum und Maximum) kommt es heraus. */
   PIG_RIPEN_MIN: 4_000,
   PIG_RIPEN_MAX: 10_000,
+  /** Pendeln: In diesem Zeitfenster zählt man die Schritte einer Figur (Spielzeit). */
+  SHUFFLE_WINDOW: 6_000,
+  /** Pendeln: So viele Schritte im Zeitfenster gehören mindestens dazu ... */
+  SHUFFLE_MOVES: 6,
+  /** ... bei höchstens so vielen verschiedenen Feldern. */
+  SHUFFLE_CELLS: 4,
+  /** Pendeln: Nach einem Ausbruch so lange keinen neuen, damit die Zufallsschritte nicht gleich mitzählen. */
+  SHUFFLE_COOLDOWN: 6_000,
   /** So lange ohne Fortschritt, bis eine Figur ausbricht (Spielzeit). */
   STUCK_AFTER: 20_000,
   /** So lange läuft sie dann zufällig, um aus einem gegenseitigen Ausweichen herauszukommen. */

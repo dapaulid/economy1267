@@ -4,10 +4,11 @@ import type { Cell } from "../core/screen";
 import { Tiles, type ItemName } from "../game/tiles";
 import { B, BUILDINGS, Door } from "../game/buildings";
 import type { Game } from "../game/game";
-import type { Brain, Player } from "../game/units";
+import type { Player } from "../game/units";
 import type { Wonder } from "../game/wonder";
 import { pick } from "../util/random";
 import { DIRECTIONS } from "./pathfinder";
+import { AiBrain } from "./ai-brain";
 import type { BuildStep, Personality } from "./personality";
 import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
 
@@ -21,6 +22,8 @@ const WOOD_LOW = 10;
 const WOOD_RESERVE = 30;
 /** Ab so viel herumliegendem Holz und Stein lohnt sich eine Burg als Lager. */
 const SURPLUS_FOR_CASTLE = 8;
+/** So viel Wasser darf am Boden liegen, bevor der Computer keines mehr für den Acker holt (sonst ist der Teichrand voll und niemand kann mehr ablegen). */
+const WATER_STOCK = 4;
 /** Mit so viel Holz oder Stein am Boden ist der Computer zufrieden und sammelt nicht weiter. */
 const STOCK_LIMIT = 6;
 
@@ -55,11 +58,9 @@ interface Zone {
  * 6. Danach Burg, Werkstatt und Weltwunder.
  * 7. Hat er nichts zu tun, Rohstoffe vorrätig halten.
  */
-export class ComputerBrain implements Brain {
+export class ComputerBrain extends AiBrain {
   readonly interval = TIMING.COMPUTER_STEP;
   readonly label: string;
-  /** Was er beim letzten Gedanken vorhatte (für die Debug-Ansicht). */
-  intent = "";
 
   /** Frühester Zeitpunkt des nächsten Überfalls (nur für Räuber). */
   private raidAt: number;
@@ -69,19 +70,18 @@ export class ComputerBrain implements Brain {
   private zone: Zone | null = null;
   /** Bauplätze, die sich als nicht freiräumbar erwiesen haben. */
   private readonly rejected = new Set<number>();
-  /** Bis dahin läuft er zufällig (Ausbruch aus einem Hänger), und ab dann beginnt die Schonfrist. */
-  private breakoutUntil = 0;
   /** Das Vorhaben, an dem er gerade festhält. */
   private goal: Goal | null = null;
   /** Waren, die er aufgegeben hat zu liefern, mit dem Zeitpunkt, bis zu dem er sie meidet. */
   private readonly avoid = new Map<string, number>();
 
   constructor(
-    private readonly game: Game,
+    game: Game,
     private readonly me: Player,
     private readonly personality: Personality,
     private readonly buildOrder: readonly BuildStep[],
   ) {
+    super(game, me);
     this.label = `COMPUTER: ${personality.name}`;
     this.raidAt = game.world.time + TIMING.RAID_START;
     this.patienceUntil = game.world.time + TIMING.PATIENCE;
@@ -91,7 +91,7 @@ export class ComputerBrain implements Brain {
     this.raidAt = this.game.world.time + TIMING.RAID_COOLDOWN;
   }
 
-  think(): void {
+  protected decide(): void {
     const { world, pathfinder, actions, builder, chores } = this.game;
     const me = this.me;
     const held = me.item;
@@ -103,21 +103,6 @@ export class ComputerBrain implements Brain {
     const trees = () => world.screen.count(isTree);
     const lying = (item: ItemName) => world.screen.count(isItem(item));
     this.intent = "nichts zu tun";
-
-    // 0. Hänger: Kommt er lange nicht voran (oft weichen sich zwei Figuren gegenseitig aus), läuft er
-    // kurz zufällig. Der Zufall bricht die Symmetrie, wo keine Regel mehr hilft. Danach hat er Ruhe.
-    if (world.time < this.breakoutUntil) {
-      this.intent = "Ausbruch: zufällig laufen (kam nicht voran)";
-      actions.move(me, ...pick(DIRECTIONS, world.random));
-      return;
-    }
-    if (
-      this.game.progress.idleFor(me) > TIMING.STUCK_AFTER &&
-      world.time - this.breakoutUntil > TIMING.STUCK_AFTER
-    ) {
-      this.breakoutUntil = world.time + TIMING.BREAKOUT;
-      return;
-    }
 
     // 1. Angriff
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
@@ -236,10 +221,13 @@ export class ComputerBrain implements Brain {
       this.intent = "Vorrat: Last ablegen";
       return actions.putDown(me);
     }
+    // Aufheben nur, wenn man die Ware auch ausliefert (das geschieht nur, solange er noch "boomt"),
+    // sonst legt er sie gleich wieder ab und hebt sie erneut auf.
     const sinks: readonly (readonly [ItemName, boolean])[] = [
-      ["Wurst", this.hasOwnHouse()],
-      ["Schwein", this.has(Door.BUTCHER)],
-      ["Weizen", this.has(Door.STY)],
+      ["Wurst", booming && this.hasOwnHouse()],
+      ["Schwein", booming && this.has(Door.BUTCHER)],
+      ["Weizen", booming && this.has(Door.STY)],
+      ["Wasser", booming && this.has(Door.FARM)],
     ];
     for (const [item, needed] of sinks) {
       if (needed && !this.avoiding(item) && pathfinder.approach(me, isItem(item))) {
@@ -251,7 +239,7 @@ export class ComputerBrain implements Brain {
       this.intent = "Vorrat: Weizen ernten";
       return;
     }
-    if (this.has(Door.FARM) && pathfinder.work(me, isPond)) {
+    if (this.has(Door.FARM) && lying("Wasser") < WATER_STOCK && pathfinder.work(me, isPond)) {
       this.intent = "Vorrat: Wasser für den Acker holen";
       return;
     }

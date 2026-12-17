@@ -1,6 +1,7 @@
 import { TIMING } from "../config";
 import type { Game } from "../game/game";
-import type { Brain, Worker } from "../game/units";
+import type { Worker } from "../game/units";
+import { AiBrain } from "./ai-brain";
 import { isItem, isStoneRock, isTree } from "./predicates";
 
 /** Ab so vielen Bäumen auf der Karte pflanzen die Förster nicht weiter. */
@@ -15,16 +16,17 @@ const STOCK_LIMIT = 8;
  * 2. Gibt es eine Baustelle, Material dorthin liefern.
  * 3. Sonst einen kleinen Vorrat an Holz und Stein anlegen.
  */
-export class WorkerBrain implements Brain {
+export class WorkerBrain extends AiBrain {
   readonly interval = TIMING.WORKER_STEP;
-  intent = "";
 
   constructor(
-    private readonly game: Game,
+    game: Game,
     private readonly worker: Worker,
-  ) {}
+  ) {
+    super(game, worker);
+  }
 
-  think(): void {
+  protected decide(): void {
     const { world, chores, pathfinder, actions } = this.game;
     const worker = this.worker;
     const owner = worker.owner;
