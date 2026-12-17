@@ -76,18 +76,42 @@ export class Chores {
     return row >= zone.row + top && row <= zone.row && col >= zone.col + left && col <= zone.col + right;
   }
 
+  /** Steht im Bauplatz noch ein Berg? */
+  private mountainIn(zone: SpaceWanted): boolean {
+    const { top, left, right } = this.game.placement.reach(zone.building);
+    for (let y = zone.row + top; y <= zone.row; y++) {
+      for (let x = zone.col + left; x <= zone.col + right; x++) {
+        const cell = this.game.world.screen.get(y, x);
+        if (cell && Tiles.isRock(cell, Color.BROWN)) return true;
+      }
+    }
+    return false;
+  }
+
   /**
-   * Räumt einen Bauplatz frei: Erst die Hände leeren (ausserhalb des Bauplatzes und nicht vor einer Tür
-   * ablegen), dann Gegenstände aufheben, Bäume fällen und grauen Fels abbauen. Macht einen Schritt.
-   * Gibt "ablegen" oder "räumen" zurück, oder null, wenn dort nichts mehr zu räumen ist.
+   * Räumt einen Bauplatz frei und macht dabei einen Schritt: Erst die Hände leeren (ausserhalb des
+   * Bauplatzes und nicht vor einer Tür ablegen), dann Gegenstände aufheben, Bäume fällen und grauen Fels
+   * abbauen. Steht ein Berg im Bauplatz, braucht es für jedes Feld eine Picke: Holz besorgen, in der
+   * Werkstatt eintauschen und mit der Picke das Feld anschlagen.
+   * Gibt zurück, was die Figur tut (für die Anzeige), oder null, wenn dort nichts mehr zu räumen ist.
    *
    * Die Wegsuche wählt das nächste passende Feld bei jedem Schritt selbst und verkürzt so den Weg
    * stetig. (Ein vorab gewähltes Ziel mit `world.near` wechselte von Feld zu Feld und liess die
    * Figur ewig zwischen zwei Positionen pendeln.)
    */
-  clearZone(unit: Unit, zone: SpaceWanted): "ablegen" | "räumen" | null {
+  clearZone(unit: Unit, zone: SpaceWanted): string | null {
     const { world, pathfinder, actions } = this.game;
     const inside = (y: number, x: number) => this.inZone(zone, y, x);
+    const mountain = this.mountainIn(zone);
+
+    if (mountain && unit.item === "Picke") {
+      if (pathfinder.work(unit, (cell, y, x) => inside(y, x) && Tiles.isRock(cell, Color.BROWN))) return "Berg abbauen";
+    }
+    // Holz gegen eine Picke tauschen, aber nur, wenn nicht schon eine Picke herumliegt (sonst entstehen zu viele)
+    const pickeLying = world.tally().items.Picke > 0;
+    if (mountain && unit.item === "Holz" && !pickeLying && pathfinder.approachClearing(unit, isDoor(Door.WORKSHOP))) {
+      return "Holz zur Werkstatt tragen (Picke für den Berg)";
+    }
 
     if (unit.item) {
       const dumped = pathfinder.thenDo(unit, (_c, y, x) => world.free(y, x) && !inside(y, x) && !world.beforeDoor(y, x), (y, x) => {
@@ -95,7 +119,7 @@ export class Chores {
         unit.item = null;
       });
       if (!dumped) actions.putDown(unit, true);
-      return "ablegen";
+      return "Last ablegen";
     }
 
     const removable = (cell: Cell): boolean =>
@@ -109,7 +133,12 @@ export class Chores {
         else actions.act(unit); // Baum fällen oder Fels abbauen
       },
     );
-    return cleared ? "räumen" : null;
+    if (cleared) return "Hindernis entfernen";
+
+    // Nur noch Berge: eine herumliegende Picke aufheben, sonst Holz für eine neue besorgen
+    if (mountain && pathfinder.approach(unit, isItem("Picke"))) return "Picke aufheben";
+    if (mountain && (pathfinder.approach(unit, isItem("Holz")) || pathfinder.work(unit, isTree))) return "Holz für eine Picke besorgen";
+    return null;
   }
 
   /** Försterarbeit: Wasser holen, in der Försterei zum Setzling machen, pflanzen. */

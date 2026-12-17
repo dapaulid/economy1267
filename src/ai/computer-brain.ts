@@ -378,7 +378,7 @@ export class ComputerBrain extends AiBrain {
 
     const done = chores.clearZone(me, zone);
     if (done) {
-      this.intent = `Platz räumen für ${name}: ${done === "ablegen" ? "Last ablegen" : "Hindernis entfernen"}`;
+      this.intent = `Platz räumen für ${name}: ${done}`;
       return true;
     }
 

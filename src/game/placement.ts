@@ -1,6 +1,7 @@
 import { FIELD } from "../config";
 import { Color, Glyph } from "../core/charset";
-import { BUILDINGS } from "./buildings";
+import type { Cell } from "../core/screen";
+import { BUILDINGS, Door } from "./buildings";
 import { Tiles } from "./tiles";
 import type { World } from "./world";
 
@@ -11,11 +12,40 @@ import type { World } from "./world";
  * "Bauherr bei (row, col)" heisst immer: Die Figur steht eine Zeile unterhalb
  * des geplanten Eingangs, das Gebäude erhebt sich oberhalb von ihr.
  */
+/**
+ * Wie teuer ist ein Berg-Feld im Vergleich zu einem Baum? Ein Berg braucht je Feld eine Picke (Holz,
+ * Weg zur Werkstatt, ein Schlag), ein Baum nur einen Schlag. Darum wählt die KI einen Platz mit Bergen
+ * nur, wenn es keinen billigeren gibt.
+ */
+export const MOUNTAIN_COST = 10;
+
 export class Placement {
   constructor(private readonly world: World) {}
 
   /** Die Reichweiten stehen fest (Gebäudedaten), die Platzsuche fragt sie tausendfach. */
   private readonly reaches = new Map<number, { top: number; left: number; right: number }>();
+
+  private workshopSeen: { version: number; yes: boolean } | null = null;
+
+  /** Steht irgendwo eine Werkstatt? Nur dann lassen sich Berge abbauen (die Picke gibt es nur dort). */
+  private hasWorkshop(): boolean {
+    const { screen } = this.world;
+    if (this.workshopSeen?.version !== screen.version) {
+      this.workshopSeen = { version: screen.version, yes: screen.some((cell) => Tiles.isDoor(cell, Door.WORKSHOP)) };
+    }
+    return this.workshopSeen.yes;
+  }
+
+  /**
+   * Was kostet es, dieses Feld freizuräumen? 0: nichts im Weg, -1: geht nicht (Gebäude, Teich,
+   * Fundament), sonst die Zahl der Schläge, mit Gewicht (Berg: `MOUNTAIN_COST`).
+   */
+  private clearing(cell: Cell | undefined, mountains: boolean): number {
+    if (!cell || cell.lock) return -1;
+    if (Tiles.itemAt(cell) !== undefined || Tiles.isTree(cell) || Tiles.isRock(cell, Color.DARK_GRAY)) return 1;
+    if (mountains && Tiles.isRock(cell, Color.BROWN)) return MOUNTAIN_COST;
+    return cell.ch === Glyph.SPACE || cell.ch === Glyph.HAPPY_FACE || cell.ch === Glyph.SMILEY ? 0 : -1;
+  }
 
   /** Wie weit ragt ein Gebäude nach oben und zur Seite, inklusive Zusatzfeldern (Schornstein)? */
   reach(building: number): { top: number; left: number; right: number } {
@@ -116,18 +146,12 @@ export class Placement {
     const width = 82;
     const blocked = new Int32Array(22 * width); // Summe der gesperrten Felder oben links bis (y, x)
     const obstacles = new Int32Array(22 * width); // Summe der wegräumbaren Felder
+    const mountains = this.hasWorkshop();
     for (let y = 1; y <= 20; y++) {
       for (let x = 1; x <= 80; x++) {
-        let isBlocked = 0;
-        let isObstacle = 0;
-        const cell = screen.get(y, x);
-        if (!cell || cell.lock) {
-          isBlocked = 1;
-        } else if (Tiles.itemAt(cell) !== undefined || Tiles.isTree(cell) || Tiles.isRock(cell, Color.DARK_GRAY)) {
-          isObstacle = 1;
-        } else if (!(cell.ch === Glyph.SPACE || cell.ch === Glyph.HAPPY_FACE || cell.ch === Glyph.SMILEY)) {
-          isBlocked = 1;
-        }
+        const effort = this.clearing(screen.get(y, x), mountains);
+        const isBlocked = effort < 0 ? 1 : 0;
+        const isObstacle = effort > 0 ? effort : 0;
         const i = y * width + x;
         blocked[i] = isBlocked + blocked[i - 1] + blocked[i - width] - blocked[i - width - 1];
         obstacles[i] = isObstacle + obstacles[i - 1] + obstacles[i - width] - obstacles[i - width - 1];
@@ -152,9 +176,9 @@ export class Placement {
   }
 
   /**
-   * Aufräumaufwand für einen Bauplatz: die Zahl der Hindernisse (Bäume, graue
-   * Felsen, herumliegendes Material), die sich wegräumen lassen.
-   * -1 heisst: unmöglich (Gebäude, Wasser, Berg, Fundament oder Spielfeldrand).
+   * Aufräumaufwand für einen Bauplatz: die Hindernisse, die sich wegräumen lassen (Bäume, graue
+   * Felsen, herumliegendes Material je 1, Berge je `MOUNTAIN_COST`, aber nur, wenn es eine Werkstatt gibt).
+   * -1 heisst: unmöglich (Gebäude, Wasser, Fundament oder Spielfeldrand, ohne Werkstatt auch Berg).
    */
   cost(building: number, row: number, col: number): number {
     const { left, right, top } = this.reach(building);
@@ -168,15 +192,13 @@ export class Placement {
     );
     if (tooClose) return -1;
 
+    const mountains = this.hasWorkshop();
     let obstacles = 0;
     for (let y = first; y <= row; y++) {
       for (let x = col + left; x <= col + right; x++) {
-        const cell = this.world.screen.get(y, x);
-        if (!cell || cell.lock) return -1;
-        const removable = Tiles.itemAt(cell) !== undefined || Tiles.isTree(cell) || Tiles.isRock(cell, Color.DARK_GRAY);
-        const passable = cell.ch === Glyph.SPACE || cell.ch === Glyph.HAPPY_FACE || cell.ch === Glyph.SMILEY;
-        if (removable) obstacles++;
-        else if (!passable) return -1;
+        const effort = this.clearing(this.world.screen.get(y, x), mountains);
+        if (effort < 0) return -1;
+        obstacles += effort;
       }
     }
     return obstacles;
