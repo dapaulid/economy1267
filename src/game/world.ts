@@ -1,7 +1,7 @@
 import type { Sound } from "../audio/sound";
 import type { Random } from "../util/random";
 import { Color, Glyph } from "../core/charset";
-import { Screen } from "../core/screen";
+import { Screen, type Cell } from "../core/screen";
 import { FIELD, TIMING } from "../config";
 import type { Plot } from "./construction-site";
 import type { Sty } from "./sty";
@@ -50,7 +50,9 @@ export class World {
     readonly sound: Sound,
     /** Zufallsquelle der Partie (Erzfunde, Computerspieler). Das Gelände nutzt sie nicht, es kommt aus der Spielfeld-Nummer. */
     readonly random: Random,
-  ) {}
+  ) {
+    this.watchScreen();
+  }
 
   /** Erzeugt die Karte aus einer Spielfeld-Nummer. */
   generate(seed: number): void {
@@ -110,24 +112,43 @@ export class World {
 
   // ---- Gegenstände und Pflanzen --------------------------------------------
 
-  private tallied: { version: number; items: Record<ItemName, number>; trees: number } | null = null;
+  /** Laufende Zählung für `tally()`, nachgeführt bei jeder Änderung des Bildschirms (`watchScreen`). */
+  private readonly tallied = { items: World.noItems(), trees: 0 };
+
+  private static noItems(): Record<ItemName, number> {
+    return Object.fromEntries(Object.keys(ITEMS).map((name) => [name, 0])) as Record<ItemName, number>;
+  }
+
+  /**
+   * Zählt mit, statt neu zu zählen: Jede Änderung einer Zelle nimmt das Alte aus der Zählung und
+   * das Neue hinein. Früher wurde nach jeder Änderung alles neu gezählt, und weil jeder Schritt
+   * einer Figur den Bildschirm ändert, geschah das fast bei jedem Gedanken (1400 Zellen).
+   */
+  private watchScreen(): void {
+    const tally = this.tallied;
+    const add = (cell: Cell, n: number): void => {
+      const item = Tiles.itemAt(cell);
+      if (item) tally.items[item] += n;
+      else if (Tiles.isTree(cell)) tally.trees += n;
+    };
+    this.screen.watcher = {
+      changed(before, after) {
+        add(before, -1);
+        add(after, 1);
+      },
+      cleared() {
+        tally.items = World.noItems();
+        tally.trees = 0;
+      },
+    };
+  }
 
   /**
    * Wie viele Bäume und wie viele Gegenstände jeder Art liegen am Spielfeld? Die KI fragt das bei jedem
-   * Gedanken mehrfach. Gezählt wird in einem Durchgang und gemerkt, bis sich der Bildschirm ändert.
+   * Gedanken mehrfach. Die Zahlen sind immer aktuell (`watchScreen`), `scripts/checks.ts` vergleicht
+   * sie mit frischem Zählen.
    */
-  tally(): { items: Readonly<Record<ItemName, number>>; trees: number } {
-    const { screen } = this;
-    if (this.tallied?.version === screen.version) return this.tallied;
-    const items = Object.fromEntries(Object.keys(ITEMS).map((name) => [name, 0])) as Record<ItemName, number>;
-    let trees = 0;
-    screen.count((cell) => {
-      const item = Tiles.itemAt(cell);
-      if (item) items[item]++;
-      else if (Tiles.isTree(cell)) trees++;
-      return false;
-    });
-    this.tallied = { version: screen.version, items, trees };
+  tally(): { readonly items: Readonly<Record<ItemName, number>>; readonly trees: number } {
     return this.tallied;
   }
 

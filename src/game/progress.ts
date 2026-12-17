@@ -2,6 +2,20 @@ import { TIMING } from "../config";
 import type { Unit } from "./units";
 import type { World } from "./world";
 
+/** Woran man Fortschritt erkennt, dazu seit wann alles gleich ist. */
+interface Snapshot {
+  item: string;
+  work: string;
+  /** Gebäude der Baustelle des Chefs, -1 ohne Baustelle. */
+  site: number;
+  /** Gelieferte Teile der Baustelle, -1 ohne Baustelle. */
+  delivered: number;
+  points: number;
+  forests: number;
+  wonders: number;
+  since: number;
+}
+
 /**
  * Merkt sich pro Figur, wann sie zuletzt etwas Sinnvolles geschafft hat. Nur Beobachtung:
  * Die Klasse verändert nichts am Spiel.
@@ -11,7 +25,7 @@ import type { World } from "./world";
  * auf, wenn eine Figur ewig denselben Gegenstand hin und her trägt.
  */
 export class ProgressWatch {
-  private readonly last = new Map<Unit, { signature: string; since: number }>();
+  private readonly last = new Map<Unit, Snapshot>();
   /** Die letzten Positionswechsel jeder Figur (Zeit und Feld), nur so weit zurück, wie man sie braucht. */
   private readonly trails = new Map<Unit, { at: number; moves: { time: number; cell: number }[] }>();
 
@@ -21,15 +35,34 @@ export class ProgressWatch {
   update(): void {
     const { world } = this;
     for (const unit of world.units) {
+      // Feld für Feld vergleichen und den Eintrag weiterverwenden: Das läuft in jedem Spielschritt für
+      // jede Figur. (Früher wurde dafür jedes Mal ein Text zusammengesetzt und verglichen.)
       const boss = unit.boss;
-      const site = boss.site ? `${boss.site.building}:${boss.site.delivered.length}` : "-";
-      const signature = [unit.item, unit.work?.key ?? "", site, boss.points, boss.forests, world.wonders.length].join("|");
+      const item = unit.item ?? "";
+      const work = unit.work?.key ?? "";
+      const site = boss.site ? boss.site.building : -1;
+      const delivered = boss.site ? boss.site.delivered.length : -1;
+      const wonders = world.wonders.length;
       const seen = this.last.get(unit);
-      if (!seen || seen.signature !== signature) this.last.set(unit, { signature, since: world.time });
+      if (!seen) {
+        this.last.set(unit, { item, work, site, delivered, points: boss.points, forests: boss.forests, wonders, since: world.time });
+      } else if (
+        seen.item !== item || seen.work !== work || seen.site !== site || seen.delivered !== delivered ||
+        seen.points !== boss.points || seen.forests !== boss.forests || seen.wonders !== wonders
+      ) {
+        seen.item = item;
+        seen.work = work;
+        seen.site = site;
+        seen.delivered = delivered;
+        seen.points = boss.points;
+        seen.forests = boss.forests;
+        seen.wonders = wonders;
+        seen.since = world.time;
+      }
 
       const cell = unit.row * 100 + unit.col;
-      const trail = this.trails.get(unit) ?? { at: cell, moves: [] };
-      this.trails.set(unit, trail);
+      let trail = this.trails.get(unit);
+      if (!trail) this.trails.set(unit, (trail = { at: cell, moves: [] }));
       if (cell !== trail.at) {
         trail.at = cell;
         trail.moves.push({ time: world.time, cell });

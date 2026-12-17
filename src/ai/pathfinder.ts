@@ -77,6 +77,15 @@ export class Pathfinder {
   }
 
   /**
+   * Dasselbe wie eine Suche, die nichts findet, nur ohne zu suchen: Wer schon weiss, dass es kein
+   * passendes Feld gibt, spart sich die Breitensuche. Das gemerkte Zielfeld wird wie dort vergessen.
+   */
+  nothingToFind(unit: Unit): false {
+    this.targets.delete(unit);
+    return false;
+  }
+
+  /**
    * Gibt es zum Ziel nur deshalb keinen Weg, weil gerade andere Figuren im Weg stehen?
    * Dann ist das Hindernis vorübergehend: warten oder ausweichen lohnt sich, aufgeben nicht.
    * Falsch heisst: Es gibt den Weg (dann braucht man die Frage nicht) oder gar keinen.
@@ -140,7 +149,8 @@ export class Pathfinder {
     if (throughFigures) for (const other of this.world.units) if (other !== unit) figures.add(other.row * STRIDE + other.col);
 
     // Die Suche läuft tausendfach pro Sekunde. Darum feste Felder statt Set und Objekte je Feld:
-    // `visited` merkt sich mit einer Laufnummer (stamp), welche Felder in dieser Suche schon dran waren.
+    // `visited` merkt sich mit einer Laufnummer (stamp), welche Felder in dieser Suche schon angesehen wurden.
+    // Das Startfeld wird nicht markiert (wie früher): Es wird angesehen, wenn ein Nachbar es erreicht.
     stamp++;
     let head = 0;
     let tail = 0;
@@ -157,14 +167,18 @@ export class Pathfinder {
         const y = row + dir[0];
         const x = col + dir[1];
         if (y < FIELD.top || y > FIELD.bottom || x < FIELD.left || x > FIELD.right) continue;
+        // Jedes Feld nur einmal ansehen. Ein Feld grenzt an bis zu vier besuchte Felder, und die Antwort
+        // ist jedes Mal dieselbe: Die Prüfung (`match`) liest nur, und während der Suche ändert sich nichts.
+        // Hätte es gepasst, wäre die Suche schon beim ersten Ansehen fertig gewesen.
+        const key = y * STRIDE + x;
+        if (visited[key] === stamp) continue;
+        visited[key] = stamp;
         const cell = screen.get(y, x);
         if (!cell) continue;
 
         if (match(cell, y, x)) return { dir, first: first < 0 ? null : DIRECTIONS[first], row: y, col: x };
-        const key = y * STRIDE + x;
         const walkable = (cell.ch === Glyph.SPACE && !cell.lock) || figures.has(key);
-        if (walkable && visited[key] !== stamp) {
-          visited[key] = stamp;
+        if (walkable) {
           queueCell[tail] = key;
           queueFirst[tail++] = first < 0 ? d : first;
         }

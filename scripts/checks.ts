@@ -7,7 +7,7 @@ import { NullSound } from "../src/audio/sound";
 import { Color } from "../src/core/charset";
 import { BUILDINGS } from "../src/game/buildings";
 import { Placement } from "../src/game/placement";
-import { Tiles } from "../src/game/tiles";
+import { ITEMS, Tiles, type ItemName } from "../src/game/tiles";
 import { cp437 } from "../src/util/cp437";
 import { formatToken, parseToken, tokenLink } from "../src/game/state-token";
 import { stateHash } from "../src/game/state-hash";
@@ -85,7 +85,7 @@ for (const building of BUILDINGS) {
   check(`Platzsuche: schnelle und einfache Version stimmen überein (${compared} Felder verglichen)`, differences === 0 && compared > 0);
 }
 
-// ---- Zwischengespeicherte Zählung = frische Zählung --------------------------------------------
+// ---- Mitgezählte Zählung = frische Zählung --------------------------------------------
 {
   let differences = 0;
   let compared = 0;
@@ -93,15 +93,15 @@ for (const building of BUILDINGS) {
   const { world } = game;
   for (let step = 0; step < 20_000; step++) {
     game.update(20);
-    if (step % 250 !== 0) continue;
+    if (step % 50 !== 0) continue;
     const tally = world.tally();
     compared++;
     if (tally.trees !== world.screen.count(Tiles.isTree)) differences++;
-    for (const item of ["Holz", "Stein", "Wasser", "Weizen", "Schwein", "Wurst"] as const) {
+    for (const item of Object.keys(ITEMS) as ItemName[]) {
       if (tally.items[item] !== world.screen.count((cell) => Tiles.itemAt(cell) === item)) differences++;
     }
   }
-  check(`Zählung: gemerkte und frische Werte stimmen überein (${compared} Stellen verglichen)`, differences === 0 && compared > 0);
+  check(`Zählung: mitgezählte und frische Werte stimmen überein (${compared} Stellen verglichen)`, differences === 0 && compared > 0);
 }
 
 // ---- Token: Schreiben und Lesen --------------------------------------------------------

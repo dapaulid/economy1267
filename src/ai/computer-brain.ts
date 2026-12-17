@@ -1,6 +1,6 @@
 import { TIMING } from "../config";
 import { Color } from "../core/charset";
-import type { Cell } from "../core/screen";
+import type { Cell, CellMatch } from "../core/screen";
 import { Tiles, type ItemName } from "../game/tiles";
 import { B, BUILDINGS, Door } from "../game/buildings";
 import type { Game } from "../game/game";
@@ -339,7 +339,14 @@ export class ComputerBrain extends AiBrain {
         ok = true;
         break;
       }
-      if (pathfinder.approach(me, (cell, y, x) => cell.ch === 32 && !cell.lock && spot(y, x))) {
+      const free: CellMatch = (cell, y, x) => cell.ch === 32 && !cell.lock && spot(y, x);
+      // Oft gibt es nirgends einen Platz (vor allem für das grosse Weltwunder). Ein Blick über den ganzen
+      // Bildschirm ist viel billiger als eine Breitensuche, die erst nach allen erreichbaren Feldern aufgibt.
+      if (!world.screen.some(free)) {
+        pathfinder.nothingToFind(me);
+        continue;
+      }
+      if (pathfinder.approach(me, free)) {
         ok = true;
         break;
       }

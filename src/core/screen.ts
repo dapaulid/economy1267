@@ -23,6 +23,17 @@ export interface Cell {
 /** Prüffunktion für eine Zelle samt Position. Wird u.a. von der Wegsuche benutzt. */
 export type CellMatch = (cell: Cell, row: number, col: number) => boolean;
 
+/**
+ * Wer mitzählen will, was auf dem Bildschirm steht, lässt sich jede Änderung melden, statt immer
+ * wieder alles neu zu zählen. Der Bildschirm selbst kennt keine Spielregeln, er sagt nur, was vorher
+ * und was nachher in der Zelle stand.
+ */
+export interface ScreenWatcher {
+  changed(before: Cell, after: Cell): void;
+  /** Der ganze Bildschirm ist leer. */
+  cleared(): void;
+}
+
 const blank = (): Cell => ({ ch: Glyph.SPACE, fg: Color.GRAY, bg: Color.BLACK, lock: false });
 
 /**
@@ -38,6 +49,8 @@ export class Screen {
    * ausrechnet (z.B. wie viele Bäume es gibt), kann es merken, bis sich die Zahl ändert.
    */
   version = 0;
+  /** Bekommt jede Änderung gemeldet (siehe `ScreenWatcher`). */
+  watcher: ScreenWatcher | null = null;
 
   constructor() {
     this.clear();
@@ -47,6 +60,7 @@ export class Screen {
   clear(): void {
     this.version++;
     this.rows = Array.from({ length: ROWS + 1 }, () => Array.from({ length: COLS + 1 }, blank));
+    this.watcher?.cleared();
   }
 
   /** Liest eine Zelle. Ausserhalb des Bildschirms: undefined. */
@@ -58,7 +72,10 @@ export class Screen {
   put(row: number, col: number, ch: number, fg: number, bg: number): void {
     if (row >= 1 && row <= ROWS && col >= 1 && col <= COLS) {
       this.version++;
-      this.rows[row][col] = { ch, fg, bg: bg % 8, lock: false };
+      const before = this.rows[row][col];
+      const after = { ch, fg, bg: bg % 8, lock: false };
+      this.rows[row][col] = after;
+      this.watcher?.changed(before, after);
     }
   }
 
@@ -75,7 +92,9 @@ export class Screen {
   /** Stellt eine zuvor gemerkte Zelle wieder her (z.B. das Tor unter einer Figur). */
   restore(row: number, col: number, cell: Cell): void {
     this.version++;
+    const before = this.rows[row][col];
     this.rows[row][col] = cell;
+    this.watcher?.changed(before, cell);
   }
 
   /** Markiert eine Zelle als gesperrt (Fundament). */
@@ -83,7 +102,9 @@ export class Screen {
     const cell = this.get(row, col);
     if (cell) {
       this.version++;
+      const before = this.watcher ? { ...cell } : cell;
       cell.lock = true;
+      this.watcher?.changed(before, cell);
     }
   }
 
