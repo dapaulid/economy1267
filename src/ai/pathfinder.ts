@@ -89,7 +89,16 @@ export class Pathfinder {
    * Gegenstand liegt. Dann ist es der Fall davor. Berge mit Erz und der Teich bleiben ein Hindernis.
    */
   approachClearing(unit: Unit, match: CellMatch): boolean {
-    if (this.approach(unit, match)) return true;
+    return this.approach(unit, match) || this.clearTowards(unit, match);
+  }
+
+  /** Wie `work`, räumt aber wie `approachClearing` weg, was den Weg zum Ziel versperrt. */
+  workClearing(unit: Unit, match: CellMatch): boolean {
+    return this.work(unit, match) || this.clearTowards(unit, match);
+  }
+
+  /** Ein Schritt auf dem Weg zum Ziel durch Räumbares (siehe `approachClearing`). False: auch so unerreichbar. */
+  private clearTowards(unit: Unit, match: CellMatch): boolean {
     const hit = this.find(unit, match, false, true);
     if (!hit?.first) return false;
     const next = this.world.screen.get(unit.row + hit.first[0], unit.col + hit.first[1]);

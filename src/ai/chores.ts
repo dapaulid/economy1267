@@ -173,6 +173,6 @@ export class Chores {
       this.dumpLoad(unit);
       return true;
     }
-    return pathfinder.work(unit, isPond);
+    return pathfinder.workClearing(unit, isPond);
   }
 }

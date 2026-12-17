@@ -246,7 +246,7 @@ export class ComputerBrain extends AiBrain {
       ["Wasser", booming && this.has(Door.FARM)],
     ];
     for (const [item, needed] of sinks) {
-      if (needed && !this.avoiding(item) && pathfinder.approach(me, isItem(item))) {
+      if (needed && !this.avoiding(item) && pathfinder.approachClearing(me, isItem(item))) {
         this.intent = `Vorrat: ${item} einsammeln`;
         return;
       }
@@ -255,7 +255,7 @@ export class ComputerBrain extends AiBrain {
       this.intent = "Vorrat: Weizen ernten";
       return;
     }
-    if (this.has(Door.FARM) && lying("Wasser") < WATER_STOCK && pathfinder.work(me, isPond)) {
+    if (this.has(Door.FARM) && lying("Wasser") < WATER_STOCK && pathfinder.workClearing(me, isPond)) {
       this.intent = "Vorrat: Wasser für den Acker holen";
       return;
     }

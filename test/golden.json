@@ -179,7 +179,7 @@
  },
  "8": {
   "winner": 0,
-  "endTime": 1008260,
+  "endTime": 1712560,
   "workers": 5,
   "names": "COMPUTER: Räuber vs COMPUTER: Boomer",
   "checkpoints": [
@@ -190,16 +190,28 @@
    "2bbccdfa",
    "9e2111fb",
    "5f8c58fc",
-   "a8b89e60",
-   "063af107",
-   "1b985bd4",
-   "74120283",
-   "524c7ceb",
-   "1269e9ee",
-   "de76f44b",
-   "9303a9b0",
-   "1b7e3a7a",
-   "dee571e6"
+   "2aebc2c0",
+   "3063d1f0",
+   "c3b029db",
+   "486211d2",
+   "e7394c55",
+   "09ea0ddd",
+   "81e1bb65",
+   "42471091",
+   "ec57e531",
+   "a7c1ecac",
+   "9eaaee89",
+   "d1116fb6",
+   "e00bfd91",
+   "906a4d3e",
+   "e9f16174",
+   "19411b2d",
+   "d5e6a3fd",
+   "d06e5fe6",
+   "ad662737",
+   "f139b120",
+   "20ff5852",
+   "03527fd1"
   ]
  }
 }
