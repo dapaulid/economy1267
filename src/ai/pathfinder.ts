@@ -23,6 +23,15 @@ interface Target {
   time: number;
 }
 
+/** Felder der Breitensuche werden als `Zeile * STRIDE + Spalte` nummeriert. */
+const STRIDE = 100;
+const BOARD = 30 * STRIDE;
+/** Arbeitsspeicher der Suche, einmal angelegt (die Suche ruft sich nie selbst auf). */
+const visited = new Uint32Array(BOARD);
+const queueCell = new Int32Array(BOARD);
+const queueFirst = new Int8Array(BOARD);
+let stamp = 0;
+
 /** Was geschieht, sobald die Figur neben dem Ziel angekommen ist? */
 type Arrival =
   | { kind: "enter" } // ins Ziel laufen: aufheben oder Gebäude betreten
@@ -127,27 +136,37 @@ export class Pathfinder {
     throughFigures: boolean,
   ): { dir: readonly [number, number]; first: readonly [number, number] | null; row: number; col: number } | null {
     const { screen } = this.world;
-    const seen = new Set<number>();
     const figures = new Set<number>();
-    if (throughFigures) for (const other of this.world.units) if (other !== unit) figures.add(other.row * 100 + other.col);
-    const queue: { row: number; col: number; first: readonly [number, number] | null }[] = [
-      { row: unit.row, col: unit.col, first: null },
-    ];
+    if (throughFigures) for (const other of this.world.units) if (other !== unit) figures.add(other.row * STRIDE + other.col);
 
-    for (const { row, col, first } of queue) {
-      for (const dir of DIRECTIONS) {
+    // Die Suche läuft tausendfach pro Sekunde. Darum feste Felder statt Set und Objekte je Feld:
+    // `visited` merkt sich mit einer Laufnummer (stamp), welche Felder in dieser Suche schon dran waren.
+    stamp++;
+    let head = 0;
+    let tail = 0;
+    queueCell[tail] = unit.row * STRIDE + unit.col;
+    queueFirst[tail++] = -1;
+
+    while (head < tail) {
+      const at = queueCell[head];
+      const first = queueFirst[head++];
+      const row = Math.floor(at / STRIDE);
+      const col = at - row * STRIDE;
+      for (let d = 0; d < DIRECTIONS.length; d++) {
+        const dir = DIRECTIONS[d];
         const y = row + dir[0];
         const x = col + dir[1];
         if (y < FIELD.top || y > FIELD.bottom || x < FIELD.left || x > FIELD.right) continue;
         const cell = screen.get(y, x);
         if (!cell) continue;
 
-        if (match(cell, y, x)) return { dir, first, row: y, col: x };
-        const key = y * 100 + x;
+        if (match(cell, y, x)) return { dir, first: first < 0 ? null : DIRECTIONS[first], row: y, col: x };
+        const key = y * STRIDE + x;
         const walkable = (cell.ch === Glyph.SPACE && !cell.lock) || figures.has(key);
-        if (walkable && !seen.has(key)) {
-          seen.add(key);
-          queue.push({ row: y, col: x, first: first ?? dir });
+        if (walkable && visited[key] !== stamp) {
+          visited[key] = stamp;
+          queueCell[tail] = key;
+          queueFirst[tail++] = first < 0 ? d : first;
         }
       }
     }

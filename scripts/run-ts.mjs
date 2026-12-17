@@ -8,8 +8,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+const started = Date.now();
 const script = process.argv[2];
 if (!script) throw new Error("Aufruf: node scripts/run-ts.mjs <skript.ts> [Argumente]");
+
+// Am Ende Uhrzeit und Dauer: So sieht man ohne Nachfragen, wie spät es ist und wie lange ein Lauf gedauert hat.
+process.on("exit", () => {
+  const now = new Date();
+  const clock = now.toLocaleTimeString("de-CH", { hour12: false });
+  console.log(`[${now.toLocaleDateString("de-CH")} ${clock}, Dauer ${((Date.now() - started) / 1000).toFixed(1)} s]`);
+});
 
 const dir = await mkdtemp(join(tmpdir(), "economy1267-"));
 try {

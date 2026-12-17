@@ -100,8 +100,8 @@ export class ComputerBrain extends AiBrain {
     const ownWonder = world.wonderOf(me);
     const rivalWonder = world.wonderOf(rival);
     const booming = me.points < this.personality.houses;
-    const trees = () => world.screen.count(isTree);
-    const lying = (item: ItemName) => world.screen.count(isItem(item));
+    const trees = () => world.tally().trees;
+    const lying = (item: ItemName) => world.tally().items[item];
     this.intent = "nichts zu tun";
 
     // 1. Angriff
@@ -333,7 +333,7 @@ export class ComputerBrain extends AiBrain {
     world.ghost = me; // das eigene Feld zählt als frei
     let ok = false;
     for (const gap of gaps) {
-      const spot = (y: number, x: number) => placement.fits(building, y, x) && placement.roomy(building, y, x, gap);
+      const spot = placement.spotGrid(building, gap);
       if (spot(me.row, me.col)) {
         builder.build(me, building);
         ok = true;
@@ -360,10 +360,11 @@ export class ComputerBrain extends AiBrain {
     if (!this.zone || this.zone.building !== building || placement.cost(building, this.zone.row, this.zone.col) < 0) {
       this.zone = null;
       let best = Infinity;
+      const costOf = placement.costGrid(building);
       for (let row = 3; row < 20; row++) {
         for (let col = 2; col < 80; col++) {
           if (this.rejected.has(building * 1e4 + row * 100 + col)) continue;
-          const cost = placement.cost(building, row, col);
+          const cost = costOf(row, col);
           const score = cost * 10 + Math.abs(row - me.row) + Math.abs(col - me.col);
           if (cost > 0 && score < best) {
             best = score;

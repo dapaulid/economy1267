@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { NullSound } from "../src/audio/sound";
 import { Color } from "../src/core/charset";
 import { BUILDINGS } from "../src/game/buildings";
+import { Placement } from "../src/game/placement";
 import { Tiles } from "../src/game/tiles";
 import { cp437 } from "../src/util/cp437";
 import { formatToken, parseToken, tokenLink } from "../src/game/state-token";
@@ -53,6 +54,54 @@ for (const building of BUILDINGS) {
     }
   }
   check(`${building.name}: kein Teil sieht aus wie Fels, Baum oder Gegenstand${lookalikes.length ? ": " + lookalikes.join(" ") : ""}`, lookalikes.length === 0);
+}
+
+// ---- Schnelle Platzsuche = langsame Platzsuche ------------------------------------------------
+// costGrid und spotGrid sind nur Beschleuniger. Sie müssen an jedem Feld dasselbe liefern wie die
+// einfachen Versionen cost und fits/roomy. Verglichen wird an jedem Feld, in mehreren Spielständen.
+{
+  let compared = 0;
+  let differences = 0;
+  for (const map of [2, 5, 11]) {
+    const game = newMatch(map);
+    const placement = new Placement(game.world);
+    for (const minute of [1, 4, 8]) {
+      while (game.world.time < minute * 60_000 && !game.winner) game.update(20);
+      game.world.ghost = game.world.players[0]; // wie in der KI: das eigene Feld zählt als frei
+      for (let building = 0; building < BUILDINGS.length; building++) {
+        const cost = placement.costGrid(building);
+        const spot = placement.spotGrid(building, 2);
+        for (let row = 1; row <= 21; row++) {
+          for (let col = 1; col <= 80; col++) {
+            compared++;
+            if (cost(row, col) !== placement.cost(building, row, col)) differences++;
+            if (spot(row, col) !== (placement.fits(building, row, col) && placement.roomy(building, row, col, 2))) differences++;
+          }
+        }
+      }
+      game.world.ghost = null;
+    }
+  }
+  check(`Platzsuche: schnelle und einfache Version stimmen überein (${compared} Felder verglichen)`, differences === 0 && compared > 0);
+}
+
+// ---- Zwischengespeicherte Zählung = frische Zählung --------------------------------------------
+{
+  let differences = 0;
+  let compared = 0;
+  const game = newMatch(7);
+  const { world } = game;
+  for (let step = 0; step < 20_000; step++) {
+    game.update(20);
+    if (step % 250 !== 0) continue;
+    const tally = world.tally();
+    compared++;
+    if (tally.trees !== world.screen.count(Tiles.isTree)) differences++;
+    for (const item of ["Holz", "Stein", "Wasser", "Weizen", "Schwein", "Wurst"] as const) {
+      if (tally.items[item] !== world.screen.count((cell) => Tiles.itemAt(cell) === item)) differences++;
+    }
+  }
+  check(`Zählung: gemerkte und frische Werte stimmen überein (${compared} Stellen verglichen)`, differences === 0 && compared > 0);
 }
 
 // ---- Token: Schreiben und Lesen --------------------------------------------------------

@@ -24,6 +24,15 @@ export const ITEMS: Readonly<Record<ItemName, { ch: number; fg: number }>> = {
 };
 
 const ITEM_NAMES = Object.keys(ITEMS) as ItemName[];
+/**
+ * Gegenstand nach Zeichen und Vordergrundfarbe (Index `ch * 16 + fg`). Die KI fragt das tausendfach
+ * pro Sekunde, darum eine Tabelle statt einer Suche. Bei gleichem Aussehen gewinnt der erste Eintrag.
+ */
+const ITEM_BY_LOOK: (ItemName | undefined)[] = [];
+for (const name of ITEM_NAMES) {
+  const index = ITEMS[name].ch * 16 + ITEMS[name].fg;
+  ITEM_BY_LOOK[index] ??= name;
+}
 const ROCK_GLYPHS: readonly number[] = [Glyph.BLOCK_FULL, Glyph.BLOCK_UPPER, Glyph.BLOCK_LOWER];
 
 /**
@@ -34,7 +43,7 @@ export const Tiles = {
   /** Gegenstand am Boden (nicht in einem gesperrten Fundament). */
   itemAt(cell: Cell): ItemName | undefined {
     if (cell.lock || cell.bg !== Color.GREEN) return undefined;
-    return ITEM_NAMES.find((k) => ITEMS[k].ch === cell.ch && ITEMS[k].fg === cell.fg);
+    return ITEM_BY_LOOK[cell.ch * 16 + cell.fg];
   },
 
   /** Natürlicher Baum (Gebäudeteile haben einen anderen Hintergrund). */

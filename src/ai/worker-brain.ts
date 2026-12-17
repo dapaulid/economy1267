@@ -2,7 +2,7 @@ import { TIMING } from "../config";
 import type { Game } from "../game/game";
 import type { Worker } from "../game/units";
 import { AiBrain } from "./ai-brain";
-import { isItem, isStoneRock, isTree } from "./predicates";
+import { isStoneRock, isTree } from "./predicates";
 
 /** Ab so vielen Bäumen auf der Karte pflanzen die Förster nicht weiter. */
 const FOREST_LIMIT = 80;
@@ -33,7 +33,7 @@ export class WorkerBrain extends AiBrain {
 
     if (
       this.isForester() &&
-      (world.screen.count(isTree) < FOREST_LIMIT || worker.item === "Setzling") &&
+      (world.tally().trees < FOREST_LIMIT || worker.item === "Setzling") &&
       chores.forestry(worker)
     ) {
       this.intent = "Förster: Wald pflanzen";
@@ -53,7 +53,7 @@ export class WorkerBrain extends AiBrain {
       ["Stein", isStoneRock],
     ] as const;
     for (const [item, source] of stock) {
-      if (world.screen.count(isItem(item)) < STOCK_LIMIT && pathfinder.work(worker, source)) {
+      if (world.tally().items[item] < STOCK_LIMIT && pathfinder.work(worker, source)) {
         this.intent = `Vorrat: ${item} sammeln`;
         return;
       }

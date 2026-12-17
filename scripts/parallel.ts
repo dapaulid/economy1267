@@ -48,7 +48,8 @@ export function serve(jobs: Jobs): void {
 export function runParallel<R>(job: string, args: readonly number[]): Promise<R[]> {
   const results: R[] = new Array(args.length);
   if (args.length === 0) return Promise.resolve(results);
-  const threads = Math.min(args.length, Math.max(1, cpus().length));
+  const wanted = Number(process.env.SIM_THREADS) || cpus().length; // SIM_THREADS=4 begrenzt die Zahl der Threads
+  const threads = Math.min(args.length, Math.max(1, wanted));
   const file = fileURLToPath(import.meta.url);
 
   return new Promise<R[]>((resolve, reject) => {

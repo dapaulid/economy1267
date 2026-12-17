@@ -9,6 +9,7 @@
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --watch",
     "typecheck": "tsc --noEmit",
+    "bench": "node scripts/run-ts.mjs scripts/bench.ts",
     "simulate": "node scripts/run-ts.mjs scripts/simulate.ts",
     "test": "node scripts/run-ts.mjs scripts/checks.ts && node scripts/run-ts.mjs scripts/regression.ts",
     "check": "npm run typecheck && npm test"

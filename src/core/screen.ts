@@ -33,6 +33,11 @@ const blank = (): Cell => ({ ch: Glyph.SPACE, fg: Color.GRAY, bg: Color.BLACK, l
  */
 export class Screen {
   private rows: Cell[][] = [];
+  /**
+   * Zählt mit, wie oft sich der Bildschirm geändert hat. Wer etwas Teures über den ganzen Bildschirm
+   * ausrechnet (z.B. wie viele Bäume es gibt), kann es merken, bis sich die Zahl ändert.
+   */
+  version = 0;
 
   constructor() {
     this.clear();
@@ -40,6 +45,7 @@ export class Screen {
 
   /** Leert den ganzen Bildschirm. */
   clear(): void {
+    this.version++;
     this.rows = Array.from({ length: ROWS + 1 }, () => Array.from({ length: COLS + 1 }, blank));
   }
 
@@ -51,6 +57,7 @@ export class Screen {
   /** Setzt ein Zeichen. Ausserhalb des Bildschirms passiert nichts. */
   put(row: number, col: number, ch: number, fg: number, bg: number): void {
     if (row >= 1 && row <= ROWS && col >= 1 && col <= COLS) {
+      this.version++;
       this.rows[row][col] = { ch, fg, bg: bg % 8, lock: false };
     }
   }
@@ -67,13 +74,17 @@ export class Screen {
 
   /** Stellt eine zuvor gemerkte Zelle wieder her (z.B. das Tor unter einer Figur). */
   restore(row: number, col: number, cell: Cell): void {
+    this.version++;
     this.rows[row][col] = cell;
   }
 
   /** Markiert eine Zelle als gesperrt (Fundament). */
   lock(row: number, col: number): void {
     const cell = this.get(row, col);
-    if (cell) cell.lock = true;
+    if (cell) {
+      this.version++;
+      cell.lock = true;
+    }
   }
 
   /** Leert die Zeilen von..bis (inklusive) auf schwarzen Grund. */

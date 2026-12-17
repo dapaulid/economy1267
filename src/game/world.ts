@@ -5,7 +5,7 @@ import { Screen } from "../core/screen";
 import { FIELD, TIMING } from "../config";
 import type { Plot } from "./construction-site";
 import type { Sty } from "./sty";
-import { ITEMS, type HeldItem, type ItemName } from "./tiles";
+import { ITEMS, Tiles, type HeldItem, type ItemName } from "./tiles";
 import { Player, Unit, Worker } from "./units";
 import { Wonder } from "./wonder";
 import { generateTerrain, veinKey, type Metal, type Vein } from "./world-generator";
@@ -109,6 +109,27 @@ export class World {
   }
 
   // ---- Gegenstände und Pflanzen --------------------------------------------
+
+  private tallied: { version: number; items: Record<ItemName, number>; trees: number } | null = null;
+
+  /**
+   * Wie viele Bäume und wie viele Gegenstände jeder Art liegen am Spielfeld? Die KI fragt das bei jedem
+   * Gedanken mehrfach. Gezählt wird in einem Durchgang und gemerkt, bis sich der Bildschirm ändert.
+   */
+  tally(): { items: Readonly<Record<ItemName, number>>; trees: number } {
+    const { screen } = this;
+    if (this.tallied?.version === screen.version) return this.tallied;
+    const items = Object.fromEntries(Object.keys(ITEMS).map((name) => [name, 0])) as Record<ItemName, number>;
+    let trees = 0;
+    screen.count((cell) => {
+      const item = Tiles.itemAt(cell);
+      if (item) items[item]++;
+      else if (Tiles.isTree(cell)) trees++;
+      return false;
+    });
+    this.tallied = { version: screen.version, items, trees };
+    return this.tallied;
+  }
 
   /** Legt einen Gegenstand auf den Boden. */
   putItem(row: number, col: number, item: ItemName): void {
