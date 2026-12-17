@@ -10,10 +10,10 @@
  *   npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=..."
  *                                          bis zur Stelle des Tokens (aus der Debug-Ansicht), prüft die Prüfsumme
  */
-import { MAX_MINUTES, STEP_MS, newMatch } from "./harness";
+import { MAX_MINUTES, STEP_MS, defaultAiSeed, newMatch } from "./harness";
 import type { Game } from "../src/game/game";
 import { stateHash } from "../src/game/state-hash";
-import { parseToken } from "../src/game/state-token";
+import { formatToken, parseToken } from "../src/game/state-token";
 import { isMainThread, runParallel, serve } from "./parallel";
 
 const args = process.argv.slice(2);
@@ -103,9 +103,12 @@ async function main(): Promise<void> {
     console.log(`Spielfelder ${stats}: ohne Sieger ${noWinner.length}, davon festgefahren (über ${STUCK_MINUTES} min ohne Fortschritt) ${stuck.length}, mittlere Dauer ${mean.toFixed(1)} min`);
     console.log(`festgefahren: ${stuck.map((r) => r.map).join(" ") || "-"}`);
   } else if (single !== undefined) {
-    const game = play(single, option("ai"));
+    const ai = option("ai") ?? defaultAiSeed(single);
+    const game = play(single, ai);
     console.log(summary(game, single));
     details(game);
+    // Zum Anschauen im Browser oder mit --state: dieselbe Stelle als Token (Ende der Partie)
+    console.log(`Token: ${formatToken({ map: single, ai, step: game.ticks, chk: stateHash(game) })}`);
   } else {
     const maps = Number(args[0]) || 3;
     const lines = await runParallel<string>("summary", Array.from({ length: maps }, (_, i) => i + 1));

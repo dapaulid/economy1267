@@ -18,7 +18,7 @@ npm run build       # dist/index.html (eine Datei, JS und Schrift eingebettet)
 npm run typecheck   # tsc --noEmit, strikt (noUnusedLocals/Parameters sind an)
 npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall (npm run simulate -- 5 = fünf Spielfelder)
 npm run simulate -- --stats 100   # 100 Spielfelder mit Statistik (ca. 18 s; so wird bei uns gemessen, weniger schwankt zu stark, mehr dauert zu lange): wie viele ohne Sieger, wie viele davon festgefahren (über 3 min ohne Fortschritt)
-npm run simulate -- --map 7 [--ai 4711]   # eine Partie mit Einzelheiten (Absicht, Stillstand jeder Figur)
+npm run simulate -- --map 7 [--ai 4711]   # eine Partie mit Einzelheiten (Absicht, Stillstand jeder Figur) und am Ende ein Token dieser Stelle
 npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=1f98051f"   # bis zur Stelle eines Tokens, prüft chk
 npm run bench       # Zeit je Spielschritt auf einem Kern (Spielfeld 19 = lange Partie ohne Sieger, 1 bis 3 normal); `-- 5 8` für eigene Spielfelder
 npm test            # schnelle Prüfungen (scripts/checks.ts: Token, Prüfsumme, Springen) und Regressionstest: 8 feste Partien gegen test/golden.json (zusammen ca. 10 s: `scripts/parallel.ts` rechnet die Partien parallel, `SIM_THREADS=4` begrenzt die Threads). Jeder Skriptlauf (`scripts/run-ts.mjs`) endet mit einer Zeile `[Datum Uhrzeit, Dauer x s]`
