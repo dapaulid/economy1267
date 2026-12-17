@@ -1,8 +1,14 @@
 import { MATERIALS, type ConstructionSite } from "../game/construction-site";
 import { Door } from "../game/buildings";
 import type { Game } from "../game/game";
-import type { Unit } from "../game/units";
+import { Color } from "../core/charset";
+import type { Cell } from "../core/screen";
+import { Tiles } from "../game/tiles";
+import type { Player, SpaceWanted, Unit } from "../game/units";
 import { isDoor, isItem, isKnownVein, isPond, isStoneRock, isTree, isUnknownVein } from "./predicates";
+
+/** So kurz muss es her sein, dass ein Spieler einen Bauplatz gebraucht hat, damit Arbeiter ihn noch räumen. */
+const ZONE_FRESH = 5_000;
 
 /**
  * Aufgaben, die Computerspieler und Arbeiter gemeinsam beherrschen:
@@ -55,13 +61,65 @@ export class Chores {
     });
   }
 
+  /**
+   * Der Bauplatz, den der Spieler gerade freiräumen möchte, oder null. Er gilt nur, solange der Spieler
+   * ihn wirklich sucht: Hat er ihn länger nicht gebraucht, räumt niemand mehr dort.
+   */
+  zoneOf(player: Player): SpaceWanted | null {
+    const zone = player.spaceWanted;
+    return zone && this.game.world.time - zone.asked <= ZONE_FRESH ? zone : null;
+  }
+
+  /** Liegt das Feld im Grundriss des Bauplatzes (samt Rand)? */
+  inZone(zone: SpaceWanted, row: number, col: number): boolean {
+    const { top, left, right } = this.game.placement.reach(zone.building);
+    return row >= zone.row + top && row <= zone.row && col >= zone.col + left && col <= zone.col + right;
+  }
+
+  /**
+   * Räumt einen Bauplatz frei: Erst die Hände leeren (ausserhalb des Bauplatzes und nicht vor einer Tür
+   * ablegen), dann Gegenstände aufheben, Bäume fällen und grauen Fels abbauen. Macht einen Schritt.
+   * Gibt "ablegen" oder "räumen" zurück, oder null, wenn dort nichts mehr zu räumen ist.
+   *
+   * Die Wegsuche wählt das nächste passende Feld bei jedem Schritt selbst und verkürzt so den Weg
+   * stetig. (Ein vorab gewähltes Ziel mit `world.near` wechselte von Feld zu Feld und liess die
+   * Figur ewig zwischen zwei Positionen pendeln.)
+   */
+  clearZone(unit: Unit, zone: SpaceWanted): "ablegen" | "räumen" | null {
+    const { world, pathfinder, actions } = this.game;
+    const inside = (y: number, x: number) => this.inZone(zone, y, x);
+
+    if (unit.item) {
+      const dumped = pathfinder.thenDo(unit, (_c, y, x) => world.free(y, x) && !inside(y, x) && !world.beforeDoor(y, x), (y, x) => {
+        if (unit.item) world.drop(y, x, unit.item);
+        unit.item = null;
+      });
+      if (!dumped) actions.putDown(unit, true);
+      return "ablegen";
+    }
+
+    const removable = (cell: Cell): boolean =>
+      Tiles.itemAt(cell) !== undefined || Tiles.isTree(cell) || Tiles.isRock(cell, Color.DARK_GRAY);
+    const cleared = pathfinder.thenDo(
+      unit,
+      (cell, y, x) => inside(y, x) && removable(cell),
+      (y, x) => {
+        const cell = world.screen.get(y, x);
+        if (cell && Tiles.itemAt(cell)) actions.move(unit, y - unit.row, x - unit.col); // Material aufheben
+        else actions.act(unit); // Baum fällen oder Fels abbauen
+      },
+    );
+    return cleared ? "räumen" : null;
+  }
+
   /** Försterarbeit: Wasser holen, in der Försterei zum Setzling machen, pflanzen. */
   forestry(unit: Unit): boolean {
     const { world, pathfinder, actions } = this.game;
     if (unit.item === "Setzling") {
+      const zone = this.zoneOf(unit.boss); // dort, wo gerade Platz geschaffen wird, wächst kein neuer Wald
       return pathfinder.thenDo(
         unit,
-        (_cell, y, x) => world.isSoil(y, x),
+        (_cell, y, x) => world.isSoil(y, x) && !(zone && this.inZone(zone, y, x)),
         (y, x) => {
           world.plant(y, x);
           unit.item = null;

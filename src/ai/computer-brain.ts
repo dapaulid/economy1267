@@ -1,7 +1,6 @@
 import { TIMING } from "../config";
-import { Color } from "../core/charset";
-import type { Cell, CellMatch } from "../core/screen";
-import { Tiles, type ItemName } from "../game/tiles";
+import type { CellMatch } from "../core/screen";
+import type { ItemName } from "../game/tiles";
 import { B, BUILDINGS, Door } from "../game/buildings";
 import type { Game } from "../game/game";
 import type { Player } from "../game/units";
@@ -38,13 +37,6 @@ interface Goal {
   blockedSince: number | null;
 }
 
-/** Ein Bauplatz, der erst freigeräumt werden muss. */
-interface Zone {
-  building: number;
-  row: number;
-  col: number;
-}
-
 /**
  * Der Computerspieler. Er benutzt dieselben Aktionen wie ein Mensch und entscheidet
  * bei jedem Gedanken genau einen Schritt. Die Reihenfolge der Entscheidungen in
@@ -66,8 +58,6 @@ export class ComputerBrain extends AiBrain {
   private raidAt: number;
   /** Bis dahin wartet ein Räuber, ob der Gegner die Produktionsgebäude für ihn baut. */
   private readonly patienceUntil: number;
-  /** Bauplatz, den er gerade freiräumt. */
-  private zone: Zone | null = null;
   /** Bauplätze, die sich als nicht freiräumbar erwiesen haben. */
   private readonly rejected = new Set<number>();
   /** Das Vorhaben, an dem er gerade festhält. */
@@ -361,11 +351,12 @@ export class ComputerBrain extends AiBrain {
    * geringsten Aufwand in der Nähe. Gibt true zurück, solange es etwas zu räumen gibt.
    */
   private clearSpaceFor(building: number): boolean {
-    const { world, placement, pathfinder, actions } = this.game;
+    const { world, placement, chores } = this.game;
     const me = this.me;
 
-    if (!this.zone || this.zone.building !== building || placement.cost(building, this.zone.row, this.zone.col) < 0) {
-      this.zone = null;
+    let zone = me.spaceWanted;
+    if (!zone || zone.building !== building || placement.cost(building, zone.row, zone.col) < 0) {
+      zone = me.spaceWanted = null;
       let best = Infinity;
       const costOf = placement.costGrid(building);
       for (let row = 3; row < 20; row++) {
@@ -375,50 +366,25 @@ export class ComputerBrain extends AiBrain {
           const score = cost * 10 + Math.abs(row - me.row) + Math.abs(col - me.col);
           if (cost > 0 && score < best) {
             best = score;
-            this.zone = { building, row, col };
+            zone = { building, row, col, asked: world.time };
           }
         }
       }
+      me.spaceWanted = zone;
     }
-    const zone = this.zone;
     if (!zone) return false;
+    zone.asked = world.time; // Arbeiter helfen nur, solange der Spieler den Platz wirklich sucht
     const name = BUILDINGS[building].name;
 
-    const { top, left, right } = placement.reach(building);
-    const inside = (y: number, x: number) =>
-      y >= zone.row + top && y <= zone.row && x >= zone.col + left && x <= zone.col + right;
-
-    if (me.item) {
-      this.intent = `Platz räumen für ${name}: Last ablegen`;
-      // Erst die Hände leeren: auf dem nächsten freien Feld ausserhalb des Bauplatzes ablegen.
-      // Die Wegsuche wählt das nächste passende Feld bei jedem Schritt selbst und verkürzt so
-      // den Weg stetig. (Ein vorab gewähltes Ziel mit `world.near` wechselte von Feld zu Feld
-      // und liess die Figur ewig zwischen zwei Positionen pendeln.)
-      const dumped = pathfinder.thenDo(me, (_c, y, x) => world.free(y, x) && !inside(y, x) && !world.beforeDoor(y, x), (y, x) => {
-        if (me.item) world.drop(y, x, me.item);
-        me.item = null;
-      });
-      if (!dumped) actions.putDown(me, true);
+    const done = chores.clearZone(me, zone);
+    if (done) {
+      this.intent = `Platz räumen für ${name}: ${done === "ablegen" ? "Last ablegen" : "Hindernis entfernen"}`;
       return true;
     }
 
-    const removable = (cell: Cell): boolean =>
-      Tiles.itemAt(cell) !== undefined || Tiles.isTree(cell) || Tiles.isRock(cell, Color.DARK_GRAY);
-    this.intent = `Platz räumen für ${name}: Hindernis entfernen`;
-    const cleared = pathfinder.thenDo(
-      me,
-      (cell, y, x) => inside(y, x) && removable(cell),
-      (y, x) => {
-        const cell = world.screen.get(y, x);
-        if (cell && Tiles.itemAt(cell)) actions.move(me, y - me.row, x - me.col); // Material aufheben
-        else actions.act(me); // Baum fällen oder Fels abbauen
-      },
-    );
-    if (cleared) return true;
-
     // Nichts mehr zu räumen und trotzdem kein Platz: diesen Bauplatz nicht nochmals versuchen
     this.rejected.add(building * 1e4 + zone.row * 100 + zone.col);
-    this.zone = null;
+    me.spaceWanted = null;
     return false;
   }
 

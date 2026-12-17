@@ -63,6 +63,15 @@ export abstract class Unit {
 }
 
 /** Ein Spieler, ob Mensch oder Computer. */
+/** Ein Bauplatz, den der Spieler sucht und der erst freigeräumt werden muss. Reine Daten. */
+export interface SpaceWanted {
+  building: number;
+  row: number;
+  col: number;
+  /** Spielzeit, zu der der Spieler das zuletzt gebraucht hat. Ist es länger her, ist die Zone überholt. */
+  asked: number;
+}
+
 export class Player extends Unit {
   readonly glyph = Glyph.SMILEY;
   /** Versorgte Häuser, entspricht der Zahl der Arbeiter. */
@@ -72,6 +81,8 @@ export class Player extends Unit {
   /** Hat der Spieler schon eine Burg angefangen? */
   castle = false;
   site: ConstructionSite | null = null;
+  /** Der Bauplatz, der gerade freigeräumt werden soll (setzt der Computerspieler, Arbeiter helfen). */
+  spaceWanted: SpaceWanted | null = null;
 
   constructor(readonly index: number, color: number, row: number, col: number, dir: [number, number]) {
     super(color);

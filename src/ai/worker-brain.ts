@@ -14,7 +14,8 @@ const STOCK_LIMIT = 8;
  *
  * 1. Förster (so viele wie Förstereien): Wasser holen und Setzlinge pflanzen.
  * 2. Gibt es eine Baustelle, Material dorthin liefern.
- * 3. Sonst einen kleinen Vorrat an Holz und Stein anlegen.
+ * 3. Sucht der Spieler einen Bauplatz, dort Bäume, Fels und liegende Waren wegräumen.
+ * 4. Sonst einen kleinen Vorrat an Holz und Stein anlegen.
  */
 export class WorkerBrain extends AiBrain {
   readonly interval = TIMING.WORKER_STEP;
@@ -41,6 +42,12 @@ export class WorkerBrain extends AiBrain {
     }
     if (owner.site && chores.supply(worker, owner.site)) {
       this.intent = "Baustelle beliefern";
+      return;
+    }
+    // Sucht der Spieler einen Bauplatz und ist die Karte zugestellt, räumen die Arbeiter dort auf
+    const zone = chores.zoneOf(owner);
+    if (zone && chores.clearZone(worker, zone)) {
+      this.intent = "Platz räumen für den Spieler";
       return;
     }
     if (worker.item) {
