@@ -26,7 +26,7 @@ export class Chores {
    * solange irgendetwas Benötigtes beschaffbar ist.
    */
   supply(unit: Unit, site: ConstructionSite): boolean {
-    const { world, pathfinder, actions } = this.game;
+    const { world, pathfinder } = this.game;
     const held = unit.item;
     const needs = MATERIALS.filter((m) => site.needs[m] > 0);
     // Gold gibt es nur mit Picke, und die baut die Werkstatt
@@ -40,7 +40,7 @@ export class Chores {
     }
     if (wantsGold && held === "Holz") return pathfinder.approachClearing(unit, isDoor(Door.WORKSHOP));
     if (held) {
-      actions.putDown(unit, true);
+      this.dumpLoad(unit);
       return true;
     }
 
@@ -68,6 +68,23 @@ export class Chores {
   zoneOf(player: Player): SpaceWanted | null {
     const zone = player.spaceWanted;
     return zone && this.game.world.time - zone.asked <= ZONE_FRESH ? zone : null;
+  }
+
+  /**
+   * Legt die Last auf dem nächsten offenen Gelände ab (nicht im Gang, nicht vor einer Tür), laufend
+   * ein Stück, wenn es sein muss. Findet sich nichts, legt die Figur sie neben sich ab.
+   */
+  dumpLoad(unit: Unit, avoid: (row: number, col: number) => boolean = () => false): void {
+    const { world, pathfinder, actions } = this.game;
+    const dumped = pathfinder.thenDo(
+      unit,
+      (_c, y, x) => world.free(y, x) && world.isOpen(y, x) && !world.beforeDoor(y, x) && !avoid(y, x),
+      (y, x) => {
+        if (unit.item) world.drop(y, x, unit.item);
+        unit.item = null;
+      },
+    );
+    if (!dumped) actions.putDown(unit, true);
   }
 
   /** Liegt das Feld im Grundriss des Bauplatzes (samt Rand)? */
@@ -114,11 +131,7 @@ export class Chores {
     }
 
     if (unit.item) {
-      const dumped = pathfinder.thenDo(unit, (_c, y, x) => world.free(y, x) && !inside(y, x) && !world.beforeDoor(y, x), (y, x) => {
-        if (unit.item) world.drop(y, x, unit.item);
-        unit.item = null;
-      });
-      if (!dumped) actions.putDown(unit, true);
+      this.dumpLoad(unit, inside);
       return "Last ablegen";
     }
 
@@ -143,7 +156,7 @@ export class Chores {
 
   /** Försterarbeit: Wasser holen, in der Försterei zum Setzling machen, pflanzen. */
   forestry(unit: Unit): boolean {
-    const { world, pathfinder, actions } = this.game;
+    const { world, pathfinder } = this.game;
     if (unit.item === "Setzling") {
       const zone = this.zoneOf(unit.boss); // dort, wo gerade Platz geschaffen wird, wächst kein neuer Wald
       return pathfinder.thenDo(
@@ -157,7 +170,7 @@ export class Chores {
     }
     if (unit.item === "Wasser") return pathfinder.approachClearing(unit, isDoor(Door.FORESTER));
     if (unit.item) {
-      actions.putDown(unit, true);
+      this.dumpLoad(unit);
       return true;
     }
     return pathfinder.work(unit, isPond);

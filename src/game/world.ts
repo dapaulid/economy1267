@@ -90,6 +90,26 @@ export class World {
     return false;
   }
 
+  /**
+   * Ist das Feld offenes Gelände, also fast ringsum frei? In einem engen Gang liegt abgelegtes Material
+   * im Weg, und wer einen Gang räumt und das Material gleich daneben ablegt, füllt ihn sofort wieder.
+   */
+  isOpen(row: number, col: number): boolean {
+    let free = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const y = row + dr;
+        const x = col + dc;
+        const cell = this.screen.get(y, x);
+        // Figuren zählen als frei, sonst wäre dasselbe Feld mal offen und mal nicht, je nachdem, wer daneben steht
+        const passable = cell && !cell.lock && (cell.ch === Glyph.SPACE || cell.ch === Glyph.HAPPY_FACE || cell.ch === Glyph.SMILEY);
+        if (passable && y >= FIELD.top && y <= FIELD.bottom && x >= FIELD.left && x <= FIELD.right) free++;
+      }
+    }
+    return free >= 5;
+  }
+
   /** Das nächste freie Feld (kreisförmig suchend), optional ohne bestimmte Felder. */
   near(row: number, col: number, reject: (r: number, c: number) => boolean = () => false): [number, number] | undefined {
     for (let d = 1; d < 78; d++) {

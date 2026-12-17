@@ -102,6 +102,11 @@ export class Pathfinder {
     return true;
   }
 
+  /** Gibt es einen freien Weg zu einem passenden Feld (ohne etwas wegzuräumen)? */
+  reachable(unit: Unit, match: CellMatch): boolean {
+    return this.find(unit, match, false) !== null;
+  }
+
   /** Kommt die Figur irgendwann zu einem passenden Feld, notfalls nach dem Wegräumen von Hindernissen? */
   canReach(unit: Unit, match: CellMatch): boolean {
     return this.find(unit, match, false, true) !== null;

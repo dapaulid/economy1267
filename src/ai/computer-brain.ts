@@ -60,6 +60,12 @@ export class ComputerBrain extends AiBrain {
   private readonly patienceUntil: number;
   /** Bauplätze, die sich als nicht freiräumbar erwiesen haben. */
   private readonly rejected = new Set<number>();
+  /**
+   * Hat er eine Ware abgelegt, um ein Hindernis auf dem Weg wegzuräumen (mit vollen Händen kann man
+   * nichts aufheben), merkt er sich, welche. Bis der Weg frei ist, hebt er sie nicht wieder auf, sonst
+   * trägt er sie hin und her und das Hindernis bleibt liegen. Mit Zeit, damit es nicht ewig dauert.
+   */
+  private clearingFor: { item: string; since: number } | null = null;
   /** Das Vorhaben, an dem er gerade festhält. */
   private goal: Goal | null = null;
   /** Waren, die er aufgegeben hat zu liefern, mit dem Zeitpunkt, bis zu dem er sie meidet. */
@@ -140,7 +146,7 @@ export class ComputerBrain extends AiBrain {
         if (!moved) this.wander();
       } else if (held) {
         this.intent = "Weltwunder: Last ablegen";
-        actions.putDown(me, true);
+        chores.dumpLoad(me);
       } else {
         this.intent = "Weltwunder: Stein für das Tor besorgen";
         if (!pathfinder.approach(me, isItem("Stein")) && !pathfinder.work(me, isStoneRock)) this.wander();
@@ -162,7 +168,13 @@ export class ComputerBrain extends AiBrain {
     if (destination && booming) {
       this.intent = `Ware tragen: ${held}`;
       if (pathfinder.approachClearing(me, destination)) {
-        this.goal = { kind: "Liefern", item: held!, blockedSince: null };
+        if (me.item) {
+          this.goal = { kind: "Liefern", item: held!, blockedSince: null };
+        } else {
+          // Er hat die Ware abgelegt, um ein Hindernis wegzuräumen
+          this.clearingFor = { item: held!, since: world.time };
+          this.intent = `Weg räumen: ${held} abgelegt`;
+        }
         return;
       }
       // Kein Weg. Stehen nur andere Figuren im Weg, ist das vorübergehend: Wer eine Ware trägt,
@@ -179,6 +191,20 @@ export class ComputerBrain extends AiBrain {
       this.avoid.set(held!, world.time + TIMING.GIVE_UP_PAUSE);
       this.goal = null;
       this.intent = "nichts zu tun";
+    }
+
+    // Weg zu einem Ziel freiräumen (die Ware liegt dafür am Boden, siehe `clearingFor`)
+    if (this.clearingFor && !held) {
+      const { item, since } = this.clearingFor;
+      const target = this.destinationFor(item);
+      if (!target || pathfinder.reachable(me, target) || world.time - since > TIMING.GIVE_UP_PAUSE) {
+        this.clearingFor = null;
+      } else if (pathfinder.approachClearing(me, target)) {
+        this.intent = `Weg räumen für ${item}`;
+        return;
+      } else {
+        this.clearingFor = null;
+      }
     }
 
     // Was als Nächstes gebaut wird. Ein Räuber wartet erst ab, ob der Gegner die Produktionsgebäude baut.
@@ -209,7 +235,7 @@ export class ComputerBrain extends AiBrain {
     // 7. Nichts zu bauen: Waren transportieren und Vorrat halten
     if (held) {
       this.intent = "Vorrat: Last ablegen";
-      return actions.putDown(me, true);
+      return chores.dumpLoad(me);
     }
     // Aufheben nur, wenn man die Ware auch ausliefert (das geschieht nur, solange er noch "boomt"),
     // sonst legt er sie gleich wieder ab und hebt sie erneut auf.
@@ -302,7 +328,7 @@ export class ComputerBrain extends AiBrain {
       if (!pathfinder.approachClearing(me, isDoor(Door.WORKSHOP))) wander();
     } else if (held) {
       this.intent = "Angriff: Last ablegen";
-      actions.putDown(me, true);
+      chores.dumpLoad(me);
     } else {
       const items: readonly ItemName[] = ["Brechstange", "Eisen", "Picke", "Holz"];
       const found = items.some((item) => pathfinder.approach(me, isItem(item))) || pathfinder.work(me, isTree);

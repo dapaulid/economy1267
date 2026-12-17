@@ -28,7 +28,7 @@ export class WorkerBrain extends AiBrain {
   }
 
   protected decide(): void {
-    const { world, chores, pathfinder, actions } = this.game;
+    const { world, chores, pathfinder } = this.game;
     const worker = this.worker;
     const owner = worker.owner;
 
@@ -52,7 +52,7 @@ export class WorkerBrain extends AiBrain {
     }
     if (worker.item) {
       this.intent = "Last ablegen";
-      return actions.putDown(worker, true);
+      return chores.dumpLoad(worker);
     }
 
     const stock = [
