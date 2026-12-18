@@ -341,7 +341,9 @@ export class App {
   private startGame(fixed?: { seed: number; aiSeed: number; cheat1998: boolean; claudy?: 0 | 1 | null }): void {
     const seed = fixed?.seed ?? (this.menu.seedNumber || Date.now()) >>> 0;
     const computerControlled: [boolean, boolean] =
-      this.kind === "twoPlayers" ? [false, false] : this.kind === "vsComputer" ? [false, true] : [true, true];
+      this.kind === "twoPlayers" ? [false, false] : this.kind === "demo" ? [true, true] : [false, true];
+    // Gegen Claudy: Spieler 2 ist Claudy statt eines zufälligen Charakters (die Zufallsaufrufe bleiben gleich)
+    const claudy = fixed ? (fixed.claudy ?? null) : this.kind === "vsClaudy" ? 1 : null;
     this.aiSeed = fixed?.aiSeed ?? Math.floor(Math.random() * 0x100000000);
     this.speed = 1;
     this.pending = 0;
@@ -350,7 +352,7 @@ export class App {
     this.expected = null;
     this.lastCheck = null;
     const random = new Rng(this.aiSeed).asRandom();
-    const game = new Game({ seed, computerControlled, cheat1998: fixed?.cheat1998 ?? this.menu.cheat1998, random, claudy: fixed?.claudy ?? null }, this.gate);
+    const game = new Game({ seed, computerControlled, cheat1998: fixed?.cheat1998 ?? this.menu.cheat1998, random, claudy }, this.gate);
     this.game = game;
     this.keyframes = [];
     this.keep(game); // Zwischenstand bei 0: von dort aus ist jede Stelle erreichbar
@@ -387,8 +389,9 @@ export class App {
 
   private showWinner(winner: Player): void {
     const { screen } = this.game!.world;
-    const againstComputer = this.kind === "vsComputer" && winner.index === 1;
-    const message = againstComputer ? "  Der Computer gewinnt!  " : `  Spieler ${winner.index + 1} gewinnt!  `;
+    const computerWon = this.kind !== "twoPlayers" && this.kind !== "demo" && winner.index === 1;
+    const name = this.kind === "vsClaudy" ? "Claudy" : "Der Computer";
+    const message = computerWon ? `  ${name} gewinnt!`.padEnd(25) : `  Spieler ${winner.index + 1} gewinnt!  `;
     screen.text(10, 24, message, Color.WHITE, winner.color);
     screen.text(11, 24, "  Esc: zurück zum Menü   ", Color.WHITE, winner.color);
     this.winTime = 0;

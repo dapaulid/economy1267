@@ -91,6 +91,9 @@ Spieler 1: Pfeile, Leertaste = Aktion, 1–9 = bauen, 0 = ablegen.
 Spieler 2: E S D F, W = Aktion, F1–F9 oder untere Buchstabenreihe Z X C V B N M , . = bauen, R = ablegen.
 P oder Esc = Pause. Im Menü "1998" tippen schaltet den Geheimbonus für Spieler 2 ein oder aus.
 
+Im Menü spielt man "Gegen den PC" gegen einen zufälligen Computer-Charakter (Boomer, Baumeister, Räuber),
+"Gegen Claudy" gegen den stärksten Computerspieler (`ai/claudy-brain.ts`). Der Mensch ist jeweils Spieler 1.
+
 ## Prüfung
 
 `npm test` spielt 8 Partien Computer gegen Computer mit festem Zufall und vergleicht Ergebnis und
