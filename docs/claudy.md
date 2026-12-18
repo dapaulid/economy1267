@@ -11,7 +11,8 @@ npm run simulate -- --replay recordings/dani_vs_claudy_1.json
 npm run view -- --replay recordings/dani_vs_claudy_1.json --step 2300
 ```
 
-Eine Aufzeichnung gilt nur für den Stand des Spiels, in dem sie entstand. Ändert sich Claudy, weicht das
+Eine Aufzeichnung enthält nur die Tasten der Menschen, Claudy wird beim Nachspielen neu berechnet. Sie gilt
+darum nur für den Stand des Spiels, in dem sie entstand. Ändert sich Claudy, weicht das
 Nachspielen ab (`⚠ weicht ab ab Minute N`). Darum vor einer Änderung an Claudy ansehen.
 
 ## Regel: Einmauern bleibt erlaubt
@@ -43,11 +44,17 @@ deshalb nicht. Claudy muss sich selbst davor schützen.
 
 ## Lernliste
 
-Offen, in dieser Reihenfolge:
-
-1. **Köder erkennen.** Ein liegendes Holz nur holen, wenn der Weg dorthin kürzer ist als der Weg zum nächsten
-   Baum plus das Fällen. Heute zählt nur "wo liegt eines".
-2. **Keine Höhlen.** Nichts aus einer Sackgasse holen und keine Sackgasse betreten, wenn der Gegner in der Nähe
-   ist. Das gilt auch für den Ausbruch, der Claudy in Partie 1 erst in die Nische geführt hat.
+1. ~~**Köder erkennen.**~~ Erledigt (18.12.2026): `ClaudyBrain.fetch` holt eine liegende Ware nur, wenn der Weg
+   dorthin höchstens so lang ist wie der Weg zum nächsten Baum bzw. Fels plus Fällen bzw. Hauen
+   (`HARVEST_STEPS`, 3 s = ca. 14 Schritte; Entfernungen aus `Pathfinder.steps`). Turnier: 195 Siege,
+   1 Niederlage, 4 offen (vorher 184 / 2 / 14), weil Claudy schneller baut. Gegen Danis Köder half es nicht:
+   Er lag nur 17 Schritte weg, und der nächste Baum war fast so weit.
+2. ~~**Keine Höhlen.**~~ Erledigt (18.12.2026): `ai/traps.ts` erkennt Fallen (ein einziges gesperrtes Feld in
+   bis zu 6 Schritten schneidet das Feld vom Rest ab, bis auf eine Tasche unter 40 Feldern). Ist der Gegner
+   höchstens 10 Felder entfernt (`RIVAL_NEAR`), hebt Claudy keine Ware aus einer Falle auf (`safeItem`),
+   läuft beim Umherirren und beim Ausbruch nicht hinein (`randomStep`, dafür hat `AiBrain` diese Stelle zum
+   Überschreiben) und verlässt eine Falle sofort, wenn er dort etwas trägt. Mit Partie 1 nachgespielt: Claudy
+   lässt den Köder liegen und fällt stattdessen Bäume (ab da passen Danis Tasten nicht mehr, die Aufzeichnung
+   gilt nur bis Minute 0). Turnier: 196 / 1 / 3. `scripts/checks.ts` prüft gebaute Beispiele.
 3. **Eigenes Weltwunder nicht abbrechen,** nur weil der Gegner ein Fundament legt. Ist Claudy weiter, lieber
    fertig bauen.

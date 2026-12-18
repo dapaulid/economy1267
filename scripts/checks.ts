@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { NullSound } from "../src/audio/sound";
-import { Color } from "../src/core/charset";
+import { Color, Glyph } from "../src/core/charset";
 import { BUILDINGS } from "../src/game/buildings";
 import { Placement } from "../src/game/placement";
 import { ITEMS, Tiles, type ItemName } from "../src/game/tiles";
@@ -18,6 +18,7 @@ import { Screen, type CellMatch } from "../src/core/screen";
 import { Door } from "../src/game/buildings";
 import * as P from "../src/ai/predicates";
 import { newMatch } from "./harness";
+import { isTrap } from "../src/ai/traps";
 
 let failures = 0;
 function check(name: string, ok: boolean): void {
@@ -241,6 +242,23 @@ for (const file of ["public/index.html", "README.md", "CLAUDE.md", "docs/tokens.
   check("Vorwärtsspringen über bekannte Stellen lädt ebenfalls einen Zwischenstand", loadedNear(500_000));
   settle(app);
   check("... mit derselben Prüfsumme wie die Simulation", app.game?.ticks === 25_000 && app.token?.chk === reference(3, 4711, 25_000));
+}
+
+// ---- Fallen (ai/traps.ts) -------------------------------------------------------------------
+// Gebaute Beispiele: Rasen von Zeile 3 bis 17, Spalte 20 bis 60, dazu eine Mauer aus Fels in Zeile 10
+// mit einem Durchgang bei Spalte 40, und eine Nische (wie in Danis Partie: drei Seiten zu).
+{
+  const game = newMatch(3);
+  const { world } = game;
+  const { screen } = world;
+  for (let row = 3; row <= 17; row++) for (let col = 20; col <= 60; col++) screen.put(row, col, Glyph.SPACE, Color.GREEN, Color.GREEN);
+  const rock = (row: number, col: number) => screen.put(row, col, 219, Color.DARK_GRAY, Color.GREEN);
+  for (let col = 20; col <= 60; col++) if (col !== 40) rock(10, col);
+  rock(15, 29); rock(15, 31); rock(16, 30); // Nische bei 15,30, offen nach oben
+  check("Falle: Nische mit einem Ausgang", isTrap(world, 15, 30));
+  check("keine Falle: offener Rasen", !isTrap(world, 5, 45));
+  check("keine Falle: Durchgang zwischen zwei grossen Flächen", !isTrap(world, 10, 40));
+  check("keine Falle: Feld direkt vor der Nische (ein Stein dort sperrt nur die Nische ab)", !isTrap(world, 14, 30));
 }
 
 // ---- Aufzeichnung einer Partie mit Menschen -------------------------------------------------

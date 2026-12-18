@@ -1,6 +1,6 @@
 import { TIMING, WORK_TICKS } from "../config";
 import { Glyph } from "../core/charset";
-import type { CellMatch } from "../core/screen";
+import type { Cell, CellMatch } from "../core/screen";
 import type { ItemName } from "../game/tiles";
 import { MATERIALS, type ConstructionSite } from "../game/construction-site";
 import { B, BUILDINGS, Door } from "../game/buildings";
@@ -9,6 +9,7 @@ import type { Player } from "../game/units";
 import type { Wonder } from "../game/wonder";
 import { pick } from "../util/random";
 import { DIRECTIONS } from "./pathfinder";
+import { isTrap } from "./traps";
 import { AiBrain, type AiBrainState } from "./ai-brain";
 import type { BuildStep, Personality } from "./personality";
 import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
@@ -19,6 +20,11 @@ const RAID_TARGETS: readonly number[] = [B.HOUSE, B.WONDER];
  * Was Fällen oder Hauen kostet, in Schritten gerechnet (20 Schläge à 150 ms = 3 s, ein Schritt 220 ms):
  * So viel weiter darf ein liegendes Holz oder ein Stein sein und ist trotzdem schneller geholt.
  */
+/**
+ * So nah (Felder, waagrecht plus senkrecht) muss der Gegner sein, damit Claudy Fallen meidet: Er muss ja
+ * hinkommen, um den Ausgang zu verschliessen. Weiter weg wäre die Vorsicht nur ein Umweg.
+ */
+const RIVAL_NEAR = 10;
 const HARVEST_STEPS = Math.round((WORK_TICKS.HEAVY * TIMING.WORK_TICK) / TIMING.COMPUTER_STEP);
 /** Unter so vielen Bäumen auf der Karte kümmert sich der Computer zuerst um die Försterei. */
 const WOOD_PANIC = 15;
@@ -156,6 +162,12 @@ export class ClaudyBrain extends AiBrain {
     const trees = () => world.tally().trees;
     const lying = (item: ItemName) => world.tally().items[item];
     this.intent = "nichts zu tun";
+
+    // Mit Last in einer Falle, und der Gegner ist nah: hinaus, bevor er den Ausgang verschliesst
+    if (held && this.risky(me.row, me.col)) {
+      this.intent = "Falle: hinaus, bevor der Gegner den Ausgang verschliesst";
+      if (pathfinder.approach(me, this.safeGround)) return;
+    }
 
     // 0. Ist ein Tor des eigenen Weltwunders kaputt, steht der eigene Countdown still: erst reparieren
     if (ownWonder && !ownWonder.held) return this.repairGate(ownWonder);
@@ -295,7 +307,7 @@ export class ClaudyBrain extends AiBrain {
       ["Wasser", booming && this.has(Door.FARM)],
     ];
     for (const [item, needed] of sinks) {
-      if (needed && !this.avoiding(item) && pathfinder.approachClearing(me, isItem(item))) {
+      if (needed && !this.avoiding(item) && pathfinder.approachClearing(me, this.safeItem(item))) {
         this.intent = `Vorrat: ${item} einsammeln`;
         return;
       }
@@ -337,7 +349,7 @@ export class ClaudyBrain extends AiBrain {
       chores.dumpLoad(me);
       return true;
     }
-    return pathfinder.approach(me, isItem("Picke")) || this.fetch("Holz");
+    return pathfinder.approach(me, this.safeItem("Picke")) || this.fetch("Holz");
   }
 
   /**
@@ -350,10 +362,10 @@ export class ClaudyBrain extends AiBrain {
     const { pathfinder } = this.game;
     const me = this.me;
     const source = item === "Holz" ? isTree : isStoneRock;
-    const lyingAt = pathfinder.steps(me, isItem(item));
+    const lyingAt = pathfinder.steps(me, this.safeItem(item));
     const sourceAt = pathfinder.steps(me, source);
-    if (lyingAt !== null && (sourceAt === null || lyingAt <= sourceAt + HARVEST_STEPS)) return pathfinder.approach(me, isItem(item));
-    return pathfinder.work(me, source) || pathfinder.approach(me, isItem(item));
+    if (lyingAt !== null && (sourceAt === null || lyingAt <= sourceAt + HARVEST_STEPS)) return pathfinder.approach(me, this.safeItem(item));
+    return pathfinder.work(me, source) || pathfinder.approach(me, this.safeItem(item));
   }
 
   /**
@@ -380,7 +392,7 @@ export class ClaudyBrain extends AiBrain {
     }
     return needs.some((material) => {
       if (material === "Gold") {
-        return wantsGold && (pathfinder.approach(me, isItem("Gold")) || pathfinder.approach(me, isItem("Picke")) || this.fetch("Holz"));
+        return wantsGold && (pathfinder.approach(me, this.safeItem("Gold")) || pathfinder.approach(me, this.safeItem("Picke")) || this.fetch("Holz"));
       }
       return this.fetch(material);
     });
@@ -488,7 +500,7 @@ export class ClaudyBrain extends AiBrain {
       chores.dumpLoad(me);
     } else {
       const items: readonly ItemName[] = forAttack ? ["Brechstange", "Eisen", "Picke"] : ["Eisen", "Picke"];
-      const found = items.some((item) => pathfinder.approach(me, isItem(item))) || this.fetch("Holz");
+      const found = items.some((item) => pathfinder.approach(me, this.safeItem(item))) || this.fetch("Holz");
       if (!found) wander();
     }
   }
@@ -621,7 +633,43 @@ export class ClaudyBrain extends AiBrain {
   /** Ein zufälliger Schritt, wenn nichts anderes geht. */
   private wander(): void {
     this.intent += " → irrt umher (nichts Passendes gefunden)";
-    const [dr, dc] = pick(DIRECTIONS, this.game.world.random);
-    this.game.actions.move(this.me, dr, dc);
+    this.randomStep();
   }
+
+  /**
+   * Ein zufälliger Schritt (Umherirren und Ausbruch), aber nicht in eine Falle, solange der Gegner nah ist.
+   * In Partie 1 hat Dani Claudy den Weg versperrt, und der Ausbruch führte Claudy in die Nische
+   * (docs/claudy.md). Der Zufall wird immer gleich oft gezogen, ob Claudy dann geht oder stehen bleibt.
+   */
+  protected override randomStep(): void {
+    const me = this.me;
+    const [dr, dc] = pick(DIRECTIONS, this.game.world.random);
+    if (this.risky(me.row + dr, me.col + dc) && !this.risky(me.row, me.col)) {
+      this.intent += " (bleibt stehen: Falle)";
+      return;
+    }
+    this.game.actions.move(me, dr, dc);
+  }
+
+  // ---- Fallen ---------------------------------------------------------------------------
+
+  /** Ist das Feld eine Falle (`ai/traps.ts`), und ist der Gegner nah genug, um sie zuzumachen? */
+  private risky(row: number, col: number): boolean {
+    const { world } = this.game;
+    const rival = world.opponentOf(this.me);
+    return Math.abs(rival.row - row) + Math.abs(rival.col - col) <= RIVAL_NEAR && isTrap(world, row, col);
+  }
+
+  /**
+   * Eine liegende Ware, aber keine in einer Falle, solange der Gegner nah ist. Wer sie aufhebt, hat volle
+   * Hände und kann einen Stein im Ausgang nicht mehr wegnehmen: So hat Dani Claudy mit einem Holz geködert.
+   */
+  private safeItem(item: ItemName): CellMatch {
+    const plain = isItem(item);
+    return Object.assign((cell: Cell, row: number, col: number) => plain(cell, row, col) && !this.risky(row, col), { looks: plain.looks });
+  }
+
+  /** Ein freies Feld ausserhalb jeder Falle (zum Hinauslaufen). */
+  private readonly safeGround: CellMatch = (cell, row, col) =>
+    cell.ch === Glyph.SPACE && !cell.lock && !this.risky(row, col);
 }

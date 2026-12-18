@@ -54,13 +54,19 @@ export abstract class AiBrain implements Brain {
   /** Was die Figur in diesem Gedanken tut. Setzt `intent`. */
   protected abstract decide(): void;
 
+  /** Ein zufälliger Schritt beim Ausbruch. Claudy überschreibt ihn, um nicht in eine Falle zu laufen. */
+  protected randomStep(): void {
+    const { world, actions } = this.game;
+    actions.move(this.unit, ...pick(DIRECTIONS, world.random));
+  }
+
   /** Läuft sie gerade zufällig, oder soll sie damit anfangen? Dann ist dieser Gedanke verbraucht. */
   private breakOut(): boolean {
-    const { world, progress, actions } = this.game;
+    const { world, progress } = this.game;
     const { unit } = this;
     if (world.time < this.breakoutUntil) {
       this.intent = "Ausbruch: zufällig laufen (kam nicht voran)";
-      actions.move(unit, ...pick(DIRECTIONS, world.random));
+      this.randomStep();
       return true;
     }
     const since = world.time - this.breakoutUntil;
