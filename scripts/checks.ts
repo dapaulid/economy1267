@@ -131,7 +131,7 @@ check("Prüfsumme: 1998-Modus macht einen Unterschied (nach dem Hausbau)", refer
 
 // ---- Beispiel-Tokens in Seite und Dokumentation ---------------------------------------------
 // Ein Beispiel mit chk, das nicht mehr stimmt (weil sich das Spiel geändert hat), wäre irreführend.
-for (const file of ["public/index.html", "README.md", "CLAUDE.md"]) {
+for (const file of ["public/index.html", "README.md", "CLAUDE.md", "docs/tokens.md"]) {
   const content = readFileSync(file, "utf8").replaceAll("&amp;", "&");
   const examples = content.match(/v=1&type=demo&map=\d[^\s`"'<>]*/g) ?? [];
   check(`${file}: enthält ein Beispiel-Token`, examples.length > 0);
