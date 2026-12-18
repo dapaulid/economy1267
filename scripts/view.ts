@@ -204,6 +204,10 @@ function describe(game: Game): string[] {
   const tally = world.tally();
   const lying = Object.entries(tally.items).filter(([, n]) => n > 0).map(([item, n]) => `${item} ${n}`).join(", ");
   lines.push(`Am Boden: ${lying || "nichts"}   Bäume ${tally.trees}   Weltwunder ${world.wonders.length}`);
+  for (const wonder of world.wonders) {
+    const gates = wonder.gates.map((g) => `${g.row},${g.col} ${world.screen.get(g.row, g.col)?.ch === Glyph.GATE ? "heil" : "kaputt"}`).join(", ");
+    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: Tore ${gates}; Countdown steht bei ${Math.ceil(wonder.remaining / 1000)} s${wonder.held ? " (läuft)" : " (steht still)"}`);
+  }
   return lines;
 }
 

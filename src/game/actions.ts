@@ -158,12 +158,12 @@ export class Actions {
       return;
     }
 
-    // Das aufgebrochene Tor des eigenen Weltwunders mit einem Stein reparieren
+    // Ein aufgebrochenes Tor des eigenen Weltwunders mit einem Eisen reparieren (derselbe Rohstoff wie
+    // die Brechstange: Wer die bessere Eisenwirtschaft hat, gewinnt die Materialschlacht)
     const wonder = world.wonderAt(row, col);
-    if (wonder && !wonder.held && wonder.owner === boss && unit.item === "Stein" && cell.ch === Glyph.SPACE) {
+    if (wonder && wonder.owner === boss && unit.item === "Eisen" && cell.ch === Glyph.SPACE) {
       screen.put(row, col, Glyph.GATE, unit.color, Color.GREEN);
       unit.item = null;
-      wonder.endsAt = world.time + TIMING.WONDER_HOLD;
       return;
     }
 

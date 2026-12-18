@@ -26,8 +26,8 @@ export class Hud {
     }
 
     for (const wonder of world.wonders) {
-      const seconds = Math.max(0, Math.ceil((wonder.endsAt - world.time) / 1000));
-      const message = wonder.held ? `WELTWUNDER: ${seconds} s` : "WELTWUNDER: Tor zerstört!";
+      const seconds = Math.max(0, Math.ceil(wonder.remaining / 1000));
+      const message = wonder.held ? `WELTWUNDER: ${seconds} s` : `WELTWUNDER: Tor zerstört! (${seconds} s)`;
       screen.text(HUD_ROWS.first, 3 + 40 * wonder.owner.index, message, Color.YELLOW);
     }
   }

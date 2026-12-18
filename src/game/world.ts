@@ -213,7 +213,7 @@ export class World {
   }
 
   wonderAt(row: number, col: number): Wonder | undefined {
-    return this.wonders.find((w) => w.row === row && w.col === col);
+    return this.wonders.find((w) => w.hasGateAt(row, col));
   }
 
   wonderOf(player: Player): Wonder | undefined {

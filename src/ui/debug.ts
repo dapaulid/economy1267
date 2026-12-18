@@ -75,7 +75,8 @@ export function debugText(app: App): string {
   }
 
   for (const wonder of world.wonders) {
-    const rest = wonder.held ? `${Math.max(0, Math.ceil((wonder.endsAt - world.time) / 1000))} s bis zum Sieg` : "Tor zerstört";
+    const seconds = Math.max(0, Math.ceil(wonder.remaining / 1000));
+    const rest = wonder.held ? `${seconds} s bis zum Sieg` : `Tor zerstört, Countdown steht bei ${seconds} s`;
     lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: ${rest}`);
   }
   return lines.join("\n").trimEnd();

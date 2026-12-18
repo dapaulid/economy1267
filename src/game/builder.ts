@@ -107,12 +107,13 @@ export class Builder {
       world.screen.text(baseRow + dr, site.col + dc, text, fg === "owner" ? player.color : fg, bg);
     }
     if (spec.door) world.screen.put(site.row, site.col, spec.door.charCodeAt(0), Color.BLACK, Color.BLACK);
-    else world.screen.put(site.row, site.col, Glyph.GATE, player.color, Color.GREEN);
+    else for (const offset of spec.gates ?? [0]) world.screen.put(site.row, site.col + offset, Glyph.GATE, player.color, Color.GREEN);
 
     if (site.building === B.FORESTER) player.forests++;
     if (site.building === B.STY) registerSty(world, site.row, site.col);
     if (site.building === B.WONDER) {
-      world.wonders.push(new Wonder(player, site.row, site.col, world.time + TIMING.WONDER_HOLD));
+      const gates = (spec.gates ?? [0]).map((offset) => ({ row: site.row, col: site.col + offset }));
+      world.wonders.push(new Wonder(player, gates, TIMING.WONDER_HOLD));
     }
     for (let i = 0; i < 8; i++) world.sound.beep(3000, 0.04, i * 0.15);
   }

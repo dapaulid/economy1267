@@ -1,4 +1,5 @@
 import { TIMING } from "../config";
+import { Glyph } from "../core/charset";
 import type { CellMatch } from "../core/screen";
 import type { ItemName } from "../game/tiles";
 import { B, BUILDINGS, Door } from "../game/buildings";
@@ -88,7 +89,7 @@ export class ComputerBrain extends AiBrain {
   }
 
   protected decide(): void {
-    const { world, pathfinder, actions, builder, chores } = this.game;
+    const { world, pathfinder, builder, chores } = this.game;
     const me = this.me;
     const held = me.item;
     const site = me.site;
@@ -99,6 +100,9 @@ export class ComputerBrain extends AiBrain {
     const trees = () => world.tally().trees;
     const lying = (item: ItemName) => world.tally().items[item];
     this.intent = "nichts zu tun";
+
+    // 0. Ist ein Tor des eigenen Weltwunders kaputt, steht der eigene Countdown still: erst reparieren
+    if (ownWonder && !ownWonder.held) return this.repairGate(ownWonder);
 
     // 1. Angriff
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
@@ -130,27 +134,9 @@ export class ComputerBrain extends AiBrain {
       return;
     }
 
-    // 4. Eigenes Weltwunder: nur noch das Tor reparieren, falls es aufgebrochen wurde
+    // 4. Eigenes Weltwunder: Tore halten (kaputte hat Punkt 0 schon repariert)
     if (ownWonder) {
-      if (ownWonder.held) {
-        this.intent = "Weltwunder: Tor halten (wartet)";
-        return;
-      }
-      if (held === "Stein") {
-        this.intent = "Weltwunder: Tor reparieren";
-        const moved = pathfinder.thenDo(
-          me,
-          (_cell, y, x) => y === ownWonder.row && x === ownWonder.col,
-          () => actions.act(me),
-        );
-        if (!moved) this.wander();
-      } else if (held) {
-        this.intent = "Weltwunder: Last ablegen";
-        chores.dumpLoad(me);
-      } else {
-        this.intent = "Weltwunder: Stein für das Tor besorgen";
-        if (!pathfinder.approach(me, isItem("Stein")) && !pathfinder.work(me, isStoneRock)) this.wander();
-      }
+      this.intent = "Weltwunder: Tor halten (wartet)";
       return;
     }
 
@@ -271,6 +257,25 @@ export class ComputerBrain extends AiBrain {
     }
   }
 
+  /** Ein Tor des eigenen Weltwunders ist aufgebrochen: Eisen besorgen und es reparieren. */
+  private repairGate(wonder: Wonder): void {
+    const { pathfinder, actions } = this.game;
+    const me = this.me;
+    if (me.item === "Eisen") {
+      this.intent = "Weltwunder: Tor reparieren";
+      const moved = pathfinder.thenDo(
+        me,
+        (cell, y, x) => wonder.hasGateAt(y, x) && cell.ch !== Glyph.GATE,
+        () => actions.act(me),
+      );
+      if (!moved) this.wander();
+    } else {
+      // Eisen für die Reparatur: Werkstatt, Picke, Eisenader, wie für die Brechstange (nur ohne Schmiede)
+      this.intent = "Weltwunder: Eisen für das Tor besorgen";
+      if (!this.ensureWorkshops(false)) this.gatherIron(false);
+    }
+  }
+
   // ---- Angriff ---------------------------------------------------------------
 
   /**
@@ -279,7 +284,7 @@ export class ComputerBrain extends AiBrain {
    * oder (als Räuber) gegen gegnerische Fundamente ein.
    */
   private prepareAttack(target: Wonder | undefined): void {
-    const { world, pathfinder, actions, builder, chores } = this.game;
+    const { world, pathfinder, actions } = this.game;
     const me = this.me;
     const held = me.item;
     const rival = world.opponentOf(me);
@@ -288,7 +293,8 @@ export class ComputerBrain extends AiBrain {
       const raidSite = rival.site && RAID_TARGETS.includes(rival.site.building) ? rival.site : null;
       if (target?.held) {
         this.intent = "Angriff: Tor des Weltwunders aufbrechen";
-        const hit = pathfinder.thenDo(me, (_c, y, x) => y === target.row && x === target.col, () => actions.act(me));
+        // Das nächste heile Tor (die Wegsuche nimmt von beiden das nähere, das erreichbar ist)
+        const hit = pathfinder.thenDo(me, (c, y, x) => c.ch === Glyph.GATE && target.hasGateAt(y, x), () => actions.act(me));
         if (!hit) this.wander();
       } else if (this.personality.raider && raidSite) {
         this.intent = "Angriff: gegnerisches Fundament zerstören";
@@ -300,8 +306,26 @@ export class ComputerBrain extends AiBrain {
       return;
     }
 
-    // Werkstätten zuerst: ohne Schmiede keine Brechstange, ohne Werkstatt keine Picke für das Eisen
-    for (const [door, building] of [[Door.SMITHY, B.SMITHY], [Door.WORKSHOP, B.WORKSHOP]] as const) {
+    if (this.ensureWorkshops(true)) return;
+
+    if (held === "Eisen") {
+      this.intent = "Angriff: Eisen zur Schmiede tragen";
+      if (!pathfinder.approachClearing(me, isDoor(Door.SMITHY))) this.wander();
+      return;
+    }
+    this.intent = "Angriff: Material für die Brechstange suchen";
+    this.gatherIron(true);
+  }
+
+  /**
+   * Baut die Werkstatt (Picke für das Eisen) und, wenn `smithy`, die Schmiede (Brechstange), falls er
+   * keine erreichbare hat. Gibt true zurück, solange er damit beschäftigt ist.
+   */
+  private ensureWorkshops(smithy: boolean): boolean {
+    const { builder, chores } = this.game;
+    const me = this.me;
+    const needed = smithy ? ([[Door.SMITHY, B.SMITHY], [Door.WORKSHOP, B.WORKSHOP]] as const) : ([[Door.WORKSHOP, B.WORKSHOP]] as const);
+    for (const [door, building] of needed) {
       if (this.usable(door)) continue;
       this.intent = `Angriff: ${BUILDINGS[building].name} bauen`;
       if (me.site && me.site.building !== building) builder.cancel(me);
@@ -310,27 +334,30 @@ export class ComputerBrain extends AiBrain {
       } else if (!this.place(building, [2, 1]) && !this.clearSpaceFor(building)) {
         this.wander();
       }
-      return;
+      return true;
     }
+    return false;
+  }
 
+  /**
+   * Besorgt Eisen: Holz sammeln, in der Werkstatt zur Picke machen, damit eine Eisenader anschlagen.
+   * Macht einen Schritt (Eisen selbst liefert der Aufrufer ab: Schmiede oder Tor). Die Absicht setzt der Aufrufer.
+   * Eine liegende Brechstange hebt nur auf, wer sie braucht (`forAttack`), sonst trägt er sie ewig hin und her.
+   */
+  private gatherIron(forAttack: boolean): void {
+    const { world, pathfinder, chores } = this.game;
+    const me = this.me;
+    const held = me.item;
     const wander = () => this.wander();
-    this.intent = "Angriff: Material für die Brechstange suchen";
-    if (held === "Eisen") {
-      this.intent = "Angriff: Eisen zur Schmiede tragen";
-      if (!pathfinder.approachClearing(me, isDoor(Door.SMITHY))) wander();
-    } else if (held === "Picke") {
-      this.intent = "Angriff: Eisenader anschlagen";
-      const found =
-        pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
+    if (held === "Picke") {
+      const found = pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
       if (!found) wander();
     } else if (held === "Holz") {
-      this.intent = "Angriff: Holz zur Werkstatt tragen";
       if (!pathfinder.approachClearing(me, isDoor(Door.WORKSHOP))) wander();
     } else if (held) {
-      this.intent = "Angriff: Last ablegen";
       chores.dumpLoad(me);
     } else {
-      const items: readonly ItemName[] = ["Brechstange", "Eisen", "Picke", "Holz"];
+      const items: readonly ItemName[] = forAttack ? ["Brechstange", "Eisen", "Picke", "Holz"] : ["Eisen", "Picke", "Holz"];
       const found = items.some((item) => pathfinder.approach(me, isItem(item))) || pathfinder.work(me, isTree);
       if (!found) wander();
     }

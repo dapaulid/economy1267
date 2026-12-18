@@ -18,7 +18,7 @@ npm run dev         # baut bei jeder Änderung neu nach dist/index.html
 npm run build       # dist/index.html (eine Datei, JS und Schrift eingebettet)
 npm run typecheck   # tsc --noEmit, strikt (noUnusedLocals/Parameters sind an)
 npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall (npm run simulate -- 5 = fünf Spielfelder)
-npm run simulate -- --stats 100   # 100 Spielfelder mit Statistik (ca. 18 s; so wird bei uns gemessen, weniger schwankt zu stark, mehr dauert zu lange): wie viele ohne Sieger, wie viele davon festgefahren (über 3 min ohne Fortschritt)
+npm run simulate -- --stats 100 [--details]   # 100 Spielfelder mit Statistik (`--details`: je Partie ohne Sieger eine Zeile mit Weltwunder und Absichten) (ca. 18 s; so wird bei uns gemessen, weniger schwankt zu stark, mehr dauert zu lange): wie viele ohne Sieger, wie viele davon festgefahren (über 3 min ohne Fortschritt)
 npm run simulate -- --map 7 [--ai 4711]   # eine Partie mit Einzelheiten (Absicht, Stillstand jeder Figur) und am Ende ein Token dieser Stelle
 npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=971a45f2"   # bis zur Stelle eines Tokens, prüft chk
 npm run view -- --state "v=1&type=demo&map=49&ai=390029&step=12092&chk=8652ba28"   # die Stelle eines Tokens in der Konsole ansehen (Karte, Figuren, Absicht, Zustand). `--view game|text|both`: game = wie im Spiel (CP437-Zeichen, VGA-Farben, ANSI, für Dani im Terminal), text = eindeutige Zeichen ohne Farben mit Zeilen- und Spaltennummern und Legende (Standard, für Claude und zum Einfügen in den Chat). `--area zeile,spalte,zeile,spalte` zeigt nur einen Ausschnitt. Im VS-Code-Terminal stimmen die Farben nur mit `terminal.integrated.minimumContrastRatio: 1` (steht in `.vscode/settings.json`), sonst färbt es Hellgrün auf Grün schwarz. Auch `--map N [--ai A] [--step S]`.
@@ -61,7 +61,7 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 * Kette: Wasser (Teich) → Acker (3× giessen) → Weizen → Schweinestall → Schwein → Metzgerei → Wurst → Haus → neuer Arbeiter. Wasser → Försterei → Setzling → pflanzen → nach 30 s Baum.
 * Werkstatt: Holz → Picke (ein Schlag). Schmiede: Eisen → Brechstange.
 * Jeder braune Berg enthält entweder Eisen (gerade Nummer) oder Gold (ungerade), nicht sichtbar. Jeder Schlag liefert zu 50 % Stein oder das Metall. Angeschlagene Adern sind für beide Spieler bekannt.
-* Weltwunder: Wer das Tor 120 s hält, gewinnt. Die Brechstange bricht das Tor auf und stoppt den Countdown. Der Besitzer repariert es mit einem Stein. Die Brechstange zerstört auch gegnerische Fundamente.
+* Weltwunder (Regeln seit 18.12.2026, auf Danis Wunsch geändert; die Siegbedingung war nie im Original, ein früherer Claude hat sie erfunden, Dani hängt nicht daran): Das Weltwunder hat **zwei Tore** in der untersten Reihe (`gates` in `buildings.ts`, `Wonder.gates`), damit sich der Zugang nicht mit einer Figur oder einem Gegenstand versperren lässt. Wer beide Tore **insgesamt** 120 s unversehrt hält, gewinnt (`Wonder.remaining`, `Game.checkWonders`). Die Brechstange bricht ein Tor auf, das stoppt den Countdown (er beginnt nicht von vorn). Der Besitzer repariert es mit **einem Eisen** (nicht mehr Stein), also demselben Rohstoff wie die Brechstange: Wer die bessere Eisenwirtschaft hat (Werkstatt, Picke, Eisenader), gewinnt die Materialschlacht. Der Verteidiger braucht keine Schmiede. Die Brechstange zerstört auch gegnerische Fundamente. Verworfen hat Dani: Mauer überall aufbrechbar (Verteidiger hätte keine Chance, sieht komisch aus) und ein freier Rand ums Gebäude. Die KI repariert ein kaputtes eigenes Tor vor allem anderen (`ComputerBrain.repairGate`), greift das nächste heile Tor an und teilt die Eisensuche mit dem Angriff (`gatherIron`).
 * Computer-Charaktere: Boomer (4 Häuser), Baumeister (1 Haus), Räuber (1 Haus, überfällt Fundamente von Haus und Weltwunder).
 
 ## Testen
@@ -72,7 +72,7 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 
 ## Bekannte offene Punkte
 
-* In der Simulation bleibt etwa jede fünfte Partie nach 30 Minuten ohne Sieger (`npm run simulate -- --stats 100`: 20 von 100, keine festgefahren; ursprünglich etwa jede vierte, mit 16 von 60 festgefahren). Die meisten sind keine Hänger, sondern dauern lang: Kampf ums Tor mit Brechstange und Reparatur, oder ein Weltwunder, für dessen Platz Berge abgebaut werden müssen.
+* In der Simulation bleiben 6 von 100 Partien nach 30 Minuten ohne Sieger, keine festgefahren (`npm run simulate -- --stats 100 --details` zeigt je Partie das Weltwunder und die Absichten; vor den neuen Weltwunder-Regeln 20 von 100). Das sind Materialschlachten, die länger dauern, oder Partien ohne Weltwunder (59) bzw. ohne erreichbares Eisen für die Reparatur (73). Offen: Wenn kein Eisen mehr zu holen ist, kann ein kaputtes Tor nicht repariert werden.
 * Ideen, die Dani früher gut fand, aber noch nicht umgesetzt sind: Streik der Arbeiter ohne neue Wurst, Geologe, Trampelpfade, Watchdog gegen festgefahrene KI.
 
 ## Stand und nächste Schritte (Notiz vom 16.12.2026)

@@ -59,6 +59,16 @@ interface Stats {
   won: boolean;
   minutes: number;
   idleMinutes: number;
+  /** Bei Partien ohne Sieger: Stand der Weltwunder und was die Spieler tun (für `--details`). */
+  note: string;
+}
+
+/** Eine Zeile zum Stand einer Partie: Weltwunder (Countdown, Tore) und die Absicht der Spieler. */
+function note(game: Game): string {
+  const { world } = game;
+  const wonders = world.wonders.map((w) => `Wunder ${w.owner.index + 1}: ${w.held ? "heil" : "Tor kaputt"}, noch ${Math.ceil(w.remaining / 1000)} s`);
+  const intents = world.players.map((p) => `${p.index + 1}: ${p.brain?.intent ?? "-"}`);
+  return `${wonders.join("; ") || "kein Weltwunder"} | ${intents.join(" | ")}`;
 }
 
 const jobs = {
@@ -66,7 +76,7 @@ const jobs = {
   stats: (map: number): Stats => {
     const game = play(map);
     const idle = Math.max(...game.world.units.map((unit) => game.progress.idleFor(unit)));
-    return { map, won: !!game.winner, minutes: game.world.time / 60_000, idleMinutes: idle / 60_000 };
+    return { map, won: !!game.winner, minutes: game.world.time / 60_000, idleMinutes: idle / 60_000, note: note(game) };
   },
 };
 if (!isMainThread) serve(jobs);
@@ -102,6 +112,7 @@ async function main(): Promise<void> {
     const mean = results.reduce((sum, r) => sum + r.minutes, 0) / results.length;
     console.log(`Spielfelder ${stats}: ohne Sieger ${noWinner.length}, davon festgefahren (über ${STUCK_MINUTES} min ohne Fortschritt) ${stuck.length}, mittlere Dauer ${mean.toFixed(1)} min`);
     console.log(`festgefahren: ${stuck.map((r) => r.map).join(" ") || "-"}`);
+    if (args.includes("--details")) for (const r of noWinner) console.log(`  ${String(r.map).padStart(3)}: ${r.note}`);
   } else if (single !== undefined) {
     const ai = option("ai") ?? defaultAiSeed(single);
     const game = play(single, ai);

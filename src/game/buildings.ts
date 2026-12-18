@@ -26,6 +26,11 @@ export interface BuildingSpec {
   parts: readonly Part[];
   /** Buchstabe des unsichtbaren Eingangs. null = sichtbares Tor (◘), nur für den Besitzer. */
   door: string | null;
+  /**
+   * Spalten der Tore relativ zum Bauherrn (nur bei `door: null`), in der untersten Gebäudezeile.
+   * Fehlt sie, gibt es ein Tor genau am Bauplatz (Burg).
+   */
+  gates?: readonly number[];
 }
 
 /** Index der Gebäude in BUILDINGS. Bautaste = Index + 1. */
@@ -125,9 +130,9 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     ],
   },
   { // Weltwunder: Ziel des Spiels
-    name: "Weltwunder", wood: 8, stone: 8, gold: 4, door: null, extraCells: [],
+    name: "Weltwunder", wood: 8, stone: 8, gold: 4, door: null, extraCells: [], gates: [-2, 2],
     area: { top: -5, bottom: -1, left: -4, right: 4 },
-    parts: ["    ▄    ", "  ▄███▄  ", "▄███████▄", "█████████", "████ ████"].map(
+    parts: ["    ▄    ", "  ▄███▄  ", "▄███████▄", "█████████", "██ ███ ██"].map(
       (s, i): Part => [i - 5, -4, s, 14, 2],
     ),
   },
