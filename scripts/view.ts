@@ -4,6 +4,8 @@
  *
  *   npm run view -- --state "v=1&type=demo&map=49&ai=390029&step=12092&chk=8652ba28"
  *   npm run view -- --map 49 [--ai 390029] [--step 12092]    (ohne --step: bis zum Ende der Partie)
+ *   npm run view -- --replay datei.json [--step 12092]       Aufzeichnung einer Partie mit Menschen (Debug-Ansicht,
+ *                                                            "Aufzeichnung speichern"; ohne --step: bis zum Ende)
  *
  * Optionen:
  *   --view game|text|both   game: wie im Spiel (CP437-Zeichen, VGA-Farben), text: eindeutige Zeichen
@@ -17,11 +19,14 @@
 import { COLS, FIELD } from "../src/config";
 import { Color, Glyph } from "../src/core/charset";
 import type { Cell } from "../src/core/screen";
+import { readFileSync } from "node:fs";
+import { NullSound } from "../src/audio/sound";
 import type { Game } from "../src/game/game";
 import { stateHash } from "../src/game/state-hash";
 import { formatToken, parseToken } from "../src/game/state-token";
 import { Tiles, type ItemName } from "../src/game/tiles";
 import type { Unit } from "../src/game/units";
+import { Replay, parseRecording } from "../src/ui/recording";
 import { cp437ToUnicode } from "../src/util/cp437";
 import { MAX_MINUTES, STEP_MS, defaultAiSeed, newMatch } from "./harness";
 
@@ -42,8 +47,20 @@ let ai: number;
 let step: number | undefined;
 let expected: string | undefined;
 let claudy: 0 | 1 | null = null;
+let replay: Replay | null = null;
 const state = text("state");
-if (state !== undefined) {
+const replayFile = text("replay");
+if (replayFile !== undefined) {
+  const parsed = parseRecording(readFileSync(replayFile, "utf8"));
+  if (!parsed.ok) {
+    console.error(`${replayFile}: ${parsed.error}`);
+    process.exit(1);
+  }
+  replay = new Replay(parsed.recording, new NullSound());
+  ({ map, ai } = parsed.recording);
+  claudy = parsed.recording.claudy;
+  step = number("step");
+} else if (state !== undefined) {
   const parsed = parseToken(state);
   if (!parsed.ok) {
     console.error(parsed.error);
@@ -65,9 +82,15 @@ if (state !== undefined) {
   if (claudyAs === 1 || claudyAs === 2) claudy = (claudyAs - 1) as 0 | 1;
 }
 
-const game = newMatch(map, ai, false, claudy);
-const limit = step ?? (MAX_MINUTES * 60_000) / STEP_MS;
-while (game.ticks < limit && !game.winner) game.update(STEP_MS);
+let game: Game;
+if (replay) {
+  game = replay.game;
+  replay.runTo(step ?? replay.recording.end.step);
+} else {
+  game = newMatch(map, ai, false, claudy);
+  const limit = step ?? (MAX_MINUTES * 60_000) / STEP_MS;
+  while (game.ticks < limit && !game.winner) game.update(STEP_MS);
+}
 
 // ---- Ausschnitt ---------------------------------------------------------------------------
 
@@ -226,6 +249,13 @@ if (!["game", "text", "both"].includes(view)) {
 const hash = stateHash(game);
 const token = formatToken({ map, ai, step: game.ticks, chk: hash, ...(claudy === null ? {} : { claudy: (claudy + 1) as 1 | 2 }) });
 console.log(`Spielfeld ${map}, KI-Startwert ${ai}, Schritt ${game.ticks} (${(game.world.time / 60_000).toFixed(1)} min)${game.winner ? `, Sieger: Spieler ${game.winner.index + 1}` : ""}`);
+if (replay) {
+  const { recording } = replay;
+  const who = recording.humans.map((human, i) => `Spieler ${i + 1} ${human ? "Mensch" : game.world.players[i].brain?.label ?? "Computer"}`).join(", ");
+  console.log(`Aufzeichnung ${replayFile}: ${who}, aufgezeichnet bis Schritt ${recording.end.step} (${(recording.end.step * STEP_MS / 60_000).toFixed(1)} min)`);
+  if (replay.mismatch) console.log(`⚠ Nachspielen weicht ab ab Minute ${replay.mismatch.minute}: Das Spiel wurde seit der Aufzeichnung verändert.`);
+  else if (game.ticks === recording.end.step) console.log(replay.endMatches ? "✓ Nachgespielt bis zum Ende, Prüfsumme stimmt" : "⚠ Prüfsumme am Ende weicht ab");
+}
 if (expected !== undefined) console.log(expected === hash ? `✓ Prüfsumme stimmt (${hash})` : `⚠ Prüfsumme weicht ab: erwartet ${expected}, ist ${hash}`);
 console.log("");
 if (view === "game" || view === "both") {
@@ -240,4 +270,5 @@ if (view === "text" || view === "both") {
 }
 console.log(describe(game).join("\n"));
 console.log("");
-console.log(`Token: ${token}`);
+if (replay) console.log(`Diese Stelle: npm run view -- --replay ${replayFile} --step ${game.ticks}`);
+else console.log(`Token: ${token}`);

@@ -3,6 +3,7 @@ import { Renderer } from "./render/renderer";
 import { App } from "./ui/app";
 import { debugText } from "./ui/debug";
 import { formatToken, parseToken, tokenLink } from "./game/state-token";
+import { parseRecording, type Recording } from "./ui/recording";
 
 /**
  * Einstiegspunkt im Browser: verbindet die App mit Canvas, Tastatur und Zeittakt.
@@ -42,6 +43,49 @@ document.getElementById("debug-link")?.addEventListener("click", (event) => {
   if (!token) return;
   // Seite ohne Suchteil und Anker, so geht es auch bei file:// und auf GitHub Pages
   copy(tokenLink(location.href.split(/[?#]/)[0], token), event);
+});
+
+// Sicherheitsnetz für die Aufzeichnung: Sie liegt sonst nur im Speicher, ein Neuladen der Seite (F5) oder
+// Schliessen verlöre sie. Darum steht die letzte Aufzeichnung auch im localStorage des Browsers, erneuert
+// alle 10 Sekunden und beim Verlassen der Seite. Der Knopf nimmt sie, wenn die App keine hat.
+const RECORDING_KEY = "economy1267.recording";
+function stashRecording(): void {
+  const recording = app.recording;
+  if (!recording) return;
+  try {
+    localStorage.setItem(RECORDING_KEY, JSON.stringify(recording));
+  } catch {
+    // localStorage voll oder gesperrt (z.B. privates Fenster): dann bleibt nur der Knopf
+  }
+}
+function stashedRecording(): Recording | null {
+  try {
+    const text = localStorage.getItem(RECORDING_KEY);
+    const parsed = text ? parseRecording(text) : null;
+    return parsed?.ok ? parsed.recording : null;
+  } catch {
+    return null;
+  }
+}
+setInterval(stashRecording, 10_000);
+addEventListener("pagehide", stashRecording);
+
+// Aufzeichnung als Datei herunterladen (Partien mit Menschen, siehe ui/recording.ts)
+document.getElementById("debug-record")?.addEventListener("click", (event) => {
+  (event.currentTarget as HTMLElement).blur();
+  const recording = app.recording ?? stashedRecording();
+  if (!recording) {
+    jumpMessage.textContent = "Keine Aufzeichnung: Nur Partien mit Menschen werden aufgezeichnet (Demos haben ein Token).";
+    return;
+  }
+  const now = new Date();
+  const two = (n: number): string => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}`;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(recording)], { type: "application/json" }));
+  link.download = `economy1267-${recording.kind}-${stamp}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000); // erst wenn der Download sicher begonnen hat
 });
 
 // ---- Zeitstrahl, Pause, Schritt, Springen -----------------------------------------------

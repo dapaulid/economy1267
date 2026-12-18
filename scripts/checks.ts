@@ -12,6 +12,8 @@ import { cp437 } from "../src/util/cp437";
 import { formatToken, parseToken, tokenLink } from "../src/game/state-token";
 import { stateHash } from "../src/game/state-hash";
 import { App, KEYFRAME_EVERY } from "../src/ui/app";
+import { Replay, parseRecording, type Recording } from "../src/ui/recording";
+import { Rng } from "../src/util/rng";
 import { Screen, type CellMatch } from "../src/core/screen";
 import { Door } from "../src/game/buildings";
 import * as P from "../src/ai/predicates";
@@ -239,6 +241,37 @@ for (const file of ["public/index.html", "README.md", "CLAUDE.md", "docs/tokens.
   check("Vorwärtsspringen über bekannte Stellen lädt ebenfalls einen Zwischenstand", loadedNear(500_000));
   settle(app);
   check("... mit derselben Prüfsumme wie die Simulation", app.game?.ticks === 25_000 && app.token?.chk === reference(3, 4711, 25_000));
+}
+
+// ---- Aufzeichnung einer Partie mit Menschen -------------------------------------------------
+// Im Menü "Gegen Claudy" wählen, 2 Minuten mit zufälligen Tasten und unregelmässigen Bildern spielen
+// (dazwischen Pause und Einzelschritt), dann muss das Nachspielen genau dieselbe Partie ergeben.
+{
+  const app = mkApp();
+  for (const code of ["ArrowDown", "ArrowDown", "Enter"]) app.handleKey(code);
+  check("Menü: 'Gegen Claudy' startet eine Partie mit Claudy als Spieler 2", app.kind === "vsClaudy" && app.game?.options.claudy === 1 && app.game.options.computerControlled.join() === "false,true");
+  const rng = new Rng(1267);
+  const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Digit1", "Digit2", "Digit8", "Digit9", "Digit0", "KeyX"];
+  while (app.game!.world.time < 120_000 && !app.game!.winner) {
+    app.advance(5 + rng.next() * 40);
+    if (rng.next() < 0.3) app.handleKey(KEYS[Math.floor(rng.next() * KEYS.length)]);
+    if (rng.next() < 0.002) {
+      app.handleKey("KeyP");
+      app.stepOnce();
+      app.handleKey("KeyP");
+    }
+  }
+  const recording = app.recording!;
+  const read = parseRecording(JSON.stringify(recording));
+  check(`Aufzeichnung: ${recording.keys.length} Tasten, ${recording.checks.length} Minuten-Prüfsummen, als JSON lesbar`, read.ok && recording.keys.length > 100 && recording.checks.length === 2);
+  const replay = new Replay(recording, new NullSound());
+  replay.runToEnd();
+  check("Nachspielen ergibt dieselbe Partie (jede Minute und am Ende)", replay.mismatch === null && replay.endMatches);
+  // Gegenprobe: Fehlen Tasten (alle nach links), merkt es das Nachspielen
+  const broken: Recording = { ...recording, keys: recording.keys.filter(([, code]) => code !== "ArrowLeft") };
+  const wrong = new Replay(broken, new NullSound());
+  wrong.runToEnd();
+  check("... und merkt, wenn Tasten fehlen", wrong.mismatch !== null || !wrong.endMatches);
 }
 
 if (failures) {

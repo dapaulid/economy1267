@@ -70,7 +70,7 @@ th{background:#00a;color:#fff}
 </ul>
 </div>
 <div id=panel-debug role=tabpanel hidden>
-<p>Zustand der laufenden Partie. Der Text lässt sich in eine Fehlermeldung einfügen, Token und Link öffnen dieselbe Demo-Partie an derselben Stelle, auch auf einem anderen Rechner.</p>
+<p>Zustand der laufenden Partie. Der Text lässt sich in eine Fehlermeldung einfügen, Token und Link öffnen dieselbe Demo-Partie an derselben Stelle, auch auf einem anderen Rechner. Partien mit Menschen werden aufgezeichnet, "Aufzeichnung speichern" lädt sie als Datei herunter (auch nach der Partie, bis die nächste beginnt).</p>
 <div class=bar>
 <button id=debug-pause title="Pause oder Weiter (wie die Taste P)">Pause / Weiter</button>
 <button id=debug-back title="Zehn Sekunden zurück (lädt den Spielstand davor und rechnet den Rest nach)">−10 s</button>
@@ -82,6 +82,7 @@ th{background:#00a;color:#fff}
 <button id=debug-copy>Text kopieren</button>
 <button id=debug-token title="Das Token dieser Stelle (nur Demo)">Token kopieren</button>
 <button id=debug-link title="Öffnet dieselbe Partie an derselben Stelle wieder (nur Demo)">Link kopieren</button>
+<button id=debug-record title="Lädt die Aufzeichnung der laufenden oder letzten Partie mit Menschen als Datei herunter. Damit lässt sie sich genau nachspielen (npm run view -- --replay datei.json)">Aufzeichnung speichern</button>
 <span>Tempo:</span>
 <button class=speed data-speed=1 aria-pressed=true>×1</button>
 <button class=speed data-speed=4 aria-pressed=false>×4</button>

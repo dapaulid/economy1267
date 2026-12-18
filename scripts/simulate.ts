@@ -13,7 +13,12 @@
  *   npm run simulate -- --map 7 --claudy-as 1   Spielfeld 7 mit Claudy als Spieler 1 (oder 2), mit Token am Ende
  *   npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=..."
  *                                          bis zur Stelle des Tokens (aus der Debug-Ansicht), prüft die Prüfsumme
+ *   npm run simulate -- --replay datei.json   Aufzeichnung einer Partie mit Menschen nachspielen ("Aufzeichnung speichern"
+ *                                          in der Debug-Ansicht), prüft die Prüfsummen und zeigt den Stand am Ende
  */
+import { readFileSync } from "node:fs";
+import { NullSound } from "../src/audio/sound";
+import { Replay, parseRecording } from "../src/ui/recording";
 import { MAX_MINUTES, STEP_MS, defaultAiSeed, newMatch } from "./harness";
 import type { Game } from "../src/game/game";
 import { stateHash } from "../src/game/state-hash";
@@ -42,7 +47,7 @@ function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
 
 function summary(game: Game, map: number): string {
   const { world } = game;
-  const names = world.players.map((p) => p.brain?.label ?? "?").join(" vs ");
+  const names = world.players.map((p) => p.brain?.label ?? "Mensch").join(" vs ");
   const result = game.winner ? `Spieler ${game.winner.index + 1} gewinnt` : "kein Sieger";
   return `Spielfeld ${map}: ${names}: ${result} nach ${minutes(world.time)} min, Arbeiter ${world.workers.length}`;
 }
@@ -127,7 +132,29 @@ async function main(): Promise<void> {
   const tournament = option("claudy");
   const state = text("state");
   const single = option("map");
-  if (state !== undefined) {
+  const replayFile = text("replay");
+  if (replayFile !== undefined) {
+    const parsed = parseRecording(readFileSync(replayFile, "utf8"));
+    if (!parsed.ok) {
+      console.error(`${replayFile}: ${parsed.error}`);
+      process.exit(1);
+    }
+    const replay = new Replay(parsed.recording, new NullSound());
+    replay.runToEnd();
+    const { game, recording } = replay;
+    const humans = recording.humans.map((human, i) => (human ? `Spieler ${i + 1} = Mensch` : "")).filter(Boolean).join(", ");
+    console.log(`${summary(game, recording.map)} (${humans}, ${recording.keys.length} Tasten)`);
+    details(game);
+    if (replay.mismatch) {
+      console.log(`⚠ Weicht ab ab Minute ${replay.mismatch.minute} (erwartet ${replay.mismatch.expected}, ist ${replay.mismatch.actual}): Das Spiel wurde seit der Aufzeichnung verändert.`);
+      process.exitCode = 1;
+    } else if (!replay.endMatches) {
+      console.log(`⚠ Prüfsumme am Ende weicht ab (erwartet ${recording.end.chk} bei Schritt ${recording.end.step}, ist ${stateHash(game)} bei Schritt ${game.ticks}).`);
+      process.exitCode = 1;
+    } else {
+      console.log(`✓ Identisch nachgespielt (${recording.checks.length} Minuten-Prüfsummen und das Ende stimmen).`);
+    }
+  } else if (state !== undefined) {
     const parsed = parseToken(state);
     if (!parsed.ok) {
       console.error(parsed.error);

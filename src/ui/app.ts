@@ -13,6 +13,7 @@ import { HumanController } from "./human-controller";
 import { Hud } from "./hud";
 import { PLAYER_ONE_KEYS, PLAYER_TWO_KEYS, isGameKey } from "./key-bindings";
 import { Menu, type GameKind } from "./menu";
+import { Recorder, type Recording } from "./recording";
 
 /** Abstand der Zwischenstände für den Zeitstrahl (Spielzeit). Zurückspringen rechnet höchstens so viel nach. */
 export const KEYFRAME_EVERY = 10_000;
@@ -93,6 +94,11 @@ export class App {
    * ausgeführt, aber danach läuft die Zeit erst weiter, wenn er wieder losgelassen wird.
    */
   holding = false;
+  /**
+   * Aufzeichnung der laufenden oder zuletzt gespielten Partie mit Menschen (Demos brauchen keine, sie
+   * haben ein Token). Bleibt nach dem Zurück ins Menü erhalten, bis die nächste Partie beginnt.
+   */
+  private recorder: Recorder | null = null;
 
   constructor(
     private readonly view: ScreenView,
@@ -144,6 +150,7 @@ export class App {
   private step(game: Game): void {
     game.update(TIMING.STEP);
     this.keep(game);
+    if (this.recorder?.game === game) this.recorder.afterStep();
   }
 
   /** Merkt sich in einer Demo alle `KEYFRAME_EVERY` einen Zwischenstand (nur einmal je Stelle). */
@@ -246,6 +253,11 @@ export class App {
     if (game.winner) this.showWinner(game.winner);
   }
 
+  /** Die Aufzeichnung der laufenden oder zuletzt gespielten Partie mit Menschen, oder null. */
+  get recording(): Recording | null {
+    return this.recorder?.file() ?? null;
+  }
+
   /** Das Token der laufenden Demo-Partie an dieser Stelle, oder null (kein Spiel oder keine Demo). */
   get token(): StateToken | null {
     const game = this.game;
@@ -300,6 +312,7 @@ export class App {
     } else if (this.mode === "menu") {
       this.handleMenuKey(code);
     } else if (this.mode === "game") {
+      if (this.recorder?.game === this.game) this.recorder.key(code);
       for (const controller of this.controllers) controller.handleKey(code);
     }
     return consumed;
@@ -356,6 +369,7 @@ export class App {
     this.game = game;
     this.keyframes = [];
     this.keep(game); // Zwischenstand bei 0: von dort aus ist jede Stelle erreichbar
+    this.recorder = this.kind === "demo" ? null : new Recorder(game, this.kind, this.aiSeed);
     this.controllers = [];
     const keys = [PLAYER_ONE_KEYS, PLAYER_TWO_KEYS];
     for (const player of game.world.players) {

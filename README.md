@@ -94,6 +94,9 @@ P oder Esc = Pause. Im Menü "1998" tippen schaltet den Geheimbonus für Spieler
 Im Menü spielt man "Gegen den PC" gegen einen zufälligen Computer-Charakter (Boomer, Baumeister, Räuber),
 "Gegen Claudy" gegen den stärksten Computerspieler (`ai/claudy-brain.ts`). Der Mensch ist jeweils Spieler 1.
 
+Partien mit Menschen werden aufgezeichnet (nur die Tasten und der Schritt, zu dem sie kamen). "Aufzeichnung speichern"
+in der Debug-Ansicht lädt sie als Datei herunter, `npm run simulate -- --replay datei.json` spielt sie genau nach.
+
 ## Prüfung
 
 `npm test` spielt 8 Partien Computer gegen Computer mit festem Zufall und vergleicht Ergebnis und
