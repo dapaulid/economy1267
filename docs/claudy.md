@@ -56,5 +56,10 @@ deshalb nicht. Claudy muss sich selbst davor schützen.
    Überschreiben) und verlässt eine Falle sofort, wenn er dort etwas trägt. Mit Partie 1 nachgespielt: Claudy
    lässt den Köder liegen und fällt stattdessen Bäume (ab da passen Danis Tasten nicht mehr, die Aufzeichnung
    gilt nur bis Minute 0). Turnier: 196 / 1 / 3. `scripts/checks.ts` prüft gebaute Beispiele.
-3. **Eigenes Weltwunder nicht abbrechen,** nur weil der Gegner ein Fundament legt. Ist Claudy weiter, lieber
-   fertig bauen.
+3. ~~**Eigenes Weltwunder nicht abbrechen.**~~ Erledigt (18.12.2026): Baut Claudy am Weltwunder und fehlt ihm
+   höchstens gleich viel Material wie dem Gegner (das Gelieferte liegt sichtbar auf dem Fundament), ist es ein
+   Wettrennen (`racing` in `decide`): Er baut weiter, statt für eine Schmiede sein Fundament abzubrechen. Mit
+   Brechstange in der Hand greift er trotzdem an, und gegen ein fertiges Weltwunder (Countdown läuft) auch.
+   Im Turnier ändert sich nichts (die Computer legen ihr Fundament nie, während Claudy noch baut). Nachgestellt
+   mit einem Menschen, der während Claudys Bau ein Fundament legt und dann nichts mehr tut (Spielfelder 3, 5,
+   7, 11): Claudy gewinnt nach 11,0 / 10,3 / 8,0 / 6,3 statt 11,6 / 27,1 / 8,0 / 6,9 Minuten.

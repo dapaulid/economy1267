@@ -172,13 +172,20 @@ export class ClaudyBrain extends AiBrain {
     // 0. Ist ein Tor des eigenen Weltwunders kaputt, steht der eigene Countdown still: erst reparieren
     if (ownWonder && !ownWonder.held) return this.repairGate(ownWonder);
 
-    // 1. Angriff
+    // 1. Angriff. Ausser im Wettrennen: Baut Claudy selbst am Weltwunder und fehlt ihm höchstens gleich viel
+    // wie dem Gegner (das gelieferte Material liegt sichtbar auf dem Fundament), baut er weiter. Für den
+    // Angriff bräuchte er eine Schmiede, und die kostet ihn sein Fundament (eine Baustelle zur Zeit). So hat
+    // er in Danis Partie 1 sein Weltwunder aufgegeben (docs/claudy.md). Mit Brechstange greift er trotzdem an.
+    const missing = (s: ConstructionSite): number => MATERIALS.reduce((sum, m) => sum + s.needs[m], 0);
+    const racing =
+      site?.building === B.WONDER && rival.site?.building === B.WONDER && !rivalWonder &&
+      held !== "Brechstange" && missing(site) <= missing(rival.site);
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
-    if (
+    const attack =
       rivalWonder?.held ||
       rival.site?.building === B.WONDER ||
-      (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt)
-    ) {
+      (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt);
+    if (attack && !racing) {
       return this.prepareAttack(rivalWonder);
     }
 
@@ -197,7 +204,7 @@ export class ClaudyBrain extends AiBrain {
         this.intent = "Baustelle abbrechen (kein Holz mehr)";
         return builder.cancel(me);
       }
-      this.intent = `Baustelle beliefern: ${BUILDINGS[site.building].name}`;
+      this.intent = `${racing ? "Wettrennen, " : ""}Baustelle beliefern: ${BUILDINGS[site.building].name}`;
       if (!this.supply(site)) this.wander();
       return;
     }
