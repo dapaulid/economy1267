@@ -42,6 +42,36 @@ deshalb nicht. Claudy muss sich selbst davor schützen.
    Pickes für das Gold holt er in Claudys Werkstatt.
 4. **Sieg** nach 8,5 Minuten. Am Schluss legt Dani Steine zu "LOSER" aus (bis "LO" hat es gereicht).
 
+## Partie 2: Dani gewinnt nach 13,9 Minuten (19.12.2026)
+
+`recordings/dani_vs_claudy_2.json`, Dani ist Spieler 1, Claudy Spieler 2. Gespielt gegen Claudy mit den
+Lernpunkten 1 bis 3 aus Partie 1 (Aufzeichnung gilt für diesen Stand).
+
+1. **Claudy ist schnell (0 bis 2 min).** Nach zwei Minuten liegen alles Holz und aller Stein auf Claudys
+   Weltwunder-Fundament, es fehlen nur noch 4 Gold. Köder nimmt er keinen, vor einer Falle bleibt er kurz stehen.
+2. **Die eigene Werkstatt als Falle (2,5 bis 4 min).** Claudys Werkstatt steht oben rechts in der Ecke. Für
+   das Gold braucht er eine Picke, also muss er mit Holz zur Werkstatt-Tür. Dani legt direkt darunter ein
+   Haus-Fundament (Taste 6, bei 148 s). Fundamente sind gesperrte Felder, die niemand wegräumen kann: Die Ecke
+   vor der Tür ist nur noch von Westen offen. Als Claudy hineingeht, legt Dani ein Holz in den Ausgang (11,73,
+   bei ca. 4 min). Die Fallen-Vorsicht aus Lernpunkt 2 greift nicht: Sie gilt nur beim Aufheben von Waren und
+   beim zufälligen Laufen, nicht beim Gang zu einer Tür.
+3. **7 Minuten fest (4 bis 11,5 min), obwohl ein Ausweg da war.** In der Ecke sind freie Felder: Claudy könnte
+   die Picke ablegen, das Holz aufheben und gehen. Mit der Picke in der Hand sucht er aber nur einen Berg zum
+   Anschlagen (`supply`: bekannte Goldader oder unerforschter Berg), findet keinen erreichbaren und irrt umher.
+4. **Befreit, aber zu spät (11,5 min).** Ist Danis Weltwunder weiter (ihm fehlen 3, Claudy 4), endet das
+   Wettrennen und Claudy greift an. Der Angriffsteil räumt Hindernisse weg (`approachClearing`): Picke ablegen,
+   Holz aufheben, hinaus. Dafür bricht er sein Fundament mit allem Holz und Stein ab, um eine Schmiede zu bauen.
+   Die Brechstange kommt nicht mehr rechtzeitig, Dani gewinnt nach 13,9 Minuten.
+
+5. **Danis Abwehr (ab 11,9 min).** Claudy baut in der Not eine Schmiede (Tür bei 17,50). Dani erschrickt und
+   legt vier Holz vor die Tür (18,49 bis 18,51 und 19,49): Die Schmiede ist zu. Dann stellt er sich in den
+   Gang zur Werkstatt-Ecke (11,64), denn Claudy braucht für das Eisen wieder eine Picke und geht wieder dorthin.
+   Ab ca. 13 min steht Claudy mit Holz bei 11,72 ("Falle: hinaus ..."), kommt aber an Danis Figur nicht vorbei.
+   Die Fallen-Prüfung zählt Figuren als begehbar (sie gehen ja wieder weg), aber ein Mensch kann stehen bleiben.
+
+Dani baut das Haus fertig (die Mauer bleibt so für immer), dann Werkstatt und Weltwunder, wieder ohne Arbeiter.
+Erst übersehen und von Dani nachgereicht: Punkt 5 stand nicht in der ersten Auswertung.
+
 ## Lernliste
 
 1. ~~**Köder erkennen.**~~ Erledigt (18.12.2026): `ClaudyBrain.fetch` holt eine liegende Ware nur, wenn der Weg
@@ -63,3 +93,14 @@ deshalb nicht. Claudy muss sich selbst davor schützen.
    Im Turnier ändert sich nichts (die Computer legen ihr Fundament nie, während Claudy noch baut). Nachgestellt
    mit einem Menschen, der während Claudys Bau ein Fundament legt und dann nichts mehr tut (Spielfelder 3, 5,
    7, 11): Claudy gewinnt nach 11,0 / 10,3 / 8,0 / 6,3 statt 11,6 / 27,1 / 8,0 / 6,9 Minuten.
+
+Aus Partie 2, offen:
+
+4. **Fallen auch bei Zielen meiden,** nicht nur bei Waren: Liegt ein Ziel (z.B. die eigene Werkstatt-Tür) in
+   einer Falle und der Gegner ist nah, nicht hineingehen, sondern warten oder später holen.
+5. **Sich selbst befreien.** Findet Claudy mit Last nichts Erreichbares, legt er sie ab und räumt den Weg frei
+   (wie im Angriffsteil). Das hätte ihn in Partie 2 nach Sekunden statt nach 7 Minuten befreit.
+6. Zu prüfen: das fast fertige Fundament nicht abbrechen, wenn der Angriff ohnehin zu spät käme.
+7. **Ein Mensch ist ein Hindernis, das bleibt.** Die Fallen-Prüfung zählt Figuren als begehbar. Steht der Gegner
+   selbst im einzigen Ausgang, ist das auch eine Falle. Und vor der eigenen Tür liegende Waren des Gegners
+   (Schmiede in Partie 2) sollte Claudy wegräumen, bevor er sie braucht.
