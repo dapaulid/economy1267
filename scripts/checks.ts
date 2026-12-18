@@ -11,7 +11,7 @@ import { ITEMS, Tiles, type ItemName } from "../src/game/tiles";
 import { cp437 } from "../src/util/cp437";
 import { formatToken, parseToken, tokenLink } from "../src/game/state-token";
 import { stateHash } from "../src/game/state-hash";
-import { App } from "../src/ui/app";
+import { App, KEYFRAME_EVERY } from "../src/ui/app";
 import { Screen, type CellMatch } from "../src/core/screen";
 import { Door } from "../src/game/buildings";
 import * as P from "../src/ai/predicates";
@@ -221,6 +221,24 @@ for (const file of ["public/index.html", "README.md", "CLAUDE.md", "docs/tokens.
   app.jumpTo(again);
   settle(app);
   check("Rundreise: eigenes Token führt zur selben Stelle zurück", app.token?.chk === again.chk);
+}
+
+// ---- Zeitstrahl mit Zwischenständen ----------------------------------------------------------
+// Springen lädt den letzten Zwischenstand vor dem Ziel, statt bei null zu beginnen. Gleich nach dem Aufruf
+// (vor dem Nachrechnen) steht die Partie darum höchstens einen Abstand vor dem Ziel.
+{
+  const app = mkApp();
+  app.jumpTo({ map: 3, ai: 4711, step: 30_000 }); // 10 Minuten
+  settle(app);
+  const loadedNear = (target: number) => app.game!.world.time <= target && app.game!.world.time > target - KEYFRAME_EVERY;
+  app.seek(123_450);
+  check("Zurückspringen beginnt beim Zwischenstand davor, nicht bei null", loadedNear(123_440));
+  settle(app);
+  check("... und landet genau dort, mit derselben Prüfsumme wie die Simulation", app.game?.ticks === 6172 && app.token?.chk === reference(3, 4711, 6172));
+  app.seek(500_000);
+  check("Vorwärtsspringen über bekannte Stellen lädt ebenfalls einen Zwischenstand", loadedNear(500_000));
+  settle(app);
+  check("... mit derselben Prüfsumme wie die Simulation", app.game?.ticks === 25_000 && app.token?.chk === reference(3, 4711, 25_000));
 }
 
 if (failures) {

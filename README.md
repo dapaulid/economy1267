@@ -82,8 +82,8 @@ ist eine Prüfsumme des Zustands. Das Token ist zugleich der Suchteil eines Link
 gemeldet, ob die Prüfsumme stimmt (✓ identische Partie) oder abweicht (⚠ das Spiel wurde verändert).
 Möglich ist das, weil die Spielzeit immer in festen 20-ms-Schritten läuft.
 
-Die Tempo-Knöpfe (×1 bis ×64) beschleunigen die Demo, ein **Zeitstrahl** spult zurück und vor (zurück
-heisst: neu rechnen, das dauert bei langen Partien einige Sekunden).
+Die Tempo-Knöpfe (×1 bis ×64) beschleunigen die Demo, ein **Zeitstrahl** spult zurück und vor, schon
+beim Ziehen: Die Demo merkt sich alle 10 Spielsekunden einen Spielstand und rechnet beim Springen nur den Rest nach.
 
 ## Steuerung
 

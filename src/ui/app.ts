@@ -3,6 +3,7 @@ import { Color } from "../core/charset";
 import { Screen } from "../core/screen";
 import { SwitchableSound, type Sound } from "../audio/sound";
 import { Game } from "../game/game";
+import { loadGame, saveGame, type GameState } from "../game/game-state";
 import { stateHash } from "../game/state-hash";
 import type { StateToken } from "../game/state-token";
 import type { Player } from "../game/units";
@@ -12,6 +13,9 @@ import { HumanController } from "./human-controller";
 import { Hud } from "./hud";
 import { PLAYER_ONE_KEYS, PLAYER_TWO_KEYS, isGameKey } from "./key-bindings";
 import { Menu, type GameKind } from "./menu";
+
+/** Abstand der Zwischenstände für den Zeitstrahl (Spielzeit). Zurückspringen rechnet höchstens so viel nach. */
+export const KEYFRAME_EVERY = 10_000;
 
 /**
  * Die Betriebsarten der Anwendung:
@@ -78,6 +82,12 @@ export class App {
   lastCheck: { ok: boolean; expected: string; actual: string; step: number } | null = null;
   /** Die späteste Spielzeit, die in dieser Partie erreicht wurde (Millisekunden). Das Ende des Zeitstrahls. */
   furthestMs = 0;
+  /**
+   * Zwischenstände der laufenden Demo, alle `KEYFRAME_EVERY` Spielzeit einer (Index = Zeit / Abstand).
+   * Beim Springen wird der letzte Stand vor dem Ziel geladen und nur der Rest nachgerechnet, statt
+   * jedes Mal bei null zu beginnen. Je Stand ca. 10 KB, für 30 Minuten also ca. 2 MB.
+   */
+  private keyframes: GameState[] = [];
 
   constructor(
     private readonly view: ScreenView,
@@ -125,6 +135,18 @@ export class App {
     }
   }
 
+  /** Ein Spielschritt. Alle Spielschritte der App laufen hier durch (wegen der Zwischenstände). */
+  private step(game: Game): void {
+    game.update(TIMING.STEP);
+    this.keep(game);
+  }
+
+  /** Merkt sich in einer Demo alle `KEYFRAME_EVERY` einen Zwischenstand (nur einmal je Stelle). */
+  private keep(game: Game): void {
+    if (this.kind !== "demo" || game.world.time % KEYFRAME_EVERY !== 0) return;
+    this.keyframes[game.world.time / KEYFRAME_EVERY] ??= saveGame(game);
+  }
+
   private advanceGame(dt: number): void {
     const game = this.game;
     if (!game) return;
@@ -132,7 +154,7 @@ export class App {
     this.gate.muted = this.speed > 1;
     this.pending += dt * this.speed;
     while (this.pending >= TIMING.STEP && !game.winner) {
-      game.update(TIMING.STEP);
+      this.step(game);
       this.pending -= TIMING.STEP;
     }
     this.furthestMs = Math.max(this.furthestMs, game.world.time);
@@ -157,7 +179,7 @@ export class App {
     this.gate.muted = true;
     const started = performance.now();
     while (game.world.time < target && !game.winner) {
-      game.update(TIMING.STEP);
+      this.step(game);
       // Die Uhr nur alle 64 Schritte lesen, sie ist teurer als ein Spielschritt
       if ((game.ticks & 63) === 0 && performance.now() - started > this.seekBudgetMs) break;
     }
@@ -173,27 +195,38 @@ export class App {
   }
 
   /**
-   * Springt in der laufenden Demo zu dieser Spielzeit. Vorwärts rechnet sie einfach weiter, rückwärts
-   * beginnt sie wieder bei null und rechnet bis zur Zielzeit (das Spiel kann keinen Zustand speichern,
-   * ist aber vollständig nachrechenbar). Pause bleibt Pause.
+   * Springt in der laufenden Demo zu dieser Spielzeit. Gibt es einen Zwischenstand vor dem Ziel, der
+   * weiter ist als die aktuelle Zeit (oder geht es rückwärts), wird er geladen. Der Rest wird
+   * nachgerechnet, in Portionen pro Bild (`runSeek`). Pause bleibt Pause.
    */
   seek(ms: number): void {
     const game = this.game;
     if (!game || this.kind !== "demo") return;
     const target = Math.max(0, Math.floor(ms / TIMING.STEP) * TIMING.STEP);
-    const keep = { paused: this.mode === "pause", speed: this.speed, furthest: this.furthestMs };
+    const paused = this.mode === "pause";
     this.expected = null;
     this.lastCheck = null;
-    if (target < game.world.time) {
-      this.startGame({ seed: game.options.seed, aiSeed: this.aiSeed, cheat1998: game.options.cheat1998 });
+    const keyframe = this.keyframeBefore(target);
+    if (target < game.world.time || (keyframe && keyframe.time > game.world.time)) {
+      if (!keyframe) throw new Error("Zwischenstand bei 0 fehlt"); // wird beim Start angelegt
+      this.game = loadGame(keyframe, this.gate);
+      this.pending = 0;
+      this.winTime = 0;
+      this.mode = "game";
     } else if (game.winner) {
       return; // die Partie ist zu Ende, vorwärts gibt es nichts mehr
     }
-    this.speed = keep.speed;
-    this.furthestMs = keep.furthest;
     this.seekFrom = this.game!.world.time;
     this.seekTarget = target;
-    if (keep.paused) this.pause();
+    if (paused) this.pause();
+  }
+
+  /** Der späteste Zwischenstand an oder vor dieser Spielzeit. */
+  private keyframeBefore(ms: number): GameState | undefined {
+    for (let i = Math.min(Math.floor(ms / KEYFRAME_EVERY), this.keyframes.length - 1); i >= 0; i--) {
+      if (this.keyframes[i]) return this.keyframes[i];
+    }
+    return undefined;
   }
 
   /** Eine Spielschritt weiter, solange pausiert ist. Zum genauen Hinschauen. */
@@ -201,7 +234,7 @@ export class App {
     const game = this.game;
     if (this.mode !== "pause" || !game || game.winner || this.seekTarget !== null) return;
     this.gate.muted = false;
-    game.update(TIMING.STEP);
+    this.step(game);
     this.furthestMs = Math.max(this.furthestMs, game.world.time);
     this.hud.draw(game.world.screen, game);
     this.drawPauseBanner();
@@ -309,6 +342,8 @@ export class App {
     const random = new Rng(this.aiSeed).asRandom();
     const game = new Game({ seed, computerControlled, cheat1998: fixed?.cheat1998 ?? this.menu.cheat1998, random }, this.gate);
     this.game = game;
+    this.keyframes = [];
+    this.keep(game); // Zwischenstand bei 0: von dort aus ist jede Stelle erreichbar
     this.controllers = [];
     const keys = [PLAYER_ONE_KEYS, PLAYER_TWO_KEYS];
     for (const player of game.world.players) {

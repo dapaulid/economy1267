@@ -50,13 +50,14 @@ const timelineLabel = document.getElementById("timeline-label")!;
 let dragging = false;
 const mmss = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
+// Springt schon beim Ziehen: Dank der Zwischenstände (`App.keyframes`) dauert ein Sprung nur wenige Millisekunden.
 timeline.addEventListener("pointerdown", () => (dragging = true));
 timeline.addEventListener("input", () => {
   timelineLabel.textContent = `${mmss(Number(timeline.value))} / ${mmss(Number(timeline.max))}`;
+  app.seek(Number(timeline.value) * 1000);
 });
 timeline.addEventListener("change", () => {
   dragging = false;
-  app.seek(Number(timeline.value) * 1000);
   timeline.blur();
 });
 document.getElementById("debug-pause")?.addEventListener("click", (event) => {
