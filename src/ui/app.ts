@@ -88,6 +88,11 @@ export class App {
    * jedes Mal bei null zu beginnen. Je Stand ca. 10 KB, für 30 Minuten also ca. 2 MB.
    */
   private keyframes: GameState[] = [];
+  /**
+   * Hält das Spiel an, ohne Pause-Anzeige: solange jemand den Zeitstrahl festhält. Sprünge werden noch
+   * ausgeführt, aber danach läuft die Zeit erst weiter, wenn er wieder losgelassen wird.
+   */
+  holding = false;
 
   constructor(
     private readonly view: ScreenView,
@@ -121,7 +126,7 @@ export class App {
     }
     switch (this.mode) {
       case "game":
-        this.advanceGame(dt);
+        if (!this.holding) this.advanceGame(dt);
         break;
       case "menu":
         this.menu.draw(this.menuScreen);
