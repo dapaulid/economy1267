@@ -20,8 +20,12 @@ export interface Cell {
   lock: boolean;
 }
 
-/** Prüffunktion für eine Zelle samt Position. Wird u.a. von der Wegsuche benutzt. */
-export type CellMatch = (cell: Cell, row: number, col: number) => boolean;
+/**
+ * Prüffunktion für eine Zelle samt Position. Wird u.a. von der Wegsuche benutzt.
+ * `looks` (freiwillig): Eine passende Zelle hat sicher eines dieser Aussehen (`Screen.look`). Gibt es
+ * keines davon auf dem Bildschirm, passt nichts, und wer suchen wollte, kann es lassen (`Screen.absent`).
+ */
+export type CellMatch = ((cell: Cell, row: number, col: number) => boolean) & { looks?: readonly number[] };
 
 /**
  * Wer mitzählen will, was auf dem Bildschirm steht, lässt sich jede Änderung melden, statt immer
@@ -51,6 +55,22 @@ export class Screen {
   version = 0;
   /** Bekommt jede Änderung gemeldet (siehe `ScreenWatcher`). */
   watcher: ScreenWatcher | null = null;
+  /**
+   * Wie viele Zellen jedes Aussehen haben (Index `Screen.look`), nachgeführt bei jeder Änderung. So weiss
+   * die Wegsuche sofort, dass es z.B. kein Gold gibt, statt das ganze Spielfeld abzusuchen.
+   */
+  private readonly looks = new Int32Array(256 * 16 * 8);
+
+  /** Aussehen einer Zelle als Zahl: Zeichen, Vorder- und Hintergrundfarbe. */
+  static look(ch: number, fg: number, bg: number): number {
+    return (ch * 16 + fg) * 8 + bg;
+  }
+
+  /** Hat keine einzige Zelle eines dieser Aussehen? */
+  absent(looks: readonly number[]): boolean {
+    for (const look of looks) if (this.looks[look] > 0) return false;
+    return true;
+  }
 
   constructor() {
     this.clear();
@@ -60,6 +80,9 @@ export class Screen {
   clear(): void {
     this.version++;
     this.rows = Array.from({ length: ROWS + 1 }, () => Array.from({ length: COLS + 1 }, blank));
+    this.looks.fill(0);
+    const empty = blank();
+    this.looks[Screen.look(empty.ch, empty.fg, empty.bg)] = (ROWS + 1) * (COLS + 1);
     this.watcher?.cleared();
   }
 
@@ -75,6 +98,8 @@ export class Screen {
       const before = this.rows[row][col];
       const after = { ch, fg, bg: bg % 8, lock: false };
       this.rows[row][col] = after;
+      this.looks[Screen.look(before.ch, before.fg, before.bg)]--;
+      this.looks[Screen.look(ch, fg, after.bg)]++;
       this.watcher?.changed(before, after);
     }
   }
@@ -94,6 +119,8 @@ export class Screen {
     this.version++;
     const before = this.rows[row][col];
     this.rows[row][col] = cell;
+    this.looks[Screen.look(before.ch, before.fg, before.bg)]--;
+    this.looks[Screen.look(cell.ch, cell.fg, cell.bg)]++;
     this.watcher?.changed(before, cell);
   }
 
@@ -117,6 +144,7 @@ export class Screen {
 
   /** Gibt es irgendwo eine passende Zelle? */
   some(match: CellMatch): boolean {
+    if (match.looks && this.absent(match.looks)) return false;
     for (let r = 0; r <= ROWS; r++) {
       for (let c = 0; c <= COLS; c++) if (match(this.rows[r][c], r, c)) return true;
     }
@@ -125,6 +153,7 @@ export class Screen {
 
   /** Wie viele Zellen passen? */
   count(match: CellMatch): number {
+    if (match.looks && this.absent(match.looks)) return 0;
     let n = 0;
     for (let r = 0; r <= ROWS; r++) {
       for (let c = 0; c <= COLS; c++) if (match(this.rows[r][c], r, c)) n++;

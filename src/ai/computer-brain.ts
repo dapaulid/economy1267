@@ -453,7 +453,8 @@ export class ComputerBrain extends AiBrain {
 
   /** Gibt es irgendwo (egal wem) ein Gebäude mit diesem Eingang? */
   private has(doorLetter: string): boolean {
-    return this.game.world.screen.some(isDoor(doorLetter));
+    // Gleich wie `screen.some(isDoor(doorLetter))`, aber ohne den Bildschirm abzusuchen: Eine Tür hat genau ein Aussehen.
+    return !this.game.world.screen.absent(isDoor(doorLetter).looks!);
   }
 
   /** Gibt es ein eigenes Haus? Es trägt eine Marke in der Farbe des Besitzers. */

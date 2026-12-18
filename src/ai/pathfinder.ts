@@ -191,6 +191,9 @@ export class Pathfinder {
     throughItems = false,
   ): { dir: readonly [number, number]; first: readonly [number, number] | null; row: number; col: number } | null {
     const { screen } = this.world;
+    // Gibt es auf dem ganzen Bildschirm nichts, was passen könnte, findet die Suche sicher nichts. Das
+    // ist häufig (z.B. "nächstes Gold", wenn keines liegt) und kostete fast die Hälfte der Suchzeit.
+    if (match.looks && screen.absent(match.looks)) return null;
     const figures = new Set<number>();
     if (throughFigures) for (const other of this.world.units) if (other !== unit) figures.add(other.row * STRIDE + other.col);
 

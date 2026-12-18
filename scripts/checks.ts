@@ -12,6 +12,9 @@ import { cp437 } from "../src/util/cp437";
 import { formatToken, parseToken, tokenLink } from "../src/game/state-token";
 import { stateHash } from "../src/game/state-hash";
 import { App } from "../src/ui/app";
+import { Screen, type CellMatch } from "../src/core/screen";
+import { Door } from "../src/game/buildings";
+import * as P from "../src/ai/predicates";
 import { newMatch } from "./harness";
 
 let failures = 0;
@@ -102,6 +105,51 @@ for (const building of BUILDINGS) {
     }
   }
   check(`Zählung: mitgezählte und frische Werte stimmen überein (${compared} Stellen verglichen)`, differences === 0 && compared > 0);
+}
+
+// ---- Aussehen der Prüfungen (looks) ---------------------------------------------------------
+// Die Wegsuche überspringt eine Suche, wenn keines der Aussehen einer Prüfung auf dem Bildschirm ist.
+// Das stimmt nur, wenn (1) die mitgezählten Aussehen stimmen und (2) jede passende Zelle wirklich eines
+// der genannten Aussehen hat. Beides wird hier an vielen Stellen mehrerer Partien nachgezählt.
+{
+  let differences = 0;
+  let compared = 0;
+  for (const map of [3, 7, 11]) {
+    const game = newMatch(map);
+    const { world } = game;
+    const matches: CellMatch[] = [
+      ...Object.values(Door).map((letter) => P.isDoor(letter)),
+      ...(Object.keys(ITEMS) as ItemName[]).map((item) => P.isItem(item)),
+      P.isTree, P.isStoneRock, P.isOreMountain, P.isPond, P.isRipeWheat,
+      P.isKnownVein(world, "Eisen"), P.isKnownVein(world, "Gold"), P.isUnknownVein(world),
+    ];
+    for (let step = 0; step < 30_000; step++) {
+      game.update(20);
+      if (step % 500 !== 0) continue;
+      compared++;
+      const fresh = new Map<number, number>();
+      world.screen.count((cell) => {
+        const look = Screen.look(cell.ch, cell.fg, cell.bg);
+        fresh.set(look, (fresh.get(look) ?? 0) + 1);
+        return false;
+      });
+      for (let look = 0; look < 256 * 16 * 8; look++) {
+        if (world.screen.absent([look]) !== !fresh.get(look)) differences++;
+      }
+      // Eine Tür ist da, genau wenn ihr Aussehen da ist (darauf verlässt sich `ComputerBrain.has`)
+      for (const letter of Object.values(Door)) {
+        if (world.screen.absent(P.isDoor(letter).looks!) !== !world.screen.some((cell) => Tiles.isDoor(cell, letter))) differences++;
+      }
+      for (const match of matches) {
+        const looks = new Set(match.looks ?? []);
+        world.screen.count((cell, row, col) => {
+          if (match(cell, row, col) && !looks.has(Screen.look(cell.ch, cell.fg, cell.bg))) differences++;
+          return false;
+        });
+      }
+    }
+  }
+  check(`Aussehen: mitgezählt = frisch gezählt, jede passende Zelle hat ein genanntes Aussehen (${compared} Stellen)`, differences === 0 && compared > 0);
 }
 
 // ---- Token: Schreiben und Lesen --------------------------------------------------------

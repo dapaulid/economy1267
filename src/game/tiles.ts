@@ -33,7 +33,7 @@ for (const name of ITEM_NAMES) {
   const index = ITEMS[name].ch * 16 + ITEMS[name].fg;
   ITEM_BY_LOOK[index] ??= name;
 }
-const ROCK_GLYPHS: readonly number[] = [Glyph.BLOCK_FULL, Glyph.BLOCK_UPPER, Glyph.BLOCK_LOWER];
+export const ROCK_GLYPHS: readonly number[] = [Glyph.BLOCK_FULL, Glyph.BLOCK_UPPER, Glyph.BLOCK_LOWER];
 
 /**
  * Erkennungsfunktionen für Zellen. Hier steht, woran man ein Ding auf dem Bildschirm
