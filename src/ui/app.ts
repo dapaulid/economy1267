@@ -250,7 +250,11 @@ export class App {
   get token(): StateToken | null {
     const game = this.game;
     if (!game || this.kind !== "demo") return null;
-    return { map: game.options.seed, ai: this.aiSeed, step: game.ticks, chk: stateHash(game), cheat: game.options.cheat1998 };
+    const claudy = game.options.claudy;
+    return {
+      map: game.options.seed, ai: this.aiSeed, step: game.ticks, chk: stateHash(game), cheat: game.options.cheat1998,
+      ...(claudy === 0 || claudy === 1 ? { claudy: (claudy + 1) as 1 | 2 } : {}),
+    };
   }
 
   /**
@@ -260,11 +264,12 @@ export class App {
    */
   jumpTo(token: StateToken): void {
     const cheat = token.cheat ?? false;
+    const claudy = token.claudy ? ((token.claudy - 1) as 0 | 1) : null;
     const game = this.game;
-    const same = game && this.kind === "demo" && game.options.seed === token.map >>> 0 && this.aiSeed === token.ai >>> 0 && game.options.cheat1998 === cheat;
+    const same = game && this.kind === "demo" && game.options.seed === token.map >>> 0 && this.aiSeed === token.ai >>> 0 && game.options.cheat1998 === cheat && (game.options.claudy ?? null) === claudy;
     const ms = token.step * TIMING.STEP;
     if (same) this.seek(ms);
-    else this.startReplay(token.map, token.ai, ms, cheat);
+    else this.startReplay(token.map, token.ai, ms, cheat, claudy);
     this.expected = token.chk ? { step: token.step, chk: token.chk } : null;
     if (this.seekTarget === null) this.verifyToken(); // schon am Ziel, kein Vorspulen nötig
   }
@@ -321,9 +326,9 @@ export class App {
    * Startet eine Demo mit vorgegebenen Werten, z.B. aus einem Link der Debug-Ansicht.
    * `skipMs` spult die Partie zuerst vor (in Portionen pro Bild, ohne Ton), um die Stelle zu erreichen.
    */
-  startReplay(seed: number, aiSeed: number, skipMs = 0, cheat1998 = false): void {
+  startReplay(seed: number, aiSeed: number, skipMs = 0, cheat1998 = false, claudy: 0 | 1 | null = null): void {
     this.kind = "demo";
-    this.startGame({ seed: seed >>> 0, aiSeed: aiSeed >>> 0, cheat1998 });
+    this.startGame({ seed: seed >>> 0, aiSeed: aiSeed >>> 0, cheat1998, claudy });
     this.seekFrom = 0;
     this.seekTarget = skipMs > 0 ? Math.floor(skipMs / TIMING.STEP) * TIMING.STEP : null;
   }
@@ -333,7 +338,7 @@ export class App {
     this.speed = speed;
   }
 
-  private startGame(fixed?: { seed: number; aiSeed: number; cheat1998: boolean }): void {
+  private startGame(fixed?: { seed: number; aiSeed: number; cheat1998: boolean; claudy?: 0 | 1 | null }): void {
     const seed = fixed?.seed ?? (this.menu.seedNumber || Date.now()) >>> 0;
     const computerControlled: [boolean, boolean] =
       this.kind === "twoPlayers" ? [false, false] : this.kind === "vsComputer" ? [false, true] : [true, true];
@@ -345,7 +350,7 @@ export class App {
     this.expected = null;
     this.lastCheck = null;
     const random = new Rng(this.aiSeed).asRandom();
-    const game = new Game({ seed, computerControlled, cheat1998: fixed?.cheat1998 ?? this.menu.cheat1998, random }, this.gate);
+    const game = new Game({ seed, computerControlled, cheat1998: fixed?.cheat1998 ?? this.menu.cheat1998, random, claudy: fixed?.claudy ?? null }, this.gate);
     this.game = game;
     this.keyframes = [];
     this.keep(game); // Zwischenstand bei 0: von dort aus ist jede Stelle erreichbar

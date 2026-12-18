@@ -1,4 +1,5 @@
 import { Chores } from "../ai/chores";
+import { ClaudyBrain } from "../ai/claudy-brain";
 import { ComputerBrain } from "../ai/computer-brain";
 import { PERSONALITIES, PRODUCTION_STEPS } from "../ai/personality";
 import { Pathfinder } from "../ai/pathfinder";
@@ -24,6 +25,8 @@ export interface GameOptions {
   cheat1998: boolean;
   /** Zufallsquelle für alles, was nicht aus der Spielfeld-Nummer kommt. Standard: `Math.random`. */
   random?: Random;
+  /** Dieser Spieler (0 oder 1) wird von Claudy gesteuert statt von einem der Charaktere, falls er computergesteuert ist. */
+  claudy?: 0 | 1 | null;
 }
 
 /**
@@ -79,9 +82,11 @@ export class Game implements ActionHooks {
     const personalities = shuffle(PERSONALITIES, world.random);
     for (const player of world.players) {
       const order = shuffle(PRODUCTION_STEPS, world.random);
-      if (this.options.computerControlled[player.index]) {
-        player.brain = new ComputerBrain(this, player, personalities[player.index], order);
-      }
+      if (!this.options.computerControlled[player.index]) continue;
+      // Claudy bekommt trotzdem ihren Teil des Zufalls (oben), so bleibt der Gegner derselbe wie ohne sie
+      player.brain = this.options.claudy === player.index
+        ? new ClaudyBrain(this, player, order)
+        : new ComputerBrain(this, player, personalities[player.index], order);
     }
   }
 

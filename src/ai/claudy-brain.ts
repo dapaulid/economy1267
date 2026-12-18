@@ -1,0 +1,575 @@
+import { TIMING } from "../config";
+import { Glyph } from "../core/charset";
+import type { CellMatch } from "../core/screen";
+import type { ItemName } from "../game/tiles";
+import { B, BUILDINGS, Door } from "../game/buildings";
+import type { Game } from "../game/game";
+import type { Player } from "../game/units";
+import type { Wonder } from "../game/wonder";
+import { pick } from "../util/random";
+import { DIRECTIONS } from "./pathfinder";
+import { AiBrain, type AiBrainState } from "./ai-brain";
+import type { BuildStep, Personality } from "./personality";
+import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
+
+/** Gebäude, auf die der Räuber es abgesehen hat: Häuser (Arbeiter) und das Weltwunder. */
+const RAID_TARGETS: readonly number[] = [B.HOUSE, B.WONDER];
+/** Unter so vielen Bäumen auf der Karte kümmert sich der Computer zuerst um die Försterei. */
+const WOOD_PANIC = 15;
+/** Unter so vielen Bäumen pflanzt ein vorhandener Förster-Computer statt zu bauen. */
+const WOOD_LOW = 10;
+/** Ohne Förstereien baut der Computer eine, wenn nach der Produktionskette so wenig Wald übrig ist. */
+const WOOD_RESERVE = 30;
+/** Ab so viel herumliegendem Holz und Stein lohnt sich eine Burg als Lager. */
+const SURPLUS_FOR_CASTLE = 8;
+/** So viel Wasser darf am Boden liegen, bevor der Computer keines mehr für den Acker holt (sonst ist der Teichrand voll und niemand kann mehr ablegen). */
+const WATER_STOCK = 4;
+/** Mit so viel Holz oder Stein am Boden ist der Computer zufrieden und sammelt nicht weiter. */
+const STOCK_LIMIT = 6;
+
+/**
+ * Ein Vorhaben, an dem die KI festhält, statt in jedem Gedanken neu zu entscheiden.
+ * Reine Daten, damit man es später speichern kann. Bisher gibt es nur das Liefern.
+ */
+export interface Goal {
+  kind: "Liefern";
+  item: string;
+  /** Seit wann der Weg zum Ziel versperrt ist (Spielzeit), oder null, wenn er frei ist. */
+  blockedSince: number | null;
+}
+
+/** Claudys Gedächtnis als reine Daten (zum Speichern, siehe `game-state.ts`). */
+export interface ClaudyBrainState extends AiBrainState {
+  personality: string;
+  buildOrder: BuildStep[];
+  raidAt: number;
+  patienceUntil: number;
+  rejected: number[];
+  clearingFor: { item: string; since: number } | null;
+  goal: Goal | null;
+  avoid: [string, number][];
+}
+
+/** Claudys Charakter: so viele Häuser wie der Baumeister, kein Räuber (Ausgangslage, wird weiterentwickelt). */
+const CLAUDY: Personality = { name: "Claudy", houses: 0, raider: false };
+
+/**
+ * Claudy: der Computerspieler, den Claude entwickelt, mit dem Ziel, der stärkste im Spiel zu sein.
+ *
+ * Ein eigenes Gehirn, unabhängig von `ComputerBrain` (Boomer, Baumeister, Räuber): Änderungen hier
+ * verändern die anderen Charaktere nicht. Es gelten dieselben Regeln wie für alle: nur die öffentlichen
+ * Aktionen, dasselbe Denktempo, und Claudy sieht nur, was auf dem Bildschirm steht (z.B. nicht, welches
+ * Metall in einem Berg steckt, solange niemand ihn angeschlagen hat).
+ *
+ * Ausgangslage (18.12.2026): eine Kopie von `ComputerBrain` mit dem Charakter des Baumeisters, der bis
+ * dahin am häufigsten gewann. Was sich seitdem geändert hat und warum, steht in CLAUDE.md (Claudy).
+ *
+ * Die Entscheidungen in think(), von oben nach unten:
+ * 0. Kaputtes Tor des eigenen Weltwunders reparieren.
+ * 1. Angreifen (Brechstange besorgen und Tore aufbrechen), falls nötig.
+ * 2. Försterei: ist das Holz knapp, wieder aufforsten.
+ * 3. Eine angefangene Baustelle beliefern.
+ * 4. Das eigene Weltwunder pflegen.
+ * 5. Die Produktionskette aufbauen und mit Waren versorgen, bis genug Häuser stehen.
+ * 6. Danach Burg, Werkstatt und Weltwunder.
+ * 7. Hat er nichts zu tun, Rohstoffe vorrätig halten.
+ */
+export class ClaudyBrain extends AiBrain {
+  readonly interval = TIMING.COMPUTER_STEP;
+  readonly label: string;
+  /** Claudys Charakter. Die Felder sind dieselben wie bei den anderen, damit der übernommene Code läuft. */
+  readonly personality: Personality = CLAUDY;
+
+  /** Frühester Zeitpunkt des nächsten Überfalls (nur für Räuber). */
+  private raidAt: number;
+  /** Bis dahin wartet ein Räuber, ob der Gegner die Produktionsgebäude für ihn baut. */
+  private patienceUntil: number;
+  /** Bauplätze, die sich als nicht freiräumbar erwiesen haben. */
+  private readonly rejected = new Set<number>();
+  /**
+   * Hat er eine Ware abgelegt, um ein Hindernis auf dem Weg wegzuräumen (mit vollen Händen kann man
+   * nichts aufheben), merkt er sich, welche. Bis der Weg frei ist, hebt er sie nicht wieder auf, sonst
+   * trägt er sie hin und her und das Hindernis bleibt liegen. Mit Zeit, damit es nicht ewig dauert.
+   */
+  private clearingFor: { item: string; since: number } | null = null;
+  /** Das Vorhaben, an dem er gerade festhält. */
+  private goal: Goal | null = null;
+  /** Waren, die er aufgegeben hat zu liefern, mit dem Zeitpunkt, bis zu dem er sie meidet. */
+  private readonly avoid = new Map<string, number>();
+
+  constructor(
+    game: Game,
+    private readonly me: Player,
+    readonly buildOrder: readonly BuildStep[],
+  ) {
+    super(game, me);
+    this.label = `COMPUTER: ${CLAUDY.name}`;
+    this.raidAt = game.world.time + TIMING.RAID_START;
+    this.patienceUntil = game.world.time + TIMING.PATIENCE;
+  }
+
+  override save(): ClaudyBrainState {
+    return {
+      ...super.save(),
+      personality: this.personality.name,
+      buildOrder: this.buildOrder.map(([door, building]) => [door, building] as BuildStep),
+      raidAt: this.raidAt,
+      patienceUntil: this.patienceUntil,
+      rejected: [...this.rejected],
+      clearingFor: this.clearingFor && { ...this.clearingFor },
+      goal: this.goal && { ...this.goal },
+      avoid: [...this.avoid],
+    };
+  }
+
+  override load(state: ClaudyBrainState): void {
+    super.load(state);
+    this.raidAt = state.raidAt;
+    this.patienceUntil = state.patienceUntil;
+    this.rejected.clear();
+    for (const key of state.rejected) this.rejected.add(key);
+    this.clearingFor = state.clearingFor && { ...state.clearingFor };
+    this.goal = state.goal && { ...state.goal };
+    this.avoid.clear();
+    for (const [item, until] of state.avoid) this.avoid.set(item, until);
+  }
+
+  onRaid(): void {
+    this.raidAt = this.game.world.time + TIMING.RAID_COOLDOWN;
+  }
+
+  protected decide(): void {
+    const { world, pathfinder, builder, chores } = this.game;
+    const me = this.me;
+    const held = me.item;
+    const site = me.site;
+    const rival = world.opponentOf(me);
+    const ownWonder = world.wonderOf(me);
+    const rivalWonder = world.wonderOf(rival);
+    const booming = me.points < this.personality.houses;
+    const trees = () => world.tally().trees;
+    const lying = (item: ItemName) => world.tally().items[item];
+    this.intent = "nichts zu tun";
+
+    // 0. Ist ein Tor des eigenen Weltwunders kaputt, steht der eigene Countdown still: erst reparieren
+    if (ownWonder && !ownWonder.held) return this.repairGate(ownWonder);
+
+    // 1. Angriff
+    const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
+    if (
+      rivalWonder?.held ||
+      rival.site?.building === B.WONDER ||
+      (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt)
+    ) {
+      return this.prepareAttack(rivalWonder);
+    }
+
+    // 2. Wald aufforsten
+    if (me.forests && !me.points && (held === "Setzling" || trees() < WOOD_LOW)) {
+      this.intent = "Wald aufforsten";
+      if (!chores.forestry(me)) this.wander();
+      return;
+    }
+
+    // 3. Baustelle beliefern. Gibt es kein Holz mehr, wird sie abgebrochen (die Försterei braucht keins).
+    if (site) {
+      const stuck = site.building !== B.FORESTER && site.needs.Holz > 0 && !me.forests &&
+        held !== "Holz" && trees() === 0 && lying("Holz") === 0;
+      if (stuck) {
+        this.intent = "Baustelle abbrechen (kein Holz mehr)";
+        return builder.cancel(me);
+      }
+      this.intent = `Baustelle beliefern: ${BUILDINGS[site.building].name}`;
+      if (!chores.supply(me, site)) this.wander();
+      return;
+    }
+
+    // 4. Eigenes Weltwunder: Tore halten (kaputte hat Punkt 0 schon repariert)
+    if (ownWonder) {
+      this.intent = "Weltwunder: Tor halten (wartet)";
+      return;
+    }
+
+    // Räuber legt sich schon vorher eine Brechstange bereit
+    if (
+      this.personality.raider && me.points && held !== "Brechstange" &&
+      this.has(Door.SMITHY) && this.has(Door.WORKSHOP) && lying("Brechstange") === 0
+    ) {
+      return this.prepareAttack(undefined);
+    }
+
+    // 5. Waren dorthin tragen, wo sie gebraucht werden (nur solange er noch "boomt")
+    const destination = this.destinationFor(held);
+    if (!held) this.goal = null;
+    if (destination && booming) {
+      this.intent = `Ware tragen: ${held}`;
+      if (pathfinder.approachClearing(me, destination)) {
+        if (me.item) {
+          this.goal = { kind: "Liefern", item: held!, blockedSince: null };
+        } else {
+          // Er hat die Ware abgelegt, um ein Hindernis wegzuräumen
+          this.clearingFor = { item: held!, since: world.time };
+          this.intent = `Weg räumen: ${held} abgelegt`;
+        }
+        return;
+      }
+      // Kein Weg. Stehen nur andere Figuren im Weg, ist das vorübergehend: Wer eine Ware trägt,
+      // wartet eine Weile, statt sie abzulegen. Sonst legt er sie hin, hebt sie wieder auf, und so fort.
+      if (pathfinder.blockedByFigure(me, destination)) {
+        const goal = this.goal?.item === held ? this.goal : (this.goal = { kind: "Liefern", item: held!, blockedSince: null });
+        goal.blockedSince ??= world.time;
+        if (world.time - goal.blockedSince < TIMING.DELIVERY_PATIENCE) {
+          this.intent = `Ware tragen: ${held} (wartet, Weg versperrt)`;
+          return;
+        }
+      }
+      // Wirklich unerreichbar oder zu lange versperrt: aufgeben und diese Ware eine Weile meiden
+      this.avoid.set(held!, world.time + TIMING.GIVE_UP_PAUSE);
+      this.goal = null;
+      this.intent = "nichts zu tun";
+    }
+
+    // Weg zu einem Ziel freiräumen (die Ware liegt dafür am Boden, siehe `clearingFor`)
+    if (this.clearingFor && !held) {
+      const { item, since } = this.clearingFor;
+      const target = this.destinationFor(item);
+      if (!target || pathfinder.reachable(me, target) || world.time - since > TIMING.GIVE_UP_PAUSE) {
+        this.clearingFor = null;
+      } else if (pathfinder.approachClearing(me, target)) {
+        this.intent = `Weg räumen für ${item}`;
+        return;
+      } else {
+        this.clearingFor = null;
+      }
+    }
+
+    // Was als Nächstes gebaut wird. Ein Räuber wartet erst ab, ob der Gegner die Produktionsgebäude baut.
+    const steps = (booming ? this.buildOrder : [[Door.WORKSHOP, B.WORKSHOP] as BuildStep]).filter(
+      ([door]) => door === Door.HOUSE || !this.personality.raider || world.time > this.patienceUntil,
+    );
+    const next = steps.find(([door]) => (door === Door.HOUSE ? !this.hasOwnHouse() : !this.has(door)));
+    let wanted: number | undefined = !me.forests && trees() < WOOD_PANIC ? B.FORESTER : next?.[1];
+
+    if (wanted === undefined && this.personality.raider && !me.castle) wanted = B.CASTLE;
+
+    // 6. Genug Häuser: Überschuss in einer Burg lagern (nur bei viel Platz), sonst Wald oder Weltwunder
+    if (wanted === undefined && !booming) {
+      this.intent = "Burg als Lager bauen";
+      if (!me.castle && lying("Holz") + lying("Stein") >= SURPLUS_FOR_CASTLE && this.place(B.CASTLE, [2])) {
+        if (me.site) me.castle = true;
+        return;
+      }
+      wanted = trees() < WOOD_RESERVE && !me.forests ? B.FORESTER : B.WONDER;
+    }
+
+    // Droht ein Überfall (es gibt eine Schmiede oder der Gegner trägt eine Brechstange), erst das Gold fürs
+    // Weltwunder schürfen, dann das Fundament legen: Gold dauert am längsten (Holz zur Werkstatt, Picke,
+    // Goldader, nur jeder zweite Schlag), und ein offenes Fundament zerstört der Gegner mit der Brechstange.
+    // Ohne Drohung zählt Tempo mehr: Wer sein Weltwunder zuerst hat, gewinnt meistens.
+    const threat = this.has(Door.SMITHY) || rival.item === "Brechstange";
+    if (wanted === B.WONDER && threat && this.gatherGold()) return;
+
+    if (wanted !== undefined) {
+      this.intent = `Bauen: ${BUILDINGS[wanted].name}`;
+      if (!this.place(wanted, [2, 1]) && !this.clearSpaceFor(wanted)) this.wander();
+      return;
+    }
+
+    // 7. Nichts zu bauen: Waren transportieren und Vorrat halten
+    if (held) {
+      this.intent = "Vorrat: Last ablegen";
+      return chores.dumpLoad(me);
+    }
+    // Aufheben nur, wenn man die Ware auch ausliefert (das geschieht nur, solange er noch "boomt"),
+    // sonst legt er sie gleich wieder ab und hebt sie erneut auf.
+    const sinks: readonly (readonly [ItemName, boolean])[] = [
+      ["Wurst", booming && this.hasOwnHouse()],
+      ["Schwein", booming && this.has(Door.BUTCHER)],
+      ["Weizen", booming && this.has(Door.STY)],
+      ["Wasser", booming && this.has(Door.FARM)],
+    ];
+    for (const [item, needed] of sinks) {
+      if (needed && !this.avoiding(item) && pathfinder.approachClearing(me, isItem(item))) {
+        this.intent = `Vorrat: ${item} einsammeln`;
+        return;
+      }
+    }
+    if (this.has(Door.STY) && pathfinder.work(me, isRipeWheat)) {
+      this.intent = "Vorrat: Weizen ernten";
+      return;
+    }
+    if (this.has(Door.FARM) && lying("Wasser") < WATER_STOCK && pathfinder.workClearing(me, isPond)) {
+      this.intent = "Vorrat: Wasser für den Acker holen";
+      return;
+    }
+    const stock = [
+      ["Holz", isTree],
+      ["Stein", isStoneRock],
+    ] as const;
+    for (const [item, source] of stock) {
+      if (lying(item) < STOCK_LIMIT && pathfinder.work(me, source)) {
+        this.intent = `Vorrat: ${item} sammeln`;
+        return;
+      }
+    }
+  }
+
+  /**
+   * Schürft das Gold fürs Weltwunder, bevor das Fundament gelegt wird (es bleibt am Boden liegen, wo der
+   * Berg war). Gibt false zurück, wenn genug Gold daliegt oder sich keines beschaffen lässt.
+   */
+  private gatherGold(): boolean {
+    const { world, pathfinder, chores } = this.game;
+    const me = this.me;
+    const held = me.item;
+    const missing = BUILDINGS[B.WONDER].gold - world.tally().items.Gold - (held === "Gold" ? 1 : 0);
+    if (missing <= 0 || !this.has(Door.WORKSHOP)) return false;
+    this.intent = `Gold fürs Weltwunder schürfen (fehlt ${missing})`;
+    if (held === "Picke") return pathfinder.work(me, isKnownVein(world, "Gold")) || pathfinder.work(me, isUnknownVein(world));
+    if (held === "Holz" && world.tally().items.Picke === 0) return pathfinder.approachClearing(me, isDoor(Door.WORKSHOP));
+    if (held) {
+      chores.dumpLoad(me);
+      return true;
+    }
+    return pathfinder.approach(me, isItem("Picke")) || pathfinder.approach(me, isItem("Holz")) || pathfinder.work(me, isTree);
+  }
+
+  /** Ein Tor des eigenen Weltwunders ist aufgebrochen: Eisen besorgen und es reparieren. */
+  private repairGate(wonder: Wonder): void {
+    const { pathfinder, actions } = this.game;
+    const me = this.me;
+    if (me.item === "Eisen") {
+      this.intent = "Weltwunder: Tor reparieren";
+      const moved = pathfinder.thenDo(
+        me,
+        (cell, y, x) => wonder.hasGateAt(y, x) && cell.ch !== Glyph.GATE,
+        () => actions.act(me),
+      );
+      if (!moved) this.wander();
+    } else {
+      // Eisen für die Reparatur: Werkstatt, Picke, Eisenader, wie für die Brechstange (nur ohne Schmiede)
+      this.intent = "Weltwunder: Eisen für das Tor besorgen";
+      if (!this.ensureWorkshops(false)) this.gatherIron(false);
+    }
+  }
+
+  // ---- Angriff ---------------------------------------------------------------
+
+  /**
+   * Besorgt eine Brechstange (Schmiede und Werkstatt bauen, Eisen schürfen, Picke und
+   * Brechstange herstellen) und setzt sie dann gegen das Tor eines gegnerischen Weltwunders
+   * oder (als Räuber) gegen gegnerische Fundamente ein.
+   */
+  private prepareAttack(target: Wonder | undefined): void {
+    const { world, pathfinder, actions } = this.game;
+    const me = this.me;
+    const held = me.item;
+    const rival = world.opponentOf(me);
+
+    if (held === "Brechstange") {
+      // Claudy zerstört gegnerische Weltwunder-Fundamente: billiger, als später die Tore zu knacken
+      const raidSite = rival.site && (rival.site.building === B.WONDER || (this.personality.raider && RAID_TARGETS.includes(rival.site.building))) ? rival.site : null;
+      if (target?.held) {
+        this.intent = "Angriff: Tor des Weltwunders aufbrechen";
+        // Das nächste heile Tor (die Wegsuche nimmt von beiden das nähere, das erreichbar ist)
+        const hit = pathfinder.thenDo(me, (c, y, x) => c.ch === Glyph.GATE && target.hasGateAt(y, x), () => actions.act(me));
+        if (!hit) this.wander();
+      } else if (raidSite) {
+        this.intent = "Angriff: gegnerisches Fundament zerstören";
+        const hit = pathfinder.thenDo(me, (_c, y, x) => raidSite.contains(y, x), () => actions.act(me));
+        if (!hit) this.wander();
+      } else {
+        this.intent = "Angriff: Brechstange bereit, wartet auf ein Ziel";
+      }
+      return;
+    }
+
+    if (this.ensureWorkshops(true)) return;
+
+    if (held === "Eisen") {
+      this.intent = "Angriff: Eisen zur Schmiede tragen";
+      if (!pathfinder.approachClearing(me, isDoor(Door.SMITHY))) this.wander();
+      return;
+    }
+    this.intent = "Angriff: Material für die Brechstange suchen";
+    this.gatherIron(true);
+  }
+
+  /**
+   * Baut die Werkstatt (Picke für das Eisen) und, wenn `smithy`, die Schmiede (Brechstange), falls er
+   * keine erreichbare hat. Gibt true zurück, solange er damit beschäftigt ist.
+   */
+  private ensureWorkshops(smithy: boolean): boolean {
+    const { builder, chores } = this.game;
+    const me = this.me;
+    const needed = smithy ? ([[Door.SMITHY, B.SMITHY], [Door.WORKSHOP, B.WORKSHOP]] as const) : ([[Door.WORKSHOP, B.WORKSHOP]] as const);
+    for (const [door, building] of needed) {
+      if (this.usable(door)) continue;
+      this.intent = `Angriff: ${BUILDINGS[building].name} bauen`;
+      if (me.site && me.site.building !== building) builder.cancel(me);
+      if (me.site) {
+        if (!chores.supply(me, me.site)) this.wander();
+      } else if (!this.place(building, [2, 1]) && !this.clearSpaceFor(building)) {
+        this.wander();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Besorgt Eisen: Holz sammeln, in der Werkstatt zur Picke machen, damit eine Eisenader anschlagen.
+   * Macht einen Schritt (Eisen selbst liefert der Aufrufer ab: Schmiede oder Tor). Die Absicht setzt der Aufrufer.
+   * Eine liegende Brechstange hebt nur auf, wer sie braucht (`forAttack`), sonst trägt er sie ewig hin und her.
+   */
+  private gatherIron(forAttack: boolean): void {
+    const { world, pathfinder, chores } = this.game;
+    const me = this.me;
+    const held = me.item;
+    const wander = () => this.wander();
+    if (held === "Picke") {
+      const found = pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
+      if (!found) wander();
+    } else if (held === "Holz") {
+      if (!pathfinder.approachClearing(me, isDoor(Door.WORKSHOP))) wander();
+    } else if (held) {
+      chores.dumpLoad(me);
+    } else {
+      const items: readonly ItemName[] = forAttack ? ["Brechstange", "Eisen", "Picke", "Holz"] : ["Eisen", "Picke", "Holz"];
+      const found = items.some((item) => pathfinder.approach(me, isItem(item))) || pathfinder.work(me, isTree);
+      if (!found) wander();
+    }
+  }
+
+  // ---- Bauen und Platz schaffen ----------------------------------------------------
+
+  /**
+   * Sucht einen Bauplatz mit `gap` freien Feldern Abstand (nacheinander mit jedem Wert aus
+   * `gaps`, enger nur wenn es anders nicht geht) und baut dort oder läuft hin.
+   * Gibt true zurück, wenn er gebaut hat oder unterwegs zu einem Platz ist.
+   */
+  private place(building: number, gaps: readonly number[]): boolean {
+    const { world, placement, builder, pathfinder } = this.game;
+    const me = this.me;
+    world.ghost = me; // das eigene Feld zählt als frei
+    let ok = false;
+    for (const gap of gaps) {
+      const spot = placement.spotGrid(building, gap);
+      if (spot(me.row, me.col)) {
+        builder.build(me, building);
+        ok = true;
+        break;
+      }
+      const free: CellMatch = (cell, y, x) => cell.ch === 32 && !cell.lock && spot(y, x);
+      // Oft gibt es nirgends einen Platz (vor allem für das grosse Weltwunder). Ein Blick über den ganzen
+      // Bildschirm ist viel billiger als eine Breitensuche, die erst nach allen erreichbaren Feldern aufgibt.
+      if (!world.screen.some(free)) {
+        pathfinder.nothingToFind(me);
+        continue;
+      }
+      if (pathfinder.approach(me, free)) {
+        ok = true;
+        break;
+      }
+    }
+    world.ghost = null;
+    return ok;
+  }
+
+  /**
+   * Findet keinen freien Bauplatz, räumt der Computer einen frei: Bäume fällen,
+   * grauen Fels abbauen und Material wegtragen. Gewählt wird der Platz mit dem
+   * geringsten Aufwand in der Nähe. Gibt true zurück, solange es etwas zu räumen gibt.
+   */
+  private clearSpaceFor(building: number): boolean {
+    const { world, placement, chores } = this.game;
+    const me = this.me;
+
+    let zone = me.spaceWanted;
+    if (!zone || zone.building !== building || placement.cost(building, zone.row, zone.col) < 0) {
+      zone = me.spaceWanted = null;
+      let best = Infinity;
+      const costOf = placement.costGrid(building);
+      for (let row = 3; row < 20; row++) {
+        for (let col = 2; col < 80; col++) {
+          if (this.rejected.has(building * 1e4 + row * 100 + col)) continue;
+          const cost = costOf(row, col);
+          const score = cost * 10 + Math.abs(row - me.row) + Math.abs(col - me.col);
+          if (cost > 0 && score < best) {
+            best = score;
+            zone = { building, row, col, asked: world.time };
+          }
+        }
+      }
+      me.spaceWanted = zone;
+    }
+    if (!zone) return false;
+    zone.asked = world.time; // Arbeiter helfen nur, solange der Spieler den Platz wirklich sucht
+    const name = BUILDINGS[building].name;
+
+    const done = chores.clearZone(me, zone);
+    if (done) {
+      this.intent = `Platz räumen für ${name}: ${done}`;
+      return true;
+    }
+
+    // Nichts mehr zu räumen und trotzdem kein Platz: diesen Bauplatz nicht nochmals versuchen
+    this.rejected.add(building * 1e4 + zone.row * 100 + zone.col);
+    me.spaceWanted = null;
+    return false;
+  }
+
+  // ---- Wahrnehmung -------------------------------------------------------------------
+
+  /**
+   * Gibt es ein Gebäude mit diesem Eingang, das er benutzen kann? Es darf jemand anderem gehören, aber
+   * er muss hinkommen. Eine Werkstatt in einer Tasche aus Erzbergen hilft ihm nichts: Er baut dann selbst.
+   */
+  private usable(doorLetter: string): boolean {
+    return this.has(doorLetter) && this.game.pathfinder.canReach(this.me, isDoor(doorLetter));
+  }
+
+  /** Gibt es irgendwo (egal wem) ein Gebäude mit diesem Eingang? */
+  private has(doorLetter: string): boolean {
+    // Gleich wie `screen.some(isDoor(doorLetter))`, aber ohne den Bildschirm abzusuchen: Eine Tür hat genau ein Aussehen.
+    return !this.game.world.screen.absent(isDoor(doorLetter).looks!);
+  }
+
+  /** Gibt es ein eigenes Haus? Es trägt eine Marke in der Farbe des Besitzers. */
+  private hasOwnHouse(): boolean {
+    const { screen } = this.game.world;
+    return screen.some(
+      (cell, row, col) => isDoor(Door.HOUSE)(cell, row, col) && screen.get(row - 1, col + 1)?.fg === this.me.color,
+    );
+  }
+
+  /** Wohin trägt man diesen Gegenstand? Der Eingang des passenden Gebäudes. */
+  private destinationFor(item: string | null): ReturnType<typeof isDoor> | undefined {
+    const { screen } = this.game.world;
+    switch (item) {
+      case "Wurst":
+        return (cell, row, col) =>
+          isDoor(Door.HOUSE)(cell, row, col) && screen.get(row - 1, col + 1)?.fg === this.me.color;
+      case "Schwein":
+        return isDoor(Door.BUTCHER);
+      case "Weizen":
+        return isDoor(Door.STY);
+      case "Wasser":
+        return isDoor(Door.FARM);
+      default:
+        return undefined;
+    }
+  }
+
+  /** Meidet er diese Ware gerade, weil er sie zuletzt nicht ausliefern konnte? */
+  private avoiding(item: string): boolean {
+    return (this.avoid.get(item) ?? 0) > this.game.world.time;
+  }
+
+  /** Ein zufälliger Schritt, wenn nichts anderes geht. */
+  private wander(): void {
+    this.intent += " → irrt umher (nichts Passendes gefunden)";
+    const [dr, dc] = pick(DIRECTIONS, this.game.world.random);
+    this.game.actions.move(this.me, dr, dc);
+  }
+}

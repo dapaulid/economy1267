@@ -41,6 +41,7 @@ let map: number;
 let ai: number;
 let step: number | undefined;
 let expected: string | undefined;
+let claudy: 0 | 1 | null = null;
 const state = text("state");
 if (state !== undefined) {
   const parsed = parseToken(state);
@@ -49,6 +50,7 @@ if (state !== undefined) {
     process.exit(1);
   }
   ({ map, ai, step } = parsed.token);
+  if (parsed.token.claudy) claudy = (parsed.token.claudy - 1) as 0 | 1;
   expected = parsed.token.chk;
 } else {
   const given = number("map");
@@ -59,9 +61,11 @@ if (state !== undefined) {
   map = given;
   ai = number("ai") ?? defaultAiSeed(map);
   step = number("step");
+  const claudyAs = number("claudy-as");
+  if (claudyAs === 1 || claudyAs === 2) claudy = (claudyAs - 1) as 0 | 1;
 }
 
-const game = newMatch(map, ai);
+const game = newMatch(map, ai, false, claudy);
 const limit = step ?? (MAX_MINUTES * 60_000) / STEP_MS;
 while (game.ticks < limit && !game.winner) game.update(STEP_MS);
 
@@ -220,7 +224,7 @@ if (!["game", "text", "both"].includes(view)) {
 }
 
 const hash = stateHash(game);
-const token = formatToken({ map, ai, step: game.ticks, chk: hash });
+const token = formatToken({ map, ai, step: game.ticks, chk: hash, ...(claudy === null ? {} : { claudy: (claudy + 1) as 1 | 2 }) });
 console.log(`Spielfeld ${map}, KI-Startwert ${ai}, Schritt ${game.ticks} (${(game.world.time / 60_000).toFixed(1)} min)${game.winner ? `, Sieger: Spieler ${game.winner.index + 1}` : ""}`);
 if (expected !== undefined) console.log(expected === hash ? `✓ Prüfsumme stimmt (${hash})` : `⚠ Prüfsumme weicht ab: erwartet ${expected}, ist ${hash}`);
 console.log("");

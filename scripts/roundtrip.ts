@@ -17,6 +17,8 @@ import { newMatch } from "./harness";
 import { isMainThread, runParallel, serve } from "./parallel";
 
 const MAPS = [1, 2, 3, 4, 5, 6, 7, 8];
+/** Dazu zwei Partien mit Claudy (eigenes Gehirn, eigenes Gedächtnis): Spielfeld 5 als Spieler 1, Spielfeld 2 als Spieler 2. */
+const CLAUDY_MATCHES: readonly [map: number, side: 0 | 1][] = [[5, 0], [2, 1]];
 /** So lange läuft jede Kopie neben dem Original her. */
 const SPAN = 10_000;
 /** Bis zu dieser Spielzeit wird geprüft. */
@@ -39,8 +41,11 @@ function firstDifference(a: unknown, b: unknown, path = ""): string | null {
   return null;
 }
 
-function check(map: number): Result {
-  const game = newMatch(map);
+/** `arg`: Spielfeld, oder für Claudy-Partien 1000 + Nummer in `CLAUDY_MATCHES`. */
+function check(arg: number): Result {
+  const claudy = arg >= 1000 ? CLAUDY_MATCHES[arg - 1000] : null;
+  const map = claudy ? claudy[0] : arg;
+  const game = newMatch(map, undefined, false, claudy ? claudy[1] : null);
   let compared = 0;
   while (game.world.time < UNTIL && !game.winner) {
     const at = game.world.time / 1000;
@@ -67,7 +72,7 @@ function check(map: number): Result {
 const jobs = { check };
 if (!isMainThread) serve(jobs);
 else {
-  const results = await runParallel<Result>("check", MAPS);
+  const results = await runParallel<Result>("check", [...MAPS, ...CLAUDY_MATCHES.map((_, i) => 1000 + i)]);
   const problems = results.flatMap((r) => (r.problem ? [r.problem] : []));
   const compared = results.reduce((sum, r) => sum + r.compared, 0);
   for (const problem of problems) console.log(`  ${problem}`);
@@ -75,6 +80,6 @@ else {
     console.log(`Rundlauf-Test FEHLGESCHLAGEN: Spielstand speichern und laden ergibt nicht dieselbe Partie.`);
     process.exitCode = 1;
   } else {
-    console.log(`Rundlauf-Test bestanden: ${compared} Stellen gespeichert, geladen und je ${SPAN / 1000} s weitergespielt (${MAPS.length} Spielfelder).`);
+    console.log(`Rundlauf-Test bestanden: ${compared} Stellen gespeichert, geladen und je ${SPAN / 1000} s weitergespielt (${MAPS.length} Spielfelder und ${CLAUDY_MATCHES.length} Partien mit Claudy).`);
   }
 }

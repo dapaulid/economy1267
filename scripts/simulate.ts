@@ -8,6 +8,9 @@
  *   npm run simulate -- --map 7 --ai 4711  Spielfeld 7 mit dem KI-Startwert 4711 (steht in der Debug-Ansicht)
  *   npm run simulate -- --stats 100        wie oben, aber die Tabelle zeigt nur die Partien ohne Sieger
  *                                          (`--details`: dazu Weltwunder und Absichten)
+ *   npm run simulate -- --claudy 100       Turnier: Claudy auf den Spielfeldern 1 bis 100, je einmal als Spieler 1 und 2
+ *                                          (`--details`: jede Partie, die Claudy nicht gewinnt, mit Weltwunder und Absichten)
+ *   npm run simulate -- --map 7 --claudy-as 1   Spielfeld 7 mit Claudy als Spieler 1 (oder 2), mit Token am Ende
  *   npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=..."
  *                                          bis zur Stelle des Tokens (aus der Debug-Ansicht), prüft die Prüfsumme
  */
@@ -30,9 +33,9 @@ const text = (name: string): string | undefined => {
 
 const minutes = (ms: number): string => (ms / 60_000).toFixed(1);
 
-/** Spielt bis zum Sieg oder Zeitablauf und gibt die Partie zurück. */
-function play(map: number, ai?: number): Game {
-  const game = newMatch(map, ai);
+/** Spielt bis zum Sieg oder Zeitablauf und gibt die Partie zurück. `claudy`: dieser Spieler (0 oder 1) ist Claudy. */
+function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
+  const game = newMatch(map, ai, false, claudy);
   while (!game.winner && game.world.time < MAX_MINUTES * 60_000) game.update(STEP_MS);
   return game;
 }
@@ -76,7 +79,28 @@ function note(game: Game): string {
   return `${wonders.join("; ") || "kein Weltwunder"} | ${intents.join(" | ")}`;
 }
 
+/** Eine Turnierpartie: Claudy gegen den Charakter, den der Zufall auf diesem Spielfeld der anderen Seite gibt. */
+interface Duel {
+  map: number;
+  /** Claudys Seite (0 oder 1). */
+  side: 0 | 1;
+  opponent: string;
+  /** "win", "loss" oder "draw" (kein Sieger nach 30 min), aus Claudys Sicht. */
+  outcome: "win" | "loss" | "draw";
+  minutes: number;
+  note: string;
+}
+
 const jobs = {
+  /** `arg` = Spielfeld * 2 + Claudys Seite */
+  duel: (arg: number): Duel => {
+    const map = Math.floor(arg / 2);
+    const side = (arg % 2) as 0 | 1;
+    const game = play(map, undefined, side);
+    const opponent = (game.world.players[1 - side].brain?.label ?? "?").replace("COMPUTER: ", "");
+    const outcome = !game.winner ? "draw" : game.winner.index === side ? "win" : "loss";
+    return { map, side, opponent, outcome, minutes: game.world.time / 60_000, note: note(game) };
+  },
   result: (map: number): Result => {
     const game = play(map);
     const idle = Math.max(...game.world.units.map((unit) => game.progress.idleFor(unit)));
@@ -100,6 +124,7 @@ function range(n: number): number[] {
 
 async function main(): Promise<void> {
   const stats = option("stats");
+  const tournament = option("claudy");
   const state = text("state");
   const single = option("map");
   if (state !== undefined) {
@@ -109,7 +134,7 @@ async function main(): Promise<void> {
       process.exit(1);
     }
     const { token } = parsed;
-    const game = newMatch(token.map, token.ai, token.cheat ?? false);
+    const game = newMatch(token.map, token.ai, token.cheat ?? false, token.claudy ? ((token.claudy - 1) as 0 | 1) : null);
     while (game.ticks < token.step && !game.winner) game.update(STEP_MS);
     console.log(`${summary(game, token.map)} (Schritt ${game.ticks}, ${minutes(game.world.time)} min)`);
     details(game);
@@ -120,15 +145,21 @@ async function main(): Promise<void> {
       console.log(`⚠ Prüfsumme weicht ab: erwartet ${token.chk}, ist ${actual} bei Schritt ${game.ticks}.`);
       process.exitCode = 1;
     }
+  } else if (tournament !== undefined) {
+    const args = range(tournament).flatMap((map) => [map * 2, map * 2 + 1]);
+    duelReport(await runParallel<Duel>("duel", args));
   } else if (stats !== undefined) {
     report(await runParallel<Result>("result", range(stats)), false);
   } else if (single !== undefined) {
     const ai = option("ai") ?? defaultAiSeed(single);
-    const game = play(single, ai);
+    const claudyAs = option("claudy-as");
+    const claudy = claudyAs === 1 || claudyAs === 2 ? ((claudyAs - 1) as 0 | 1) : null;
+    const game = play(single, ai, claudy);
     console.log(summary(game, single));
     details(game);
     // Zum Anschauen im Browser oder mit --state: dieselbe Stelle als Token (Ende der Partie)
-    console.log(`Token: ${formatToken({ map: single, ai, step: game.ticks, chk: stateHash(game) })}`);
+    const claudyPart = claudy === null ? {} : { claudy: (claudy + 1) as 1 | 2 };
+    console.log(`Token: ${formatToken({ map: single, ai, step: game.ticks, chk: stateHash(game), ...claudyPart })}`);
   } else {
     report(await runParallel<Result>("result", range(Number(args[0]) || 3)), true);
   }
@@ -188,4 +219,31 @@ function report(results: Result[], all: boolean): void {
     const wins = decided.filter((r) => r.names[r.winner!] === kind).length;
     console.log(`  ${kind.padEnd(kindWidth)}  ${String(played).padStart(7)}  ${String(wins).padStart(5)}`);
   }
+}
+
+/** Ergebnis des Turniers: Claudy gegen jeden Charakter, als Spieler 1 und als Spieler 2. */
+function duelReport(duels: Duel[]): void {
+  const pct = (k: number, n: number) => (n ? `${Math.round((100 * k) / n)} %` : "-");
+  const line = (label: string, list: Duel[]) => {
+    const win = list.filter((d) => d.outcome === "win").length;
+    const loss = list.filter((d) => d.outcome === "loss").length;
+    const draw = list.length - win - loss;
+    const decided = win + loss;
+    console.log(`  ${label.padEnd(16)} ${String(list.length).padStart(7)} ${String(win).padStart(7)} ${String(loss).padStart(9)} ${String(draw).padStart(6)}   ${pct(win, decided).padStart(5)}`);
+  };
+  if (args.includes("--details")) {
+    for (const d of duels.filter((d) => d.outcome !== "win")) {
+      console.log(`  Feld ${String(d.map).padStart(3)}, Claudy = Spieler ${d.side + 1} gegen ${d.opponent}: ${d.outcome === "loss" ? "verloren" : "kein Sieger"} nach ${d.minutes.toFixed(1)} min | ${d.note}`);
+    }
+    console.log("");
+  }
+  console.log(`Turnier: Claudy auf ${duels.length / 2} Spielfeldern, je als Spieler 1 und 2 (${duels.length} Partien)`);
+  console.log(`  ${"Gegner".padEnd(16)} Partien  Siege  Niederl.  offen   Siegquote (ohne offene)`);
+  const opponents = [...new Set(duels.map((d) => d.opponent))].sort();
+  for (const opponent of opponents) line(opponent, duels.filter((d) => d.opponent === opponent));
+  line("als Spieler 1", duels.filter((d) => d.side === 0));
+  line("als Spieler 2", duels.filter((d) => d.side === 1));
+  line("alle", duels);
+  const won = duels.filter((d) => d.outcome === "win").map((d) => d.minutes);
+  if (won.length) console.log(`  Claudys Siege dauern im Mittel ${(won.reduce((a, b) => a + b, 0) / won.length).toFixed(1)} min`);
 }

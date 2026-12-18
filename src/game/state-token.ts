@@ -10,6 +10,7 @@
  * - step  Anzahl Spielschritte (zu je TIMING.STEP Millisekunden) seit dem Start
  * - chk   Prüfsumme des Zustands an dieser Stelle (siehe stateHash), 8 Hexziffern, darf fehlen
  * - cheat 1, wenn der geheime 1998-Modus an war (sonst weglassen)
+ * - claudy 1 oder 2: dieser Spieler ist Claudy (sonst weglassen, dann spielen zwei der üblichen Charaktere)
  *
  * Dasselbe Token ist der Suchteil eines Links (index.html?v=1&type=demo&...), die Zeile
  * "Zustand: ..." der Debug-Ansicht und das Argument von `npm run simulate -- --state "..."`.
@@ -21,6 +22,8 @@ export interface StateToken {
   step: number;
   chk?: string;
   cheat?: boolean;
+  /** Spieler 1 oder 2 ist Claudy. */
+  claudy?: 1 | 2;
 }
 
 export const TOKEN_VERSION = 1;
@@ -33,6 +36,7 @@ export function formatToken(token: StateToken): string {
   const parts = [`v=${TOKEN_VERSION}`, "type=demo", `map=${token.map}`, `ai=${token.ai}`, `step=${token.step}`];
   if (token.chk) parts.push(`chk=${token.chk}`);
   if (token.cheat) parts.push("cheat=1");
+  if (token.claudy) parts.push(`claudy=${token.claudy}`);
   return parts.join("&");
 }
 
@@ -83,5 +87,8 @@ export function parseToken(text: string): ParseResult {
     token.chk = chk;
   }
   if (params.get("cheat") === "1") token.cheat = true;
+  const claudy = params.get("claudy");
+  if (claudy === "1" || claudy === "2") token.claudy = Number(claudy) as 1 | 2;
+  else if (claudy !== null) return fail("Feld claudy muss 1 oder 2 sein.");
   return { ok: true, token };
 }

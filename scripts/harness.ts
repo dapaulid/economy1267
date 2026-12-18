@@ -20,9 +20,9 @@ export const defaultAiSeed = (map: number): number => map * 7919 + 1998;
  * Eine neue Computer-gegen-Computer-Partie mit nachspielbarem Zufall. Spielfeld-Nummer und
  * KI-Startwert zusammen bestimmen die Partie, so wie sie die Debug-Ansicht im Browser anzeigt.
  */
-export function newMatch(map: number, aiSeed: number = defaultAiSeed(map), cheat1998 = false): Game {
+export function newMatch(map: number, aiSeed: number = defaultAiSeed(map), cheat1998 = false, claudy: 0 | 1 | null = null): Game {
   const random = new Rng(aiSeed).asRandom();
-  return new Game({ seed: map, computerControlled: [true, true], cheat1998, random }, new NullSound());
+  return new Game({ seed: map, computerControlled: [true, true], cheat1998, random, claudy }, new NullSound());
 }
 
 /** Prüfsumme (FNV-1a) des ganzen Bildschirms: Zeichen, Farben und Sperre jeder Zelle. */

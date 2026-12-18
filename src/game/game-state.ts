@@ -1,4 +1,5 @@
 import type { AiBrainState } from "../ai/ai-brain";
+import { ClaudyBrain, type ClaudyBrainState } from "../ai/claudy-brain";
 import { ComputerBrain, type ComputerBrainState } from "../ai/computer-brain";
 import type { Target } from "../ai/pathfinder";
 import { PERSONALITIES } from "../ai/personality";
@@ -33,7 +34,7 @@ import type { Metal } from "./world-generator";
 export interface GameState {
   /** Version des Formats. Ändert sich der Aufbau, wird sie erhöht. */
   v: 1;
-  options: { seed: number; computerControlled: [boolean, boolean]; cheat1998: boolean };
+  options: { seed: number; computerControlled: [boolean, boolean]; cheat1998: boolean; claudy: 0 | 1 | null };
   /** Zustand des Zufallsgenerators, null wenn die Partie `Math.random` benutzt (dann nicht nachspielbar). */
   random: number | null;
   time: number;
@@ -106,8 +107,8 @@ export interface PlayerState extends UnitState {
   castle: boolean;
   site: SiteState | null;
   spaceWanted: SpaceWanted | null;
-  /** Gedächtnis des Computerspielers, null bei einem Menschen. */
-  brain: ComputerBrainState | null;
+  /** Gedächtnis des Computerspielers (welches Gehirn: `kind`), null bei einem Menschen. */
+  brain: ({ kind: "computer" } & ComputerBrainState) | ({ kind: "claudy" } & ClaudyBrainState) | null;
 }
 
 export interface WorkerState extends UnitState {
@@ -139,6 +140,7 @@ export function saveGame(game: Game): GameState {
       seed: game.options.seed,
       computerControlled: [...game.options.computerControlled],
       cheat1998: game.options.cheat1998,
+      claudy: game.options.claudy ?? null,
     },
     random: world.random.rng?.state ?? null,
     time: world.time,
@@ -161,7 +163,10 @@ export function saveGame(game: Game): GameState {
         delivered: [...player.site.delivered],
       },
       spaceWanted: player.spaceWanted && { ...player.spaceWanted },
-      brain: player.brain instanceof ComputerBrain ? player.brain.save() : null,
+      brain:
+        player.brain instanceof ClaudyBrain ? { kind: "claudy", ...player.brain.save() }
+        : player.brain instanceof ComputerBrain ? { kind: "computer", ...player.brain.save() }
+        : null,
     })),
     workers: world.workers.map((worker) => ({
       ...saveUnit(worker),
@@ -243,6 +248,7 @@ export function loadGame(state: GameState, sound: Sound): Game {
       seed: state.options.seed,
       computerControlled: [...state.options.computerControlled],
       cheat1998: state.options.cheat1998,
+      claudy: state.options.claudy,
       random: rng ? rng.asRandom() : undefined,
     },
     sound,
@@ -277,11 +283,16 @@ export function loadGame(state: GameState, sound: Sound): Game {
       player.site.delivered.push(...site.delivered);
     }
     player.brain = null;
-    if (saved.brain) {
-      const personality = PERSONALITIES.find((p) => p.name === saved.brain!.personality);
-      if (!personality) throw new Error(`Unbekannter Charakter: ${saved.brain.personality}`);
-      const brain = new ComputerBrain(game, player, personality, saved.brain.buildOrder);
-      brain.load(saved.brain);
+    const savedBrain = saved.brain;
+    if (savedBrain?.kind === "claudy") {
+      const brain = new ClaudyBrain(game, player, savedBrain.buildOrder);
+      brain.load(savedBrain);
+      player.brain = brain;
+    } else if (savedBrain?.kind === "computer") {
+      const personality = PERSONALITIES.find((p) => p.name === savedBrain.personality);
+      if (!personality) throw new Error(`Unbekannter Charakter: ${savedBrain.personality}`);
+      const brain = new ComputerBrain(game, player, personality, savedBrain.buildOrder);
+      brain.load(savedBrain);
       player.brain = brain;
     }
   });
