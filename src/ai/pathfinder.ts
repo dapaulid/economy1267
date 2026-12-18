@@ -31,6 +31,8 @@ const BOARD = 30 * STRIDE;
 const visited = new Uint32Array(BOARD);
 const queueCell = new Int32Array(BOARD);
 const queueFirst = new Int8Array(BOARD);
+/** Wie viele Schritte das Feld in der Warteschlange vom Start entfernt ist (für `steps`). */
+const queueDepth = new Int16Array(BOARD);
 let stamp = 0;
 
 /** Was eine Figur beim Räumen wegschaffen kann: Gegenstände, Bäume, grauer Fels. */
@@ -128,6 +130,15 @@ export class Pathfinder {
     return true;
   }
 
+  /**
+   * Wie viele Schritte bis zum nächsten passenden Feld (1 = es liegt direkt daneben), oder null, wenn es
+   * keines gibt oder es nicht erreichbar ist. Zum Abwägen, was näher ist: z.B. ein liegendes Holz oder ein
+   * Baum, den man erst fällen muss.
+   */
+  steps(unit: Unit, match: CellMatch): number | null {
+    return this.find(unit, match, false)?.steps ?? null;
+  }
+
   /** Gibt es einen freien Weg zu einem passenden Feld (ohne etwas wegzuräumen)? */
   reachable(unit: Unit, match: CellMatch): boolean {
     return this.find(unit, match, false) !== null;
@@ -206,7 +217,7 @@ export class Pathfinder {
     match: CellMatch,
     throughFigures: boolean,
     throughItems = false,
-  ): { dir: readonly [number, number]; first: readonly [number, number] | null; row: number; col: number } | null {
+  ): { dir: readonly [number, number]; first: readonly [number, number] | null; row: number; col: number; steps: number } | null {
     const { screen } = this.world;
     // Gibt es auf dem ganzen Bildschirm nichts, was passen könnte, findet die Suche sicher nichts. Das
     // ist häufig (z.B. "nächstes Gold", wenn keines liegt) und kostete fast die Hälfte der Suchzeit.
@@ -221,10 +232,12 @@ export class Pathfinder {
     let head = 0;
     let tail = 0;
     queueCell[tail] = unit.row * STRIDE + unit.col;
+    queueDepth[tail] = 0;
     queueFirst[tail++] = -1;
 
     while (head < tail) {
       const at = queueCell[head];
+      const depth = queueDepth[head];
       const first = queueFirst[head++];
       const row = Math.floor(at / STRIDE);
       const col = at - row * STRIDE;
@@ -242,10 +255,11 @@ export class Pathfinder {
         const cell = screen.get(y, x);
         if (!cell) continue;
 
-        if (match(cell, y, x)) return { dir, first: first < 0 ? null : DIRECTIONS[first], row: y, col: x };
+        if (match(cell, y, x)) return { dir, first: first < 0 ? null : DIRECTIONS[first], row: y, col: x, steps: depth + 1 };
         const walkable = (cell.ch === Glyph.SPACE && !cell.lock) || figures.has(key) || (throughItems && removable(cell));
         if (walkable) {
           queueCell[tail] = key;
+          queueDepth[tail] = depth + 1;
           queueFirst[tail++] = first < 0 ? d : first;
         }
       }

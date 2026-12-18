@@ -1,7 +1,8 @@
-import { TIMING } from "../config";
+import { TIMING, WORK_TICKS } from "../config";
 import { Glyph } from "../core/charset";
 import type { CellMatch } from "../core/screen";
 import type { ItemName } from "../game/tiles";
+import { MATERIALS, type ConstructionSite } from "../game/construction-site";
 import { B, BUILDINGS, Door } from "../game/buildings";
 import type { Game } from "../game/game";
 import type { Player } from "../game/units";
@@ -14,6 +15,11 @@ import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, 
 
 /** Gebäude, auf die der Räuber es abgesehen hat: Häuser (Arbeiter) und das Weltwunder. */
 const RAID_TARGETS: readonly number[] = [B.HOUSE, B.WONDER];
+/**
+ * Was Fällen oder Hauen kostet, in Schritten gerechnet (20 Schläge à 150 ms = 3 s, ein Schritt 220 ms):
+ * So viel weiter darf ein liegendes Holz oder ein Stein sein und ist trotzdem schneller geholt.
+ */
+const HARVEST_STEPS = Math.round((WORK_TICKS.HEAVY * TIMING.WORK_TICK) / TIMING.COMPUTER_STEP);
 /** Unter so vielen Bäumen auf der Karte kümmert sich der Computer zuerst um die Försterei. */
 const WOOD_PANIC = 15;
 /** Unter so vielen Bäumen pflanzt ein vorhandener Förster-Computer statt zu bauen. */
@@ -180,7 +186,7 @@ export class ClaudyBrain extends AiBrain {
         return builder.cancel(me);
       }
       this.intent = `Baustelle beliefern: ${BUILDINGS[site.building].name}`;
-      if (!chores.supply(me, site)) this.wander();
+      if (!this.supply(site)) this.wander();
       return;
     }
 
@@ -331,7 +337,53 @@ export class ClaudyBrain extends AiBrain {
       chores.dumpLoad(me);
       return true;
     }
-    return pathfinder.approach(me, isItem("Picke")) || pathfinder.approach(me, isItem("Holz")) || pathfinder.work(me, isTree);
+    return pathfinder.approach(me, isItem("Picke")) || this.fetch("Holz");
+  }
+
+  /**
+   * Holz oder Stein besorgen: eine liegende Ware aufheben oder einen Baum fällen bzw. Fels hauen, je
+   * nachdem, was schneller geht. Die anderen Charaktere nehmen immer zuerst die liegende Ware, auch am
+   * anderen Ende der Karte. Dani hat das ausgenutzt: ein Holz als Köder in eine Höhle legen und den Ausgang
+   * mit einem Stein verschliessen (docs/claudy.md, Partie 1).
+   */
+  private fetch(item: "Holz" | "Stein"): boolean {
+    const { pathfinder } = this.game;
+    const me = this.me;
+    const source = item === "Holz" ? isTree : isStoneRock;
+    const lyingAt = pathfinder.steps(me, isItem(item));
+    const sourceAt = pathfinder.steps(me, source);
+    if (lyingAt !== null && (sourceAt === null || lyingAt <= sourceAt + HARVEST_STEPS)) return pathfinder.approach(me, isItem(item));
+    return pathfinder.work(me, source) || pathfinder.approach(me, isItem(item));
+  }
+
+  /**
+   * Wie `Chores.supply` (Material besorgen und abliefern, fehlt Holz, nimmt er Stein und umgekehrt), aber
+   * mit `fetch`: Claudy wägt ab, ob liegendes Material oder Baum und Fels näher sind. Eine eigene Kopie,
+   * damit sich die anderen Charaktere nicht ändern.
+   */
+  private supply(site: ConstructionSite): boolean {
+    const { world, pathfinder, chores } = this.game;
+    const me = this.me;
+    const held = me.item;
+    const needs = MATERIALS.filter((m) => site.needs[m] > 0);
+    // Gold gibt es nur mit Picke, und die baut die Werkstatt
+    const wantsGold = needs.includes("Gold") && this.has(Door.WORKSHOP);
+
+    if (held && site.accepts(held)) return pathfinder.work(me, (_cell, y, x) => site.contains(y, x));
+    if (wantsGold && held === "Picke") {
+      return pathfinder.work(me, isKnownVein(world, "Gold")) || pathfinder.work(me, isUnknownVein(world));
+    }
+    if (wantsGold && held === "Holz") return pathfinder.approachClearing(me, isDoor(Door.WORKSHOP));
+    if (held) {
+      chores.dumpLoad(me);
+      return true;
+    }
+    return needs.some((material) => {
+      if (material === "Gold") {
+        return wantsGold && (pathfinder.approach(me, isItem("Gold")) || pathfinder.approach(me, isItem("Picke")) || this.fetch("Holz"));
+      }
+      return this.fetch(material);
+    });
   }
 
   /** Ein Tor des eigenen Weltwunders ist aufgebrochen: Eisen besorgen und es reparieren. */
@@ -400,7 +452,7 @@ export class ClaudyBrain extends AiBrain {
    * keine erreichbare hat. Gibt true zurück, solange er damit beschäftigt ist.
    */
   private ensureWorkshops(smithy: boolean): boolean {
-    const { builder, chores } = this.game;
+    const { builder } = this.game;
     const me = this.me;
     const needed = smithy ? ([[Door.SMITHY, B.SMITHY], [Door.WORKSHOP, B.WORKSHOP]] as const) : ([[Door.WORKSHOP, B.WORKSHOP]] as const);
     for (const [door, building] of needed) {
@@ -408,7 +460,7 @@ export class ClaudyBrain extends AiBrain {
       this.intent = `Angriff: ${BUILDINGS[building].name} bauen`;
       if (me.site && me.site.building !== building) builder.cancel(me);
       if (me.site) {
-        if (!chores.supply(me, me.site)) this.wander();
+        if (!this.supply(me.site)) this.wander();
       } else if (!this.place(building, [2, 1]) && !this.clearSpaceFor(building)) {
         this.wander();
       }
@@ -435,8 +487,8 @@ export class ClaudyBrain extends AiBrain {
     } else if (held) {
       chores.dumpLoad(me);
     } else {
-      const items: readonly ItemName[] = forAttack ? ["Brechstange", "Eisen", "Picke", "Holz"] : ["Eisen", "Picke", "Holz"];
-      const found = items.some((item) => pathfinder.approach(me, isItem(item))) || pathfinder.work(me, isTree);
+      const items: readonly ItemName[] = forAttack ? ["Brechstange", "Eisen", "Picke"] : ["Eisen", "Picke"];
+      const found = items.some((item) => pathfinder.approach(me, isItem(item))) || this.fetch("Holz");
       if (!found) wander();
     }
   }
