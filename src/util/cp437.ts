@@ -15,3 +15,19 @@ const SPECIAL: Readonly<Record<string, number>> = {
 export function cp437(ch: string): number {
   return SPECIAL[ch] ?? ch.charCodeAt(0);
 }
+
+/**
+ * Die Gegenrichtung: Welches Unicode-Zeichen zeigt ein CP437-Code? Für die Konsole (`scripts/view.ts`),
+ * der Browser zeichnet die Zeichen aus dem Bitmap-Font. Die Zeichen 1 bis 31 sind im DOS-Zeichensatz
+ * Bildchen (☺ ☻ ♥ ...), keine Steuerzeichen.
+ */
+const CP437_UNICODE =
+  " ☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§▬↨↑↓→←∟↔▲▼" +
+  " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~⌂" +
+  "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐" +
+  "└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²▪ ";
+
+/** Zeichen 254 ist im DOS-Font ein kleines Quadrat; ■ ist in den meisten Konsolenschriften viel grösser, darum ▪. */
+export function cp437ToUnicode(code: number): string {
+  return CP437_UNICODE[code] ?? "?";
+}

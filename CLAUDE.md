@@ -5,6 +5,7 @@ Das Original liegt in `reference/ECONOMY.BAS` (nur lesen, nicht ändern).
 
 ## Zusammenarbeit
 
+* **Spielfelder ansehen mit `npm run view`, nicht mit Wegwerf-Skripten.** So sehen Dani und Claude dieselbe Darstellung. Brauchst du eine Information, die die Ansicht nicht zeigt, erweitere `scripts/view.ts`, statt ein einmaliges Skript zu schreiben.
 * Mit Dani auf Deutsch sprechen (er versteht auch Schweizerdeutsch und Englisch). Kurz, freundlich, ohne Floskeln.
 * Code und Kommentare im Projekt sind **deutsch**. Kommentare erklären das Warum, so dass auch ein Mensch das Projekt warten kann.
 * Das Projekt ist Danis Kindheitsprojekt. Er schätzt, wenn es sich so anfühlt, wie er es sich damals vorgestellt hat.
@@ -20,6 +21,7 @@ npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall (npm r
 npm run simulate -- --stats 100   # 100 Spielfelder mit Statistik (ca. 18 s; so wird bei uns gemessen, weniger schwankt zu stark, mehr dauert zu lange): wie viele ohne Sieger, wie viele davon festgefahren (über 3 min ohne Fortschritt)
 npm run simulate -- --map 7 [--ai 4711]   # eine Partie mit Einzelheiten (Absicht, Stillstand jeder Figur) und am Ende ein Token dieser Stelle
 npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=971a45f2"   # bis zur Stelle eines Tokens, prüft chk
+npm run view -- --state "v=1&type=demo&map=49&ai=390029&step=12092&chk=8652ba28"   # die Stelle eines Tokens in der Konsole ansehen (Karte, Figuren, Absicht, Zustand). `--view game|text|both`: game = wie im Spiel (CP437-Zeichen, VGA-Farben, ANSI, für Dani im Terminal), text = eindeutige Zeichen ohne Farben mit Zeilen- und Spaltennummern und Legende (Standard, für Claude und zum Einfügen in den Chat). `--area zeile,spalte,zeile,spalte` zeigt nur einen Ausschnitt. Im VS-Code-Terminal stimmen die Farben nur mit `terminal.integrated.minimumContrastRatio: 1` (steht in `.vscode/settings.json`), sonst färbt es Hellgrün auf Grün schwarz. Auch `--map N [--ai A] [--step S]`.
 npm run bench       # Zeit je Spielschritt auf einem Kern (Spielfeld 19 = lange Partie ohne Sieger, 1 bis 3 normal); `-- 5 8` für eigene Spielfelder
 npm test            # schnelle Prüfungen (scripts/checks.ts: Token, Prüfsumme, Springen) und Regressionstest: 8 feste Partien gegen test/golden.json (zusammen ca. 10 s: `scripts/parallel.ts` rechnet die Partien parallel, `SIM_THREADS=4` begrenzt die Threads). Jeder Skriptlauf (`scripts/run-ts.mjs`) endet mit einer Zeile `[Datum Uhrzeit, Dauer x s]`
 npm test -- --update  # neuen Sollstand speichern, nur nach bewusster Verhaltensänderung
