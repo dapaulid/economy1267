@@ -1,7 +1,7 @@
 import { Color, Glyph } from "../core/charset";
 import type { Cell } from "../core/screen";
 import type { ConstructionSite } from "./construction-site";
-import type { HeldItem } from "./tiles";
+import type { HeldItem, ItemName } from "./tiles";
 
 /**
  * Das "Gehirn" einer Figur. Es wird in festen Abständen aufgerufen und
@@ -19,6 +19,15 @@ export interface Brain {
   onRaid?(): void;
 }
 
+/**
+ * Was am Ende einer Arbeit herauskommt. Bewusst Daten statt einer Funktion, damit sich eine laufende
+ * Arbeit speichern lässt (`Actions.finishWork` führt es aus).
+ */
+export type WorkOutcome =
+  | { kind: "yield"; item: ItemName } // Ertrag am Ziel ablegen: Holz (Baum), Weizen (Acker), Stein (grauer Fels)
+  | { kind: "mine" } // Berg angeschlagen: Stein oder das Metall der Ader
+  | { kind: "water" }; // Wasser geschöpft: die Figur trägt es
+
 /** Eine laufende Arbeit: Baum fällen, Stein hauen, Wasser schöpfen ... */
 export interface Work {
   /** "Zeile,Spalte" des Ziels, damit nicht zwei Figuren dasselbe bearbeiten. */
@@ -29,10 +38,8 @@ export interface Work {
   cell: Cell;
   /** Anzahl Arbeitstakte bis zum Ergebnis. */
   ticks: number;
-  /** Was passiert, wenn die Arbeit fertig ist. */
-  done: () => void;
-  /** Wasser schöpfen: Ton statt Schlag-Animation. */
-  water: boolean;
+  /** Was passiert, wenn die Arbeit fertig ist. Wasser schöpfen hat Ton statt Schlag-Animation. */
+  outcome: WorkOutcome;
   progress: number;
   /** Spielzeit des nächsten Takts. */
   nextAt: number;

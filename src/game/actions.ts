@@ -5,7 +5,7 @@ import { Door } from "./buildings";
 import type { Builder } from "./builder";
 import { ITEMS, Tiles, type HeldItem, type ItemName } from "./tiles";
 import { isMaterial } from "./construction-site";
-import type { Unit } from "./units";
+import type { Unit, Work, WorkOutcome } from "./units";
 import type { World } from "./world";
 
 /** Ereignisse, auf die das Spiel von aussen reagiert. */
@@ -167,19 +167,17 @@ export class Actions {
       return;
     }
 
-    const yields = (item: ItemName) => () => world.putItem(row, col, item);
-
     if (Tiles.isTree(cell)) {
-      this.startWork(unit, row, col, WORK_TICKS.HEAVY, yields("Holz"));
+      this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "yield", item: "Holz" });
     } else if (cell.ch === Glyph.FIELD_RIPE) {
-      this.startWork(unit, row, col, WORK_TICKS.HEAVY, yields("Weizen"));
+      this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "yield", item: "Weizen" });
     } else if (Tiles.isRock(cell, Color.DARK_GRAY)) {
-      this.startWork(unit, row, col, WORK_TICKS.HEAVY, yields("Stein"));
+      this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "yield", item: "Stein" });
     } else if (Tiles.isRock(cell, Color.BROWN) && unit.item === "Picke") {
       unit.item = null; // die Picke hält nur einen Schlag
-      this.startWork(unit, row, col, WORK_TICKS.HEAVY, () => this.mine(row, col));
+      this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "mine" });
     } else if (Tiles.isRock(cell, Color.BLUE) && !unit.item) {
-      this.startWork(unit, row, col, WORK_TICKS.WATER, () => (unit.item = "Wasser"), true);
+      this.startWork(unit, row, col, WORK_TICKS.WATER, { kind: "water" });
     } else if (cell.ch === Glyph.GATE && unit.item === "Brechstange") {
       screen.grass(row, col);
       unit.item = null;
@@ -220,10 +218,26 @@ export class Actions {
 
   // ---- Arbeit ---------------------------------------------------------------------
 
-  private startWork(unit: Unit, row: number, col: number, ticks: number, done: () => void, water = false): void {
+  private startWork(unit: Unit, row: number, col: number, ticks: number, outcome: WorkOutcome): void {
     const cell = this.world.screen.get(row, col);
     if (!cell) return;
-    unit.work = { key: `${row},${col}`, row, col, cell, ticks, done, water, progress: 0, nextAt: 0 };
+    unit.work = { key: `${row},${col}`, row, col, cell, ticks, outcome, progress: 0, nextAt: 0 };
+  }
+
+  /** Das Ergebnis einer fertigen Arbeit. */
+  private finishWork(unit: Unit, work: Work): void {
+    const { outcome } = work;
+    switch (outcome.kind) {
+      case "yield":
+        this.world.putItem(work.row, work.col, outcome.item);
+        break;
+      case "mine":
+        this.mine(work.row, work.col);
+        break;
+      case "water":
+        unit.item = "Wasser";
+        break;
+    }
   }
 
   /** Lässt die laufende Arbeit einer Figur einen Takt weiterlaufen. */
@@ -236,8 +250,8 @@ export class Actions {
 
     if (work.progress >= work.ticks) {
       unit.work = null;
-      work.done();
-    } else if (work.water) {
+      this.finishWork(unit, work);
+    } else if (work.outcome.kind === "water") {
       world.sound.beep(500 + work.progress * 50, 0.05);
     } else if (work.progress % 2) {
       // Schlag-Animation: das Ziel blinkt als Strich

@@ -82,7 +82,7 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 
 **Geplant: Spielstände speichern und laden** (mit Dani besprochen, in dieser Reihenfolge):
 1. ~~Token mit Prüfsumme~~ (fertig).
-2. **Laufende Arbeit in Daten umbauen.** `Unit.work.done` ist heute eine Funktion (Closure) und lässt sich nicht speichern. Drei Arten gibt es in `game/actions.ts`: Ertrag legen (Holz, Weizen, Stein), Berg anschlagen (`mine`), Wasser schöpfen. Als Daten (`{art: ...}`) abbilden. Reines Refactoring: `npm test` muss unverändert bestehen.
+2. ~~Laufende Arbeit in Daten umbauen~~ (fertig, 18.12.2026): `Work.outcome` (`WorkOutcome`: `yield` mit Ware, `mine`, `water`) statt einer Funktion, ausgeführt von `Actions.finishWork`.
 3. **`GameState`:** reine Daten-Schicht (Interfaces ohne Methoden) plus `Game.save()` / `Game.load()`, dazu ein Codec für den Bildschirm (Palette plus Lauflängenkodierung; Spielfeld sind 78 x 18 = 1404 Zellen). Zum Zustand gehören auch das versteckte Gedächtnis der KI (`raidAt`, `zone`, `rejected`), der Zähler des Zufalls (`Rng`, Zustand herausgeben), der `ProgressWatch` und Stellen, an denen dasselbe Objekt zweimal hängt (z.B. `plot` in `world.plots` und in der Baustelle: Verbindung beim Laden erhalten). Ein **Rundlauf-Test** in `npm test` (speichern, laden, weiterrechnen, mit durchgehendem Lauf vergleichen, an vielen Stellen, alle 8 Spielfelder) fängt vergessene Felder ab.
 4. **Automatische Spielstände alle ca. 10 s** im Speicher und der Zeitstrahl, der damit live beim Ziehen reagiert (heute: neu rechnen, ca. 6 ms pro Spielsekunde, 10 Minuten zurück dauern ca. 3 s).
 
