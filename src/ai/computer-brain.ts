@@ -8,7 +8,7 @@ import type { Player } from "../game/units";
 import type { Wonder } from "../game/wonder";
 import { pick } from "../util/random";
 import { DIRECTIONS } from "./pathfinder";
-import { AiBrain } from "./ai-brain";
+import { AiBrain, type AiBrainState } from "./ai-brain";
 import type { BuildStep, Personality } from "./personality";
 import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
 
@@ -31,11 +31,23 @@ const STOCK_LIMIT = 6;
  * Ein Vorhaben, an dem die KI festhält, statt in jedem Gedanken neu zu entscheiden.
  * Reine Daten, damit man es später speichern kann. Bisher gibt es nur das Liefern.
  */
-interface Goal {
+export interface Goal {
   kind: "Liefern";
   item: string;
   /** Seit wann der Weg zum Ziel versperrt ist (Spielzeit), oder null, wenn er frei ist. */
   blockedSince: number | null;
+}
+
+/** Gedächtnis eines Computerspielers als reine Daten (zum Speichern, siehe `game-state.ts`). */
+export interface ComputerBrainState extends AiBrainState {
+  personality: string;
+  buildOrder: BuildStep[];
+  raidAt: number;
+  patienceUntil: number;
+  rejected: number[];
+  clearingFor: { item: string; since: number } | null;
+  goal: Goal | null;
+  avoid: [string, number][];
 }
 
 /**
@@ -58,7 +70,7 @@ export class ComputerBrain extends AiBrain {
   /** Frühester Zeitpunkt des nächsten Überfalls (nur für Räuber). */
   private raidAt: number;
   /** Bis dahin wartet ein Räuber, ob der Gegner die Produktionsgebäude für ihn baut. */
-  private readonly patienceUntil: number;
+  private patienceUntil: number;
   /** Bauplätze, die sich als nicht freiräumbar erwiesen haben. */
   private readonly rejected = new Set<number>();
   /**
@@ -75,13 +87,39 @@ export class ComputerBrain extends AiBrain {
   constructor(
     game: Game,
     private readonly me: Player,
-    private readonly personality: Personality,
-    private readonly buildOrder: readonly BuildStep[],
+    readonly personality: Personality,
+    readonly buildOrder: readonly BuildStep[],
   ) {
     super(game, me);
     this.label = `COMPUTER: ${personality.name}`;
     this.raidAt = game.world.time + TIMING.RAID_START;
     this.patienceUntil = game.world.time + TIMING.PATIENCE;
+  }
+
+  override save(): ComputerBrainState {
+    return {
+      ...super.save(),
+      personality: this.personality.name,
+      buildOrder: this.buildOrder.map(([door, building]) => [door, building] as BuildStep),
+      raidAt: this.raidAt,
+      patienceUntil: this.patienceUntil,
+      rejected: [...this.rejected],
+      clearingFor: this.clearingFor && { ...this.clearingFor },
+      goal: this.goal && { ...this.goal },
+      avoid: [...this.avoid],
+    };
+  }
+
+  override load(state: ComputerBrainState): void {
+    super.load(state);
+    this.raidAt = state.raidAt;
+    this.patienceUntil = state.patienceUntil;
+    this.rejected.clear();
+    for (const key of state.rejected) this.rejected.add(key);
+    this.clearingFor = state.clearingFor && { ...state.clearingFor };
+    this.goal = state.goal && { ...state.goal };
+    this.avoid.clear();
+    for (const [item, until] of state.avoid) this.avoid.set(item, until);
   }
 
   onRaid(): void {

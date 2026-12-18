@@ -1,6 +1,12 @@
 import { TIMING } from "../config";
 import type { Game } from "../game/game";
 import type { Brain, Unit } from "../game/units";
+
+/** Gedächtnis eines KI-Gehirns als reine Daten (zum Speichern, siehe `game-state.ts`). */
+export interface AiBrainState {
+  intent: string;
+  breakoutUntil: number;
+}
 import { pick } from "../util/random";
 import { DIRECTIONS } from "./pathfinder";
 
@@ -32,6 +38,17 @@ export abstract class AiBrain implements Brain {
   think(): void {
     if (this.breakOut()) return;
     this.decide();
+  }
+
+  /** Das Gedächtnis als Daten. */
+  save(): AiBrainState {
+    return { intent: this.intent, breakoutUntil: this.breakoutUntil };
+  }
+
+  /** Setzt das Gedächtnis aus gespeicherten Daten. */
+  load(state: AiBrainState): void {
+    this.intent = state.intent;
+    this.breakoutUntil = state.breakoutUntil;
   }
 
   /** Was die Figur in diesem Gedanken tut. Setzt `intent`. */

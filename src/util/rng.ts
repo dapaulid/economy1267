@@ -1,3 +1,5 @@
+import type { Random } from "./random";
+
 /**
  * Kleiner Pseudozufallsgenerator mit Startwert (mulberry32).
  *
@@ -5,7 +7,8 @@
  * im Menü. Der Computerspieler benutzt im Browser bewusst `Math.random` (siehe `Random`), damit er variiert.
  */
 export class Rng {
-  private state: number;
+  /** Der ganze Zustand des Generators. Wer ihn speichert und wieder setzt, bekommt dieselbe Zahlenfolge. */
+  state: number;
 
   constructor(seed: number) {
     this.state = seed >>> 0;
@@ -25,7 +28,7 @@ export class Rng {
   }
 
   /** Dieselbe Zahlenfolge als Funktion, passend für `Random`. */
-  asRandom(): () => number {
-    return () => this.next();
+  asRandom(): Random {
+    return Object.assign(() => this.next(), { rng: this });
   }
 }

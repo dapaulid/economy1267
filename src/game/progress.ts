@@ -3,7 +3,7 @@ import type { Unit } from "./units";
 import type { World } from "./world";
 
 /** Woran man Fortschritt erkennt, dazu seit wann alles gleich ist. */
-interface Snapshot {
+export interface Snapshot {
   item: string;
   work: string;
   /** Gebäude der Baustelle des Chefs, -1 ohne Baustelle. */
@@ -14,6 +14,12 @@ interface Snapshot {
   forests: number;
   wonders: number;
   since: number;
+}
+
+/** Was sich die Beobachtung zu einer Figur merkt, als reine Daten (zum Speichern). */
+export interface ProgressState {
+  last: Snapshot | null;
+  trail: { at: number; moves: { time: number; cell: number }[] } | null;
 }
 
 /**
@@ -30,6 +36,29 @@ export class ProgressWatch {
   private readonly trails = new Map<Unit, { at: number; moves: { time: number; cell: number }[] }>();
 
   constructor(private readonly world: World) {}
+
+  /** Das Gedächtnis als Daten, pro Figur (Reihenfolge von `world.units`). */
+  save(): ProgressState[] {
+    return this.world.units.map((unit) => {
+      const last = this.last.get(unit);
+      const trail = this.trails.get(unit);
+      return {
+        last: last ? { ...last } : null,
+        trail: trail ? { at: trail.at, moves: trail.moves.map((m) => ({ ...m })) } : null,
+      };
+    });
+  }
+
+  /** Setzt das Gedächtnis aus gespeicherten Daten. */
+  load(states: readonly ProgressState[]): void {
+    this.last.clear();
+    this.trails.clear();
+    this.world.units.forEach((unit, i) => {
+      const state = states[i];
+      if (state?.last) this.last.set(unit, { ...state.last });
+      if (state?.trail) this.trails.set(unit, { at: state.trail.at, moves: state.trail.moves.map((m) => ({ ...m })) });
+    });
+  }
 
   /** Nach jedem Spielschritt aufrufen. */
   update(): void {

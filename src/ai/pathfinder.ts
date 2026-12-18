@@ -18,7 +18,7 @@ export const DIRECTIONS: readonly (readonly [number, number])[] = [
 const HOLD_WINDOW = 2000;
 
 /** Das Zielfeld, das eine Figur zuletzt angesteuert hat, und wann. */
-interface Target {
+export interface Target {
   row: number;
   col: number;
   time: number;
@@ -65,6 +65,23 @@ export class Pathfinder {
     private readonly world: World,
     private readonly actions: Actions,
   ) {}
+
+  /** Das Gedächtnis als Daten: pro Figur (Reihenfolge von `units`) das zuletzt angesteuerte Zielfeld. */
+  save(units: readonly Unit[]): (Target | null)[] {
+    return units.map((unit) => {
+      const target = this.targets.get(unit);
+      return target ? { ...target } : null;
+    });
+  }
+
+  /** Setzt das Gedächtnis aus gespeicherten Daten (`units` in derselben Reihenfolge wie beim Speichern). */
+  load(units: readonly Unit[], targets: readonly (Target | null)[]): void {
+    this.targets.clear();
+    units.forEach((unit, i) => {
+      const target = targets[i];
+      if (target) this.targets.set(unit, { ...target });
+    });
+  }
 
   /** Läuft zum nächsten passenden Feld und betritt es (Gegenstand aufheben, Tür benutzen). */
   approach(unit: Unit, match: CellMatch): boolean {

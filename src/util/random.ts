@@ -5,7 +5,10 @@
  * Im Browser ist das `Math.random` (jede Partie ist anders). Tests und die Simulation
  * übergeben eine Quelle mit festem Startwert (siehe `Rng.next`), damit Partien nachspielbar sind.
  */
-export type Random = () => number;
+export type Random = (() => number) & {
+  /** Der Generator dahinter, falls er seinen Zustand herausgibt (zum Speichern, siehe `Rng.asRandom`). `Math.random` hat keinen. */
+  readonly rng?: { state: number };
+};
 
 /**
  * Mischt eine Liste zufällig (Fisher-Yates) und liefert eine Kopie (das Original bleibt unverändert).
