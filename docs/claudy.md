@@ -15,6 +15,19 @@ Eine Aufzeichnung enthält nur die Tasten der Menschen, Claudy wird beim Nachspi
 darum nur für den Stand des Spiels, in dem sie entstand. Ändert sich Claudy, weicht das
 Nachspielen ab (`⚠ weicht ab ab Minute N`). Darum vor einer Änderung an Claudy ansehen.
 
+## Claudy unter den Regeln von Version 2.0 (Gold ins Weltwunder)
+
+Die Aufzeichnungen der Partien 1 und 2 stammen aus Version 1.0 und lassen sich mit 2.0 nicht mehr nachspielen.
+
+Turnier `--claudy 100` (Siege / Niederlagen / offen, Siegquote ohne offene gegen Baumeister / Boomer / Räuber):
+
+* Ohne Anpassung (wartet am Weltwunder wie unter der Countdown-Regel): 0 / 68 / 132.
+* Gold und Diamant ins Weltwunder bringen (`fillWonder`), durchs heile Tor auch bei kaputtem zweitem, Gold klauen nur mit eigenem Weltwunder, Tore nur angreifen, wenn der Gegner mindestens gleich viel Gold hat, Diamant-Tore nicht angreifen: 121 / 23 / 56 (79 / 82 / 100 %).
+* Eisen fürs Weltwunder im Burghof lagern, wenn er eine Burg hat (der Räuber hob liegendes Eisen auf und schmiedete Brechstangen daraus, Spielfeld 54): 119 / 23 / 58, kaum Unterschied.
+* Verworfen: Tore erst ab 7 Gold des Gegners angreifen (120 / 28 / 52) oder nie (116 / 31 / 53); ein Haus wie der Baumeister (82 / 56 / 62, viel langsamer); Weltwunder-Fundamente des Gegners nicht mehr zerstören (119 / 44 / 37).
+
+Offen: Gegen den Räuber bleiben fast zwei Drittel der Partien offen. Beide zerstören sich gegenseitig die Fundamente, das Eisen geht aus, und Claudy verliert viel Zeit mit "Platz räumen für Weltwunder". Gegen Baumeister und Boomer verliert Claudy vor allem gegen schnelle Diamanten (10 Gold mit Diamant nach 8 bis 13 min). Ziel bleibt 90 % der entschiedenen Partien gegen jeden Charakter.
+
 ## Regel: Einmauern bleibt erlaubt
 
 Wer etwas trägt und rundherum (3×3) kein freies Feld hat, kann nicht ablegen. Mit vollen Händen kann er auch
