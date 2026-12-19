@@ -24,8 +24,6 @@ export const TIMING = {
   WORK_TICK: 150,
   /** So lange wächst ein Setzling zum Baum. */
   SAPLING_GROW: 30_000,
-  /** So lange muss ein Weltwunder gehalten werden, um zu gewinnen. */
-  WONDER_HOLD: 120_000,
   /** Abstand zwischen zwei Schritten eines Computerspielers. Grösser = gemütlicher. */
   COMPUTER_STEP: 220,
   /** Abstand zwischen zwei Schritten eines Arbeiters. */

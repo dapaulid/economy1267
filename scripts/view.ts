@@ -178,6 +178,8 @@ function textSymbol(cell: Cell, units: ReadonlyMap<number, Unit>, row: number, c
     if (FIELD_SYMBOL[cell.ch]) return FIELD_SYMBOL[cell.ch];
   } else if (BLOCKS.includes(cell.ch)) {
     return WALL_SYMBOL[BLOCKS.indexOf(cell.ch)];
+  } else if (cell.ch === Glyph.ORE || cell.ch === Glyph.SUN) {
+    return cell.fg === Color.YELLOW ? "◊" : "○"; // Goldplatz im Weltwunder: gefüllt oder leer
   }
   return cp437ToUnicode(cell.ch);
 }
@@ -205,7 +207,7 @@ const LEGEND = [
   "Legende:  1 2 Spieler (blau, rot)   a b Arbeiter von 1, 2   ♠ Baum   τ Setzling   ░▒▥ Acker (frisch, wächst, reif)   ◘ Tor   ▣ Fundament",
   "          █▀▄ Fels (Stein)   ▲▴ Berg (Erz, Gold)   ≈~ Teich   ‼ Holz   ▪ Stein   ¡ Wasser   ┬ Picke   ƒ Brechstange   ♦ Eisen   ◊ Gold",
   "          # Weizen   § Schwein   c Wurst   Buchstaben = Türen: S Schmiede, f Acker, s Stall, m Metzgerei, w Haus, v Försterei, p Werkstatt",
-  "          Leer = Gras. Gebäude: ▓▔▁ Wand, ╔═╗║ Rahmen; Zäune wie im Spiel (+ - |). ☻ im Gehege = Schwein.",
+  "          Leer = Gras. Gebäude: ▓▔▁ Wand, ╔═╗║ Rahmen; Zäune wie im Spiel (+ - |). ☻ im Gehege = Schwein. Weltwunder: ◊ Gold, ○ leerer Goldplatz.",
 ];
 
 // ---- Figuren und Zustand -----------------------------------------------------------------
@@ -233,7 +235,7 @@ function describe(game: Game): string[] {
   lines.push(`Am Boden: ${lying || "nichts"}   Bäume ${tally.trees}   Weltwunder ${world.wonders.length}`);
   for (const wonder of world.wonders) {
     const gates = wonder.gates.map((g) => `${g.row},${g.col} ${world.screen.get(g.row, g.col)?.ch === Glyph.GATE ? "heil" : "kaputt"}`).join(", ");
-    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: Tore ${gates}; Countdown steht bei ${Math.ceil(wonder.remaining / 1000)} s${wonder.held ? " (läuft)" : " (steht still)"}`);
+    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: Tore ${gates}; ${wonder.gold} Gold`);
   }
   return lines;
 }

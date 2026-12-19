@@ -1,6 +1,14 @@
 # Wonder & Diamonds Update (Entwurf)
 
-Regelentwurf vom 19.12.2026, gemeinsam von Dani und Claude. Noch nicht umgesetzt.
+Regelentwurf vom 19.12.2026, gemeinsam von Dani und Claude. Wird in Version 2.0 umgesetzt, in Teilen.
+
+## Stand der Umsetzung
+
+1. **Weltwunder neu** (fertig): Aussehen, 10 Goldplätze, Sieg mit 10 Gold, Kosten 10 Holz, 10 Stein, 2 Eisen. Die Computer (ausser Claudy) schürfen Gold, wenn ihr Weltwunder steht, und greifen nur an, wenn der Gegner mindestens so viel Gold hat. Gemessen (`--stats 100`): 55 von 100 Partien ohne Sieger nach 30 min (vorher 6), die meisten mit 5 bis 9 Gold. Zu langsam, weil der Spieler allein schürft und das Holz für die Picken ausgeht. Das sollen die Arbeiter in Teil 3 ändern.
+2. Klauen (offen)
+3. Arbeiter schürfen (offen)
+4. Diamanten (offen)
+5. Messen, Balancing, Claudy (offen)
 
 ![Vorschau des Weltwunders mit Goldplätzen und Diamant](img/wonder-draft.png)
 

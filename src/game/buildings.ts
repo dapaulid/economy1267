@@ -15,7 +15,8 @@ export interface BuildingSpec {
   name: string;
   wood: number;
   stone: number;
-  gold: number;
+  /** Eisen (nur das Weltwunder; seine Tore sind aus Eisen). */
+  iron: number;
   /**
    * Grundriss relativ zum Bauherrn. Der Bauherr steht unterhalb des Eingangs,
    * darum sind die Zeilen negativ (-1 = die Zeile direkt über ihm).
@@ -55,7 +56,7 @@ const rowsOf = (rows: number[], col: number, text: string, fg: number, bg: numbe
 
 export const BUILDINGS: readonly BuildingSpec[] = [
   { // Schmiede: Eisen -> Brechstange
-    name: "Schmiede", wood: 2, stone: 3, gold: 0, door: Door.SMITHY, extraCells: [],
+    name: "Schmiede", wood: 2, stone: 3, iron: 0, door: Door.SMITHY, extraCells: [],
     area: { top: -3, bottom: -1, left: -3, right: 3 },
     parts: [
       [-1, -3, "╚══ ═══", 8, 6], ...wall([-2, -3], -3, 8, 6),
@@ -64,7 +65,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
   },
   { // Burg: Türme und Mauern mit Tor, das nur der Besitzer passiert.
     // Das Aussehen stammt aus dem alten Spiel ISLAND.BAS (Routine "schloss").
-    name: "Burg", wood: 1, stone: 5, gold: 0, door: null, extraCells: [],
+    name: "Burg", wood: 1, stone: 5, iron: 0, door: null, extraCells: [],
     area: { top: -5, bottom: -1, left: -6, right: 6 },
     parts: [
       // Türme oben und unten (rot), Mauer dazwischen (grau). Das Tor (Mitte, unten) setzt Builder.finish.
@@ -77,7 +78,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     ],
   },
   { // Acker: dreimal giessen, dann Weizen ernten
-    name: "Acker", wood: 2, stone: 1, gold: 0, door: Door.FARM, extraCells: [],
+    name: "Acker", wood: 2, stone: 1, iron: 0, door: Door.FARM, extraCells: [],
     area: { top: -4, bottom: -1, left: -2, right: 5 },
     parts: [
       [-1, -2, "╚═ ═", 6, 7], [-1, 2, "═ ═╝", 6, 2],
@@ -86,7 +87,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     ],
   },
   { // Schweinestall: Weizen -> Schwein
-    name: "Schweinestall", wood: 3, stone: 1, gold: 0, door: Door.STY, extraCells: [],
+    name: "Schweinestall", wood: 3, stone: 1, iron: 0, door: Door.STY, extraCells: [],
     area: { top: -4, bottom: -1, left: -2, right: 5 },
     parts: [
       [-1, -2, "╚═ ═", 8, 7], [-1, 2, "═══╝", 6, 2], // Zaun ganz geschlossen: Schweine kommen nur durch die Tür heraus
@@ -95,7 +96,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     ],
   },
   { // Metzgerei: Schwein -> Wurst
-    name: "Metzgerei", wood: 3, stone: 2, gold: 0, door: Door.BUTCHER, extraCells: [[-4, 2]],
+    name: "Metzgerei", wood: 3, stone: 2, iron: 0, door: Door.BUTCHER, extraCells: [[-4, 2]],
     area: { top: -3, bottom: -1, left: -3, right: 3 },
     parts: [
       [-1, -3, "╚══ ═══", 0, 7], ...wall([-2, -3], -3, 0, 7),
@@ -104,7 +105,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     ],
   },
   { // Haus: eine Wurst ergibt einen Arbeiter
-    name: "Haus", wood: 3, stone: 2, gold: 0, door: Door.HOUSE, extraCells: [],
+    name: "Haus", wood: 3, stone: 2, iron: 0, door: Door.HOUSE, extraCells: [],
     area: { top: -3, bottom: -1, left: -2, right: 2 },
     parts: [
       [-1, -2, "╚═ ┴╝", 8, 6], [-2, -2, "║███║", 8, 6],
@@ -113,7 +114,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     ],
   },
   { // Försterei: Wasser -> Setzling
-    name: "Försterei", wood: 0, stone: 3, gold: 0, door: Door.FORESTER, extraCells: [],
+    name: "Försterei", wood: 0, stone: 3, iron: 0, door: Door.FORESTER, extraCells: [],
     area: { top: -4, bottom: -1, left: -3, right: 5 },
     parts: [
       [-1, -3, "╚══ ═", 0, 6], [-1, 2, "═ ═╝", 0, 2],
@@ -122,18 +123,23 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     ],
   },
   { // Werkstatt: Holz -> Picke
-    name: "Werkstatt", wood: 2, stone: 1, gold: 0, door: Door.WORKSHOP, extraCells: [],
+    name: "Werkstatt", wood: 2, stone: 1, iron: 0, door: Door.WORKSHOP, extraCells: [],
     area: { top: -3, bottom: -1, left: -3, right: 3 },
     parts: [
       [-1, -3, "╚══ ═══", 6, 7], ...wall([-2, -3], -3, 6, 7),
       ...rowsOf([-2, -3], -2, "██████", 8, 0),
     ],
   },
-  { // Weltwunder: Ziel des Spiels
-    name: "Weltwunder", wood: 8, stone: 8, gold: 4, door: null, extraCells: [], gates: [-2, 2],
+  { // Weltwunder: Ziel des Spiels. Säulen mit Stufen und rotem Dach (Entwurf mit Dani, docs/wonder-diamonds.md).
+    // Die Goldplätze (braune Rauten, wenn leer) stehen in `GOLD_SLOTS` (wonder.ts) und zeichnet `Wonder.paint`.
+    // Volle Blöcke nie auf grünem Grund, sonst hielte das Spiel sie für Fels (die roten ▄ am Dachrand wie bei der Burg).
+    name: "Weltwunder", wood: 10, stone: 10, iron: 2, door: null, extraCells: [], gates: [-2, 2],
     area: { top: -5, bottom: -1, left: -4, right: 4 },
-    parts: ["    ▄    ", "  ▄███▄  ", "▄███████▄", "█████████", "██ ███ ██"].map(
-      (s, i): Part => [i - 5, -4, s, 14, 2],
-    ),
+    parts: [
+      [-4, -2, "▄", 4, 2], [-4, -1, "███", 4, 4], [-4, 2, "▄", 4, 2], // Dach oben (Spitze zeichnet paint)
+      [-3, -4, "▄", 4, 2], [-3, -3, "███████", 4, 4], [-3, 4, "▄", 4, 2], // Dach unten
+      [-2, -4, "║║║║║║║║║", 8, 7], // Säulengang
+      [-1, -4, "▀▀▀▀▀▀▀▀▀", 8, 7], // Stufen (die Tore setzt Builder.finish)
+    ],
   },
 ];

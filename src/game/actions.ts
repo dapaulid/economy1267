@@ -45,7 +45,14 @@ export class Actions {
       if (item) unit.item = item;
       this.stepTo(unit, row, col, null);
     } else if (cell.ch === Glyph.GATE && cell.fg === unit.color) {
-      this.stepTo(unit, row, col, cell); // eigenes Tor: durchgehen und merken
+      // Mit Gold ins eigene Weltwunder: Es füllt einen Goldplatz. Sonst durchgehen und das Tor merken.
+      const wonder = this.world.wonderAt(row, col);
+      if (wonder && !wonder.complete && this.exchange(unit, "Gold", null)) {
+        wonder.gold++;
+        wonder.paint(this.world.screen);
+        return;
+      }
+      this.stepTo(unit, row, col, cell);
     } else if (Tiles.isDoorCell(cell)) {
       this.enterDoor(unit, String.fromCharCode(cell.ch), row, col);
     }

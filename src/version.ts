@@ -6,7 +6,7 @@
  * Bei einem neuen Stand hier und in package.json erhöhen und den Commit mit `v<Version>` taggen.
  * `scripts/checks.ts` prüft, dass package.json dazu passt.
  */
-export const GAME_VERSION = "1.0";
+export const GAME_VERSION = "2.0";
 
 /**
  * Hinweis für eine abweichende Prüfsumme: Stammt das Token oder die Aufzeichnung aus einer anderen

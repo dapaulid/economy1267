@@ -1,10 +1,10 @@
 import type { ItemName } from "./tiles";
 
 /** Baumaterial, das auf einer Baustelle abgeliefert wird. */
-export type Material = "Holz" | "Stein" | "Gold";
+export type Material = "Holz" | "Stein" | "Eisen";
 
 /** Reihenfolge, in der Material gesucht und angezeigt wird. */
-export const MATERIALS: readonly Material[] = ["Holz", "Stein", "Gold"];
+export const MATERIALS: readonly Material[] = ["Holz", "Stein", "Eisen"];
 
 /** Ist der Gegenstand ein Baumaterial? */
 export function isMaterial(item: string): item is Material {

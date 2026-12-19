@@ -1,5 +1,4 @@
 import { Color, Glyph } from "../core/charset";
-import { TIMING } from "../config";
 import { B, BUILDINGS } from "./buildings";
 import { ConstructionSite, type CellPos } from "./construction-site";
 import type { Placement } from "./placement";
@@ -74,7 +73,7 @@ export class Builder {
     player.site = new ConstructionSite(building, row - 1, col, cells, plot, {
       Holz: cheap ? 1 : spec.wood,
       Stein: cheap ? 1 : spec.stone,
-      Gold: spec.gold,
+      Eisen: spec.iron,
     });
     world.sound.beep(200, 0.4);
   }
@@ -113,7 +112,9 @@ export class Builder {
     if (site.building === B.STY) registerSty(world, site.row, site.col);
     if (site.building === B.WONDER) {
       const gates = (spec.gates ?? [0]).map((offset) => ({ row: site.row, col: site.col + offset }));
-      world.wonders.push(new Wonder(player, gates, TIMING.WONDER_HOLD));
+      const wonder = new Wonder(player, gates, site.row, site.col);
+      wonder.paint(world.screen);
+      world.wonders.push(wonder);
     }
     for (let i = 0; i < 8; i++) world.sound.beep(3000, 0.04, i * 0.15);
   }

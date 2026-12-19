@@ -77,10 +77,10 @@ interface Result {
   note: string;
 }
 
-/** Eine Zeile zum Stand einer Partie: Weltwunder (Countdown, Tore) und die Absicht der Spieler. */
+/** Eine Zeile zum Stand einer Partie: Weltwunder (Gold, Tore) und die Absicht der Spieler. */
 function note(game: Game): string {
   const { world } = game;
-  const wonders = world.wonders.map((w) => `Wunder ${w.owner.index + 1}: ${w.held ? "heil" : "Tor kaputt"}, noch ${Math.ceil(w.remaining / 1000)} s`);
+  const wonders = world.wonders.map((w) => `Wunder ${w.owner.index + 1}: ${w.intact ? "heil" : "Tor kaputt"}, ${w.gold} Gold`);
   const intents = world.players.map((p) => `${p.index + 1}: ${p.brain?.intent ?? "-"}`);
   return `${wonders.join("; ") || "kein Weltwunder"} | ${intents.join(" | ")}`;
 }

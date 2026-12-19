@@ -5,6 +5,7 @@ import { Color } from "../core/charset";
 import type { Cell } from "../core/screen";
 import { Tiles } from "../game/tiles";
 import type { Player, SpaceWanted, Unit } from "../game/units";
+import type { Metal } from "../game/world-generator";
 import { isDoor, isItem, isKnownVein, isPond, isStoneRock, isTree, isUnknownVein } from "./predicates";
 
 /** So kurz muss es her sein, dass ein Spieler einen Bauplatz gebraucht hat, damit Arbeiter ihn noch räumen. */
@@ -26,39 +27,50 @@ export class Chores {
    * solange irgendetwas Benötigtes beschaffbar ist.
    */
   supply(unit: Unit, site: ConstructionSite): boolean {
-    const { world, pathfinder } = this.game;
+    const { pathfinder } = this.game;
     const held = unit.item;
     const needs = MATERIALS.filter((m) => site.needs[m] > 0);
-    // Gold gibt es nur mit Picke, und die baut die Werkstatt
-    const wantsGold = needs.includes("Gold") && world.screen.count(isDoor(Door.WORKSHOP)) > 0;
+    // Eisen gibt es nur mit Picke, und die baut die Werkstatt
+    const wantsIron = needs.includes("Eisen") && this.hasWorkshop();
 
     if (held && site.accepts(held)) return pathfinder.work(unit, (_cell, y, x) => site.contains(y, x));
-
-    if (wantsGold && held === "Picke") {
-      // erst die bekannte Goldader, sonst einen noch unerforschten Berg anschlagen
-      return pathfinder.work(unit, isKnownVein(world, "Gold")) || pathfinder.work(unit, isUnknownVein(world));
-    }
-    if (wantsGold && held === "Holz") return pathfinder.approachClearing(unit, isDoor(Door.WORKSHOP));
+    if (wantsIron && (held === "Picke" || held === "Holz")) return this.fetchMetal(unit, "Eisen");
     if (held) {
       this.dumpLoad(unit);
       return true;
     }
 
     return needs.some((material) => {
-      if (material === "Gold") {
-        return (
-          wantsGold &&
-          (pathfinder.approach(unit, isItem("Gold")) ||
-            pathfinder.approach(unit, isItem("Picke")) ||
-            pathfinder.approach(unit, isItem("Holz")) ||
-            pathfinder.work(unit, isTree))
-        );
-      }
+      if (material === "Eisen") return wantsIron && this.fetchMetal(unit, "Eisen");
       return (
         pathfinder.approach(unit, isItem(material)) ||
         pathfinder.work(unit, material === "Holz" ? isTree : isStoneRock)
       );
     });
+  }
+
+  /** Steht irgendwo eine Werkstatt (Picken)? */
+  hasWorkshop(): boolean {
+    return !this.game.world.screen.absent(isDoor(Door.WORKSHOP).looks!);
+  }
+
+  /**
+   * Ein Schritt, um ein Metall zu besorgen: Liegt eines, aufheben. Sonst eine Picke (liegende oder aus Holz
+   * in der Werkstatt) und damit erst die bekannte Ader, sonst einen unerforschten Berg anschlagen. Das Metall
+   * liefert der Aufrufer ab. Trägt die Figur etwas anderes, tut sie nichts (false).
+   */
+  fetchMetal(unit: Unit, metal: Metal): boolean {
+    const { world, pathfinder } = this.game;
+    const held = unit.item;
+    if (held === "Picke") return pathfinder.work(unit, isKnownVein(world, metal)) || pathfinder.work(unit, isUnknownVein(world));
+    if (held === "Holz") return pathfinder.approachClearing(unit, isDoor(Door.WORKSHOP));
+    if (held) return false;
+    return (
+      pathfinder.approach(unit, isItem(metal)) ||
+      pathfinder.approach(unit, isItem("Picke")) ||
+      pathfinder.approach(unit, isItem("Holz")) ||
+      pathfinder.work(unit, isTree)
+    );
   }
 
   /**

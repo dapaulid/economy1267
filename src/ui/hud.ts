@@ -2,10 +2,11 @@ import { Color } from "../core/charset";
 import type { Screen } from "../core/screen";
 import { HUD_ROWS } from "../config";
 import type { Game } from "../game/game";
+import { WONDER_GOLD } from "../game/wonder";
 
 /**
  * Die Statusanzeige unter dem Spielfeld: pro Spieler Name, Last, Arbeiter und
- * Baustelle, dazu der Countdown eines Weltwunders.
+ * Baustelle, dazu das Gold im Weltwunder.
  */
 export class Hud {
   draw(screen: Screen, game: Game): void {
@@ -19,15 +20,15 @@ export class Hud {
       screen.text(24, x, `Arbeiter: ${player.points}`, Color.DARK_GRAY);
       const site = player.site;
       if (site) {
-        const { Holz, Stein, Gold } = site.needs;
-        const gold = Gold ? `, ${Gold} Gold` : "";
-        screen.text(25, x, `Baustelle: ${Holz} Holz, ${Stein} Stein${gold}`, Color.DARK_GRAY);
+        const { Holz, Stein, Eisen } = site.needs;
+        const iron = Eisen ? `, ${Eisen} Eisen` : "";
+        screen.text(25, x, `Baustelle: ${Holz} Holz, ${Stein} Stein${iron}`, Color.DARK_GRAY);
       }
     }
 
     for (const wonder of world.wonders) {
-      const seconds = Math.max(0, Math.ceil(wonder.remaining / 1000));
-      const message = wonder.held ? `WELTWUNDER: ${seconds} s` : `WELTWUNDER: Tor zerstört! (${seconds} s)`;
+      const gold = `${wonder.gold}/${WONDER_GOLD} Gold`;
+      const message = wonder.intact ? `WELTWUNDER: ${gold}` : `WELTWUNDER: Tor zerstört! (${gold})`;
       screen.text(HUD_ROWS.first, 3 + 40 * wonder.owner.index, message, Color.YELLOW);
     }
   }

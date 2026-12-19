@@ -1,6 +1,6 @@
 {
   "name": "economy1267",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "The Economy of the Year 1267: Browser-Port eines QBasic-Spiels von 1998 (Textmodus-Grafik, TypeScript)",
   "private": true,
   "license": "GPL-2.0-only",

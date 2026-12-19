@@ -139,14 +139,16 @@ export class ComputerBrain extends AiBrain {
     const lying = (item: ItemName) => world.tally().items[item];
     this.intent = "nichts zu tun";
 
-    // 0. Ist ein Tor des eigenen Weltwunders kaputt, steht der eigene Countdown still: erst reparieren
-    if (ownWonder && !ownWonder.held) return this.repairGate(ownWonder);
+    // 0. Ist ein Tor des eigenen Weltwunders kaputt, kann der Gegner Gold klauen: erst reparieren
+    if (ownWonder && !ownWonder.intact) return this.repairGate(ownWonder);
 
-    // 1. Angriff
+    // 1. Angriff. Wer selbst ein Weltwunder hat, greift nur an, solange der Gegner mindestens gleich weit ist:
+    // Ein aufgebrochenes Tor hält ihn nur auf, das eigene Gold bringt den Sieg.
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
+    const behind = !ownWonder || (rivalWonder !== undefined && rivalWonder.gold >= ownWonder.gold);
     if (
-      rivalWonder?.held ||
-      rival.site?.building === B.WONDER ||
+      (rivalWonder?.intact && behind) ||
+      (rival.site?.building === B.WONDER && !ownWonder) ||
       (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt)
     ) {
       return this.prepareAttack(rivalWonder);
@@ -172,11 +174,8 @@ export class ComputerBrain extends AiBrain {
       return;
     }
 
-    // 4. Eigenes Weltwunder: Tore halten (kaputte hat Punkt 0 schon repariert)
-    if (ownWonder) {
-      this.intent = "Weltwunder: Tor halten (wartet)";
-      return;
-    }
+    // 4. Eigenes Weltwunder: Gold hineinbringen (kaputte Tore hat Punkt 0 schon repariert)
+    if (ownWonder) return this.fillWonder(ownWonder);
 
     // Räuber legt sich schon vorher eine Brechstange bereit
     if (
@@ -314,6 +313,22 @@ export class ComputerBrain extends AiBrain {
     }
   }
 
+  /** Das eigene Weltwunder steht: Gold schürfen (Werkstatt, Picke, Goldader) und durch ein Tor hineinbringen. */
+  private fillWonder(wonder: Wonder): void {
+    const { pathfinder, chores } = this.game;
+    const me = this.me;
+    if (me.item === "Gold") {
+      this.intent = "Weltwunder: Gold hineinbringen";
+      const gate: CellMatch = (cell, y, x) => cell.ch === Glyph.GATE && wonder.hasGateAt(y, x);
+      if (!pathfinder.approachClearing(me, gate)) this.wander();
+      return;
+    }
+    if (this.ensureWorkshops(false)) return;
+    this.intent = "Weltwunder: Gold schürfen";
+    if (me.item && me.item !== "Picke" && me.item !== "Holz") return chores.dumpLoad(me);
+    if (!chores.fetchMetal(me, "Gold")) this.wander();
+  }
+
   // ---- Angriff ---------------------------------------------------------------
 
   /**
@@ -329,7 +344,7 @@ export class ComputerBrain extends AiBrain {
 
     if (held === "Brechstange") {
       const raidSite = rival.site && RAID_TARGETS.includes(rival.site.building) ? rival.site : null;
-      if (target?.held) {
+      if (target?.intact) {
         this.intent = "Angriff: Tor des Weltwunders aufbrechen";
         // Das nächste heile Tor (die Wegsuche nimmt von beiden das nähere, das erreichbar ist)
         const hit = pathfinder.thenDo(me, (c, y, x) => c.ch === Glyph.GATE && target.hasGateAt(y, x), () => actions.act(me));

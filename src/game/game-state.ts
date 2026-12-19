@@ -120,7 +120,9 @@ export interface WorkerState extends UnitState {
 export interface WonderState {
   owner: number;
   gates: GatePos[];
-  remaining: number;
+  row: number;
+  col: number;
+  gold: number;
   intact: boolean;
 }
 
@@ -177,7 +179,9 @@ export function saveGame(game: Game): GameState {
     wonders: world.wonders.map((w) => ({
       owner: w.owner.index,
       gates: w.gates.map((g) => ({ ...g })),
-      remaining: w.remaining,
+      row: w.row,
+      col: w.col,
+      gold: w.gold,
       intact: w.intact,
     })),
     sties: world.sties.map((s) => ({ ...s })),
@@ -311,7 +315,8 @@ export function loadGame(state: GameState, sound: Sound): Game {
   world.saplings.push(...state.saplings.map((s) => ({ ...s })));
   world.wonders.length = 0;
   for (const saved of state.wonders) {
-    const wonder = new Wonder(world.players[saved.owner], saved.gates.map((g) => ({ ...g })), saved.remaining);
+    const wonder = new Wonder(world.players[saved.owner], saved.gates.map((g) => ({ ...g })), saved.row, saved.col);
+    wonder.gold = saved.gold; // die Goldplätze stehen schon auf dem gespeicherten Bildschirm
     wonder.intact = saved.intact;
     world.wonders.push(wonder);
   }

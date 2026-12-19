@@ -101,7 +101,7 @@ export class Game implements ActionHooks {
 
     this.growSaplings();
     tickSties(world);
-    this.checkWonders(dt);
+    this.checkWonders();
     for (const unit of world.units) this.actions.advanceWork(unit);
 
     if (!this.winner) {
@@ -136,10 +136,9 @@ export class Game implements ActionHooks {
   }
 
   /**
-   * Prüft die Weltwunder: Ist ein Tor weg (aufgebrochen), steht der Countdown still, bis alle wieder
-   * heil sind. Er läuft dann weiter, beginnt nicht von vorn. Wer ihn zu Ende laufen lässt, gewinnt.
+   * Prüft die Weltwunder: Sind die Tore heil (das braucht die KI)? Wer alle Goldplätze gefüllt hat, gewinnt.
    */
-  private checkWonders(dt: number): void {
+  private checkWonders(): void {
     const { world } = this;
     for (const wonder of world.wonders) {
       // Ein Tor gilt auch als heil, solange jemand darin steht (unter der Figur liegt das Tor noch)
@@ -147,9 +146,7 @@ export class Game implements ActionHooks {
         const cell = world.screen.get(g.row, g.col);
         return cell?.ch === Glyph.GATE || world.units.some((u) => u.row === g.row && u.col === g.col && u.under);
       });
-      if (!wonder.intact) continue;
-      wonder.remaining -= dt;
-      if (wonder.remaining <= 0) {
+      if (wonder.complete) {
         this.winner = wonder.owner;
         return;
       }

@@ -19,6 +19,7 @@ export const Glyph = {
   ORE: 4, // ♦  Eisen und Gold
   TREE: 6, // ♠
   GATE: 8, // ◘  Tor von Burg und Weltwunder
+  SUN: 15, // ☼  letzter Goldplatz des Weltwunders
   WOOD: 19, // ‼
   WHEAT: 35, // #
   FENCE_CORNER: 43, // +

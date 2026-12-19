@@ -187,8 +187,8 @@ export class ClaudyBrain extends AiBrain {
       this.escaping = false;
     }
 
-    // 0. Ist ein Tor des eigenen Weltwunders kaputt, steht der eigene Countdown still: erst reparieren
-    if (ownWonder && !ownWonder.held) return this.repairGate(ownWonder);
+    // 0. Ist ein Tor des eigenen Weltwunders kaputt, kann der Gegner Gold klauen: erst reparieren
+    if (ownWonder && !ownWonder.intact) return this.repairGate(ownWonder);
 
     // 1. Angriff. Ausser im Wettrennen: Baut Claudy selbst am Weltwunder und fehlt ihm höchstens gleich viel
     // wie dem Gegner (das gelieferte Material liegt sichtbar auf dem Fundament), baut er weiter. Für den
@@ -200,7 +200,7 @@ export class ClaudyBrain extends AiBrain {
       held !== "Brechstange" && missing(site) <= missing(rival.site);
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
     const attack =
-      rivalWonder?.held ||
+      rivalWonder?.intact ||
       rival.site?.building === B.WONDER ||
       (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt);
     if (attack && !racing) {
@@ -310,7 +310,7 @@ export class ClaudyBrain extends AiBrain {
     // Goldader, nur jeder zweite Schlag), und ein offenes Fundament zerstört der Gegner mit der Brechstange.
     // Ohne Drohung zählt Tempo mehr: Wer sein Weltwunder zuerst hat, gewinnt meistens.
     const threat = this.has(Door.SMITHY) || rival.item === "Brechstange";
-    if (wanted === B.WONDER && threat && this.gatherGold()) return;
+    if (wanted === B.WONDER && threat && this.gatherIronFirst()) return;
 
     if (wanted !== undefined) {
       this.intent = `Bauen: ${BUILDINGS[wanted].name}`;
@@ -358,17 +358,17 @@ export class ClaudyBrain extends AiBrain {
   }
 
   /**
-   * Schürft das Gold fürs Weltwunder, bevor das Fundament gelegt wird (es bleibt am Boden liegen, wo der
-   * Berg war). Gibt false zurück, wenn genug Gold daliegt oder sich keines beschaffen lässt.
+   * Schürft das Eisen fürs Weltwunder, bevor das Fundament gelegt wird (es bleibt am Boden liegen, wo der
+   * Berg war). Gibt false zurück, wenn genug Eisen daliegt oder sich keines beschaffen lässt.
    */
-  private gatherGold(): boolean {
+  private gatherIronFirst(): boolean {
     const { world, pathfinder, chores } = this.game;
     const me = this.me;
     const held = me.item;
-    const missing = BUILDINGS[B.WONDER].gold - world.tally().items.Gold - (held === "Gold" ? 1 : 0);
+    const missing = BUILDINGS[B.WONDER].iron - world.tally().items.Eisen - (held === "Eisen" ? 1 : 0);
     if (missing <= 0 || !this.has(Door.WORKSHOP)) return false;
-    this.intent = `Gold fürs Weltwunder schürfen (fehlt ${missing})`;
-    if (held === "Picke") return pathfinder.work(me, isKnownVein(world, "Gold")) || pathfinder.work(me, isUnknownVein(world));
+    this.intent = `Eisen fürs Weltwunder schürfen (fehlt ${missing})`;
+    if (held === "Picke") return pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
     if (held === "Holz" && world.tally().items.Picke === 0) return pathfinder.approachClearing(me, isDoor(Door.WORKSHOP));
     if (held) {
       chores.dumpLoad(me);
@@ -403,21 +403,21 @@ export class ClaudyBrain extends AiBrain {
     const me = this.me;
     const held = me.item;
     const needs = MATERIALS.filter((m) => site.needs[m] > 0);
-    // Gold gibt es nur mit Picke, und die baut die Werkstatt
-    const wantsGold = needs.includes("Gold") && this.has(Door.WORKSHOP);
+    // Eisen gibt es nur mit Picke, und die baut die Werkstatt
+    const wantsIron = needs.includes("Eisen") && this.has(Door.WORKSHOP);
 
     if (held && site.accepts(held)) return pathfinder.work(me, (_cell, y, x) => site.contains(y, x));
-    if (wantsGold && held === "Picke") {
-      return pathfinder.work(me, isKnownVein(world, "Gold")) || pathfinder.work(me, isUnknownVein(world));
+    if (wantsIron && held === "Picke") {
+      return pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
     }
-    if (wantsGold && held === "Holz") return pathfinder.approachClearing(me, isDoor(Door.WORKSHOP));
+    if (wantsIron && held === "Holz") return pathfinder.approachClearing(me, isDoor(Door.WORKSHOP));
     if (held) {
       chores.dumpLoad(me);
       return true;
     }
     return needs.some((material) => {
-      if (material === "Gold") {
-        return wantsGold && (pathfinder.approach(me, this.safeItem("Gold")) || pathfinder.approach(me, this.safeItem("Picke")) || this.fetch("Holz"));
+      if (material === "Eisen") {
+        return wantsIron && (pathfinder.approach(me, this.safeItem("Eisen")) || pathfinder.approach(me, this.safeItem("Picke")) || this.fetch("Holz"));
       }
       return this.fetch(material);
     });
@@ -458,7 +458,7 @@ export class ClaudyBrain extends AiBrain {
     if (held === "Brechstange") {
       // Claudy zerstört gegnerische Weltwunder-Fundamente: billiger, als später die Tore zu knacken
       const raidSite = rival.site && (rival.site.building === B.WONDER || (this.personality.raider && RAID_TARGETS.includes(rival.site.building))) ? rival.site : null;
-      if (target?.held) {
+      if (target?.intact) {
         this.intent = "Angriff: Tor des Weltwunders aufbrechen";
         // Das nächste heile Tor (die Wegsuche nimmt von beiden das nähere, das erreichbar ist)
         const hit = pathfinder.thenDo(me, (c, y, x) => c.ch === Glyph.GATE && target.hasGateAt(y, x), () => actions.act(me));

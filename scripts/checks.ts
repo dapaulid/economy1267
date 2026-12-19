@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { NullSound } from "../src/audio/sound";
 import { Color, Glyph } from "../src/core/charset";
-import { BUILDINGS } from "../src/game/buildings";
+import { B, BUILDINGS } from "../src/game/buildings";
+import { GOLD_SLOTS, WONDER_GOLD } from "../src/game/wonder";
 import { Placement } from "../src/game/placement";
 import { ITEMS, Tiles, type ItemName } from "../src/game/tiles";
 import { cp437 } from "../src/util/cp437";
@@ -61,6 +62,39 @@ for (const building of BUILDINGS) {
     }
   }
   check(`${building.name}: kein Teil sieht aus wie Fels, Baum oder Gegenstand${lookalikes.length ? ": " + lookalikes.join(" ") : ""}`, lookalikes.length === 0);
+}
+
+// ---- Weltwunder: Gold einbringen ---------------------------------------------------------------
+// Ein Weltwunder bauen, Gold durch das Tor bringen: Der Goldplatz wird gelb, er sieht nicht aus wie liegendes
+// Gold, und mit dem zehnten Gold gewinnt der Besitzer.
+{
+  const game = newMatch(1);
+  const { world, builder, placement, actions } = game;
+  const me = world.players[0];
+  let spot: [number, number] | null = null;
+  for (let row = 8; row < 19 && !spot; row++) for (let col = 6; col < 75 && !spot; col++) if (placement.fits(B.WONDER, row, col)) spot = [row, col];
+  [me.row, me.col] = spot!;
+  builder.build(me, B.WONDER);
+  builder.finish(me);
+  const wonder = world.wonderOf(me)!;
+  const slotLooks = GOLD_SLOTS.map(([dr, dc]) => world.screen.get(wonder.row + dr, wonder.col + dc)!);
+  check("Weltwunder: 10 leere Goldplätze, keiner sieht aus wie liegendes Gold", slotLooks.length === WONDER_GOLD && slotLooks.every((c) => c.fg === Color.BROWN && Tiles.itemAt(c) === undefined));
+  // Unter das linke Tor stellen und mit Gold hineinlaufen
+  const gate = wonder.gates[0];
+  [me.row, me.col] = [gate.row + 1, gate.col];
+  me.item = "Gold";
+  actions.move(me, -1, 0);
+  const first = world.screen.get(wonder.row + GOLD_SLOTS[0][0], wonder.col + GOLD_SLOTS[0][1])!;
+  check("Weltwunder: Gold durchs Tor füllt den ersten Platz gelb, die Figur bleibt draussen", wonder.gold === 1 && me.item === null && first.fg === Color.YELLOW && Tiles.itemAt(first) === undefined && me.row === gate.row + 1);
+  me.item = "Holz";
+  actions.move(me, -1, 0);
+  check("Weltwunder: mit anderem Material geht man ins Tor, es zählt nicht", wonder.gold === 1 && me.row === gate.row);
+  actions.move(me, 1, 0); // wieder hinaus, das Tor ist danach wieder da
+  wonder.gold = WONDER_GOLD - 1;
+  me.item = "Gold";
+  actions.move(me, -1, 0);
+  game.update(20);
+  check("Weltwunder: das zehnte Gold gewinnt", wonder.gold === WONDER_GOLD && game.winner === me);
 }
 
 // ---- Schnelle Platzsuche = langsame Platzsuche ------------------------------------------------
@@ -191,15 +225,17 @@ check("Prüfsumme: anderer KI-Startwert, anderer Wert", reference(7, 4711, 800) 
 check("Prüfsumme: 1998-Modus macht einen Unterschied (nach dem Hausbau)", reference(7, 4711, 6000, true) !== reference(7, 4711, 6000, false));
 
 // ---- Beispiel-Tokens in Seite und Dokumentation ---------------------------------------------
-// Ein Beispiel mit chk, das nicht mehr stimmt (weil sich das Spiel geändert hat), wäre irreführend.
+// Ein Beispiel mit chk, das nicht mehr stimmt (weil sich das Spiel geändert hat), wäre irreführend. Tokens
+// einer älteren Version (game=1.0) stimmen nur mit jenem Stand, hier wird nur geprüft, dass sie lesbar sind.
 for (const file of ["public/index.html", "README.md", "CLAUDE.md", "docs/tokens.md"]) {
   const content = readFileSync(file, "utf8").replaceAll("&amp;", "&");
-  const examples = content.match(/v=1&type=demo&map=\d[^\s`"'<>]*/g) ?? [];
+  const examples = content.match(/v=1&type=demo&(?:game=[\d.]+&)?map=\d[^\s`"'<>]*/g) ?? [];
   check(`${file}: enthält ein Beispiel-Token`, examples.length > 0);
   for (const example of new Set(examples)) {
     const result = parseToken(example);
-    const ok = result.ok && (!result.token.chk || reference(result.token.map, result.token.ai, result.token.step, result.token.cheat) === result.token.chk);
-    check(`${file}: Beispiel gültig und chk aktuell (${example})`, ok);
+    const current = result.ok && (result.token.game ?? GAME_VERSION) === GAME_VERSION;
+    const ok = result.ok && (!current || !result.token.chk || reference(result.token.map, result.token.ai, result.token.step, result.token.cheat) === result.token.chk);
+    check(`${file}: Beispiel gültig und chk aktuell (${current ? "" : "ältere Version, nur gelesen: "}${example})`, ok);
   }
 }
 

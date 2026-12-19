@@ -1,6 +1,7 @@
 import { isItem, isTree } from "../ai/predicates";
 import type { Unit } from "../game/units";
 import { formatToken } from "../game/state-token";
+import { WONDER_GOLD } from "../game/wonder";
 import type { App } from "./app";
 import { GAME_VERSION, versionHint } from "../version";
 
@@ -64,7 +65,7 @@ export function debugText(app: App): string {
 
   for (const player of world.players) {
     const site = player.site;
-    const needs = site ? `${site.needs.Holz} Holz, ${site.needs.Stein} Stein, ${site.needs.Gold} Gold` : "-";
+    const needs = site ? `${site.needs.Holz} Holz, ${site.needs.Stein} Stein, ${site.needs.Eisen} Eisen` : "-";
     lines.push(
       ...describe(player, `Spieler ${player.index + 1} (${COLOR_NAMES[player.index]}) ${player.brain?.label ?? "MENSCH"}`),
       `    Häuser versorgt: ${player.points}   Förstereien: ${player.forests}   Burg: ${player.castle ? "ja" : "nein"}   Baustelle: ${site ? "ja" : "-"}  (fehlt: ${needs})`,
@@ -76,9 +77,8 @@ export function debugText(app: App): string {
   }
 
   for (const wonder of world.wonders) {
-    const seconds = Math.max(0, Math.ceil(wonder.remaining / 1000));
-    const rest = wonder.held ? `${seconds} s bis zum Sieg` : `Tor zerstört, Countdown steht bei ${seconds} s`;
-    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: ${rest}`);
+    const gates = wonder.intact ? "Tore heil" : "Tor zerstört";
+    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: ${wonder.gold} von ${WONDER_GOLD} Gold, ${gates}`);
   }
   return lines.join("\n").trimEnd();
 }
