@@ -42,9 +42,17 @@ const text = (name: string): string | undefined => {
 const minutes = (ms: number): string => (ms / 60_000).toFixed(1);
 
 /** Spielt bis zum Sieg oder Zeitablauf und gibt die Partie zurück. `claudy`: dieser Spieler (0 oder 1) ist Claudy. */
+/** Wann (Spielminute) jeder Spieler sein Weltwunder fertig hatte, null ohne. Gemerkt von `play`, für die Statistik. */
+const wonderTimes = new WeakMap<Game, (number | null)[]>();
+
 function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
   const game = newMatch(map, ai, false, claudy);
-  while (!game.winner && game.world.time < MAX_MINUTES * 60_000) game.update(STEP_MS);
+  const built: (number | null)[] = [null, null];
+  while (!game.winner && game.world.time < MAX_MINUTES * 60_000) {
+    game.update(STEP_MS);
+    for (const wonder of game.world.wonders) built[wonder.owner.index] ??= game.world.time / 60_000;
+  }
+  wonderTimes.set(game, built);
   return game;
 }
 
@@ -75,6 +83,9 @@ interface Result {
   minutes: number;
   workers: number;
   idleMinutes: number;
+  /** Je Spieler: Spielminute, in der sein Weltwunder fertig war (null: nie), und Arbeiter am Ende. */
+  wonderAt: (number | null)[];
+  workersOf: number[];
   /** Was aus den Diamanten wurde (Wonder & Diamonds Update): gefunden, im Weltwunder, im Weltwunder des Siegers, als Tor. */
   diamonds: { found: number; inWonder: number; winner: number; gates: number };
   /** Stand der Weltwunder und was die Spieler tun (für `--details`). */
@@ -134,6 +145,8 @@ const jobs = {
       minutes: game.world.time / 60_000,
       workers: game.world.workers.length,
       idleMinutes: idle / 60_000,
+      wonderAt: wonderTimes.get(game) ?? [null, null],
+      workersOf: game.world.players.map((p) => game.world.workers.filter((w) => w.boss === p).length),
       diamonds: diamondsOf(game),
       note: note(game),
     };
@@ -261,11 +274,14 @@ function report(results: Result[], all: boolean): void {
   console.log(`  Diamanten:          gefunden ${sum("found")} von ${DIAMONDS * results.length}, im Weltwunder ${sum("inWonder")} (beim Sieger ${sum("winner")}), als Diamant-Tor ${sum("gates")}`);
   const kinds = [...new Set(results.flatMap((r) => r.names))].sort();
   const kindWidth = Math.max(9, ...kinds.map((k) => k.length));
-  console.log(`  ${"Charakter".padEnd(kindWidth)}  Partien  Siege`);
+  console.log(`  ${"Charakter".padEnd(kindWidth)}  Partien  Siege  Weltwunder gebaut (im Mittel nach)  Arbeiter`);
   for (const kind of kinds) {
-    const played = results.reduce((sum, r) => sum + r.names.filter((name) => name === kind).length, 0);
+    const sides = results.flatMap((r) => r.names.map((_, i) => ({ r, i })).filter(({ i }) => r.names[i] === kind));
     const wins = decided.filter((r) => r.names[r.winner!] === kind).length;
-    console.log(`  ${kind.padEnd(kindWidth)}  ${String(played).padStart(7)}  ${String(wins).padStart(5)}`);
+    const built = sides.map(({ r, i }) => r.wonderAt[i]).filter((t): t is number => t !== null);
+    const builtText = `${String(built.length).padStart(4)} (${built.length ? `${mean(built).toFixed(1)} min` : "-"})`;
+    const workers = mean(sides.map(({ r, i }) => r.workersOf[i])).toFixed(1);
+    console.log(`  ${kind.padEnd(kindWidth)}  ${String(sides.length).padStart(7)}  ${String(wins).padStart(5)}  ${builtText.padEnd(33)}  ${workers.padStart(8)}`);
   }
 }
 

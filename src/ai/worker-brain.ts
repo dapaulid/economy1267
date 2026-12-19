@@ -45,7 +45,7 @@ export class WorkerBrain extends AiBrain {
     // Steht das Weltwunder, zählt nur noch Gold: schürfen und hineinbringen (Danis Wunsch, docs/wonder-diamonds.md)
     const wonder = world.wonderOf(owner);
     if (wonder && chores.hasWorkshop()) {
-      const keep = worker.item === "Gold" || worker.item === "Holz" || isPick(worker.item) || (worker.item === "Diamant" && !wonder.diamond);
+      const keep = worker.item === "Gold" || worker.item === "Holz" || worker.item === "Eisen" || isPick(worker.item) || (worker.item === "Diamant" && !wonder.diamond);
       if (worker.item && !keep) {
         this.intent = "Last ablegen (fürs Gold)";
         return chores.dumpLoad(worker);

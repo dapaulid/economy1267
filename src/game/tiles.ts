@@ -5,7 +5,7 @@ import type { Cell } from "../core/screen";
 export type ItemName =
   | "Holz" | "Stein" | "Eisen" | "Gold" | "Brechstange"
   | "Wasser" | "Weizen" | "Schwein" | "Wurst" | "Picke"
-  | "Diamant" | "Diamant-Picke" | "Diamant-Brechstange";
+  | "Diamant" | "Diamant-Picke" | "Diamant-Brechstange" | "Eisen-Picke";
 
 /** Was eine Figur trägt. Der Setzling liegt nie am Boden: Ablegen pflanzt ihn. */
 export type HeldItem = ItemName | "Setzling";
@@ -26,10 +26,22 @@ export const ITEMS: Readonly<Record<ItemName, { ch: number; fg: number }>> = {
   Diamant: { ch: Glyph.ORE, fg: Color.WHITE },
   "Diamant-Picke": { ch: Glyph.PICKAXE, fg: Color.WHITE },
   "Diamant-Brechstange": { ch: Glyph.CROWBAR, fg: Color.WHITE },
+  // Eisen-Picke (Danis Idee, nach Minecraft): rot wie das Eisen, hält mehrere Schläge
+  "Eisen-Picke": { ch: Glyph.PICKAXE, fg: Color.RED },
 };
 
-/** Werkzeuge, die einen Berg anschlagen (die Picke hält einen Schlag, die Diamant-Picke immer). */
-export const isPick = (item: HeldItem | null): boolean => item === "Picke" || item === "Diamant-Picke";
+/**
+ * Bei jedem Schlag bricht die Eisen-Picke mit dieser Wahrscheinlichkeit (im Mittel 5 Schläge). Zufall statt
+ * Zähler: So braucht eine liegende Picke keinen eigenen Zustand, und so hätte es auch in QBasic gestanden
+ * (im Original gab ein Bergschlag `INT(RND * 4)`). Holz wird dadurch knapp weniger schnell: Ein Gold kostet
+ * mit der Holz-Picke im Mittel 2 Holz, mit der Eisen-Picke etwa 0,8.
+ */
+export const IRON_PICK_BREAK = 0.2;
+
+/** Werkzeuge, die einen Berg anschlagen (die Picke hält einen Schlag, die Eisen-Picke im Mittel 5, die Diamant-Picke immer). */
+export const isPick = (item: HeldItem | null): boolean => item === "Picke" || item === "Eisen-Picke" || item === "Diamant-Picke";
+/** Liegende Picken, die die KI aufhebt (die beste zuerst). */
+export const PICKS: readonly ItemName[] = ["Diamant-Picke", "Eisen-Picke", "Picke"];
 /** Werkzeuge, die Tore aufbrechen und Fundamente zerstören (die Diamant-Brechstange immer wieder). */
 export const isCrowbar = (item: HeldItem | null): boolean => item === "Brechstange" || item === "Diamant-Brechstange";
 

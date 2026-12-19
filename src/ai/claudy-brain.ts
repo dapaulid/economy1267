@@ -64,7 +64,7 @@ export interface ClaudyBrainState extends AiBrainState {
 }
 
 /** Claudys Charakter: so viele Häuser wie der Baumeister, kein Räuber (Ausgangslage, wird weiterentwickelt). */
-const CLAUDY: Personality = { name: "Claudy", houses: 0, raider: false };
+const CLAUDY: Personality = { name: "Claudy", houses: 0, wonderAfter: 0, raider: false };
 
 /**
  * Claudy: der Computerspieler, den Claude entwickelt, mit dem Ziel, der stärkste im Spiel zu sein.

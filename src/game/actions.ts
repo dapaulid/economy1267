@@ -3,7 +3,7 @@ import type { Cell } from "../core/screen";
 import { FIELD, TIMING, WORK_TICKS } from "../config";
 import { Door } from "./buildings";
 import type { Builder } from "./builder";
-import { ITEMS, Tiles, isCrowbar, isPick, type HeldItem, type ItemName } from "./tiles";
+import { IRON_PICK_BREAK, ITEMS, Tiles, isCrowbar, isPick, type HeldItem, type ItemName } from "./tiles";
 import { isMaterial } from "./construction-site";
 import type { Unit, Work, WorkOutcome } from "./units";
 import type { World } from "./world";
@@ -108,7 +108,7 @@ export class Actions {
         if (!this.exchange(unit, "Eisen", "Brechstange")) this.exchange(unit, "Diamant", "Diamant-Brechstange");
         break;
       case Door.WORKSHOP:
-        if (!this.exchange(unit, "Holz", "Picke")) this.exchange(unit, "Diamant", "Diamant-Picke");
+        if (!this.exchange(unit, "Holz", "Picke") && !this.exchange(unit, "Eisen", "Eisen-Picke")) this.exchange(unit, "Diamant", "Diamant-Picke");
         break;
       case Door.BUTCHER:
         this.exchange(unit, "Schwein", "Wurst");
@@ -201,7 +201,8 @@ export class Actions {
     } else if (Tiles.isRock(cell, Color.DARK_GRAY)) {
       this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "yield", item: "Stein" });
     } else if (Tiles.isRock(cell, Color.BROWN) && isPick(unit.item)) {
-      if (unit.item === "Picke") unit.item = null; // die Picke hält nur einen Schlag, die Diamant-Picke immer
+      // Die Picke hält nur einen Schlag, die Eisen-Picke bricht mit 1 zu 5, die Diamant-Picke nie
+      if (unit.item === "Picke" || (unit.item === "Eisen-Picke" && world.random() < IRON_PICK_BREAK)) unit.item = null;
       this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "mine" });
     } else if (Tiles.isRock(cell, Color.BLUE) && !unit.item) {
       this.startWork(unit, row, col, WORK_TICKS.WATER, { kind: "water" });

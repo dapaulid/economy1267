@@ -1,7 +1,7 @@
 import { TIMING } from "../config";
 import { Glyph } from "../core/charset";
 import type { CellMatch } from "../core/screen";
-import { Tiles, isPick, type ItemName } from "../game/tiles";
+import { PICKS, Tiles, isPick, type ItemName } from "../game/tiles";
 import { B, BUILDINGS, Door } from "../game/buildings";
 import type { Game } from "../game/game";
 import type { Player } from "../game/units";
@@ -18,6 +18,8 @@ const RAID_TARGETS: readonly number[] = [B.HOUSE, B.WONDER];
 const WOOD_PANIC = 15;
 /** Unter so vielen Bäumen pflanzt ein vorhandener Förster-Computer statt zu bauen. */
 const WOOD_LOW = 10;
+/** Ohne eigenes Weltwunder greift er erst an, wenn das gegnerische so viel Gold hat (kurz vor dem Sieg). */
+const RIVAL_CLOSE = 6;
 /** Ohne Förstereien baut der Computer eine, wenn nach der Produktionskette so wenig Wald übrig ist. */
 const WOOD_RESERVE = 30;
 /** Ab so viel herumliegendem Holz und Stein lohnt sich eine Burg als Lager. */
@@ -139,8 +141,13 @@ export class ComputerBrain extends AiBrain {
     const lying = (item: ItemName) => world.tally().items[item];
     this.intent = "nichts zu tun";
 
-    // 0. Ist ein Tor des eigenen Weltwunders kaputt, kann der Gegner Gold klauen: erst reparieren
-    if (ownWonder && !ownWonder.intact) return this.repairGate(ownWonder);
+    // 0. Ist ein Tor des eigenen Weltwunders kaputt, kann der Gegner Gold klauen: erst reparieren. Getragenes
+    // Gold kommt aber zuerst durchs andere, heile Tor hinein (vorher legte er es zum Eisensuchen ab, mitten
+    // ins Feld, wo der Gegner es aufhob).
+    if (ownWonder && !ownWonder.intact) {
+      const deliverable = held === "Gold" || (held === "Diamant" && !ownWonder.diamond);
+      if (!(deliverable && this.hasIntactGate(ownWonder))) return this.repairGate(ownWonder);
+    }
 
     // Gold (auch geklautes) gehört ins eigene Weltwunder, sonst in Sicherheit in die eigene Burg
     if (held === "Gold" && ownWonder) return this.fillWonder(ownWonder);
@@ -158,15 +165,21 @@ export class ComputerBrain extends AiBrain {
       if (pathfinder.approach(me, gate)) return;
     }
 
-    // 1. Angriff. Wer selbst ein Weltwunder hat, greift nur an, solange der Gegner mindestens gleich weit ist:
-    // Ein aufgebrochenes Tor hält ihn nur auf, das eigene Gold bringt den Sieg.
+    // Gegen das Weltwunder-Fundament des Gegners zieht nur der Räuber los (`rivalBuildsTarget`). Früher schmiedete
+    // jeder ohne eigenes Weltwunder dafür eine Brechstange, durfte das Fundament aber nicht zerstören und wartete
+    // damit für immer (Spielfelder 74, 89); alle zerstören lassen war schlimmer (52 statt 18 ohne Sieger).
+    // 1. Angriff. Ein aufgebrochenes Tor nützt nur, wer dort Gold klaut und behält: Durchs zweite Tor bringt der
+    // Gegner weiter Gold hinein. Wer selbst ein Weltwunder hat, greift an, solange der Gegner mindestens gleich
+    // weit ist. Wer keines hat, baut lieber sein eigenes und greift nur an, wenn der Gegner kurz vor dem Sieg
+    // steht und er die Beute in einer Burg behalten kann. (Vorher griff er ohne eigenes Weltwunder immer an
+    // und baute nie eins: Der Boomer, fast immer langsamer, gewann so keine Partie.)
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
-    const behind = !ownWonder || (rivalWonder !== undefined && rivalWonder.value >= ownWonder.value);
+    const behind = rivalWonder !== undefined &&
+      (ownWonder ? rivalWonder.value >= ownWonder.value : canKeep && rivalWonder.value >= RIVAL_CLOSE);
     // Zwei Diamant-Tore bricht keine Brechstange auf: Dann lohnt kein Angriff aufs Weltwunder
     const breakable = rivalWonder !== undefined && this.breakableGate(rivalWonder);
     if (
       (rivalWonder?.intact && breakable && behind) ||
-      (rival.site?.building === B.WONDER && !ownWonder) ||
       (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt)
     ) {
       return this.prepareAttack(rivalWonder);
@@ -192,8 +205,14 @@ export class ComputerBrain extends AiBrain {
       return;
     }
 
-    // 4. Eigenes Weltwunder: Gold hineinbringen (kaputte Tore hat Punkt 0 schon repariert)
-    if (ownWonder) return this.fillWonder(ownWonder);
+    // 4. Eigenes Weltwunder: Gold hineinbringen (kaputte Tore hat Punkt 0 schon repariert). Wer noch boomt,
+    // versorgt weiter Häuser, das Gold holen seine Arbeiter.
+    if (ownWonder && !booming) return this.fillWonder(ownWonder);
+    // Boomer: Weltwunder schon nach den ersten Häusern, damit die Arbeiter früh Gold schürfen
+    if (!ownWonder && booming && me.points >= this.personality.wonderAfter && !me.site) {
+      this.intent = `Bauen: ${BUILDINGS[B.WONDER].name}`;
+      if (this.place(B.WONDER, [2, 1]) || this.clearSpaceFor(B.WONDER)) return;
+    }
 
     // Räuber legt sich schon vorher eine Brechstange bereit
     if (
@@ -335,9 +354,13 @@ export class ComputerBrain extends AiBrain {
       );
       if (!moved) this.wander();
     } else {
-      // Eisen für die Reparatur: Werkstatt, Picke, Eisenader, wie für die Brechstange (nur ohne Schmiede)
+      // Eisen für die Reparatur: Werkstatt, Picke, Eisenader, wie für die Brechstange (nur ohne Schmiede).
+      // Ist nirgends mehr Eisen zu holen, bleibt das Tor offen: dann weiter Gold durchs heile Tor bringen,
+      // statt bis zum Ende umherzuirren (5 von 13 Partien ohne Sieger endeten so).
       this.intent = "Weltwunder: Eisen für das Tor besorgen";
-      if (!this.ensureWorkshops(false)) this.gatherIron(false);
+      if (this.ensureWorkshops(false) || this.gatherIron(false)) return;
+      if (this.hasIntactGate(wonder)) return this.fillWonder(wonder);
+      this.wander();
     }
   }
 
@@ -357,7 +380,7 @@ export class ComputerBrain extends AiBrain {
     }
     if (this.ensureWorkshops(false)) return;
     this.intent = "Weltwunder: Gold schürfen";
-    if (me.item && !isPick(me.item) && me.item !== "Holz") return chores.dumpLoad(me);
+    if (me.item && !isPick(me.item) && me.item !== "Holz" && me.item !== "Eisen") return chores.dumpLoad(me);
     if (!me.item && wantsDiamond && pathfinder.approach(me, isItem("Diamant"))) {
       this.intent = "Weltwunder: Diamant holen";
       return;
@@ -450,7 +473,7 @@ export class ComputerBrain extends AiBrain {
       return;
     }
     this.intent = "Angriff: Material für die Brechstange suchen";
-    this.gatherIron(true);
+    if (!this.gatherIron(true)) this.wander();
   }
 
   /**
@@ -479,24 +502,26 @@ export class ComputerBrain extends AiBrain {
    * Besorgt Eisen: Holz sammeln, in der Werkstatt zur Picke machen, damit eine Eisenader anschlagen.
    * Macht einen Schritt (Eisen selbst liefert der Aufrufer ab: Schmiede oder Tor). Die Absicht setzt der Aufrufer.
    * Eine liegende Brechstange hebt nur auf, wer sie braucht (`forAttack`), sonst trägt er sie ewig hin und her.
+   * Gibt false zurück, wenn es nichts dafür zu tun gibt (kein Berg, kein Holz): Der Aufrufer entscheidet dann.
    */
-  private gatherIron(forAttack: boolean): void {
+  private gatherIron(forAttack: boolean): boolean {
     const { world, pathfinder, chores } = this.game;
     const me = this.me;
     const held = me.item;
-    const wander = () => this.wander();
-    if (held === "Picke") {
-      const found = pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
-      if (!found) wander();
-    } else if (held === "Holz") {
-      if (!pathfinder.approachClearing(me, isDoor(Door.WORKSHOP))) wander();
-    } else if (held) {
+    if (isPick(held)) return pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
+    if (held === "Holz") return pathfinder.approachClearing(me, isDoor(Door.WORKSHOP));
+    if (held) {
       chores.dumpLoad(me);
-    } else {
-      const items: readonly ItemName[] = forAttack ? ["Brechstange", "Eisen", "Picke", "Holz"] : ["Eisen", "Picke", "Holz"];
-      const found = items.some((item) => pathfinder.approach(me, isItem(item))) || pathfinder.work(me, isTree);
-      if (!found) wander();
+      return true;
     }
+    const items: readonly ItemName[] = forAttack ? ["Brechstange", "Eisen", ...PICKS, "Holz"] : ["Eisen", ...PICKS, "Holz"];
+    return items.some((item) => pathfinder.approach(me, isItem(item))) || pathfinder.work(me, isTree);
+  }
+
+  /** Hat das eigene Weltwunder noch ein heiles Tor (zum Hineinbringen)? */
+  private hasIntactGate(wonder: Wonder): boolean {
+    const { screen } = this.game.world;
+    return wonder.gates.some((g) => screen.get(g.row, g.col)?.ch === Glyph.GATE);
   }
 
   // ---- Bauen und Platz schaffen ----------------------------------------------------

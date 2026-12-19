@@ -139,7 +139,7 @@ function gameView(): string[] {
 const ITEM_SYMBOL: Readonly<Record<ItemName, string>> = {
   Holz: "‼", Stein: "▪", Wasser: "¡", Picke: "┬", Brechstange: "ƒ", Weizen: "#",
   Schwein: "§", Wurst: "c", Eisen: "♦", Gold: "◊",
-  Diamant: "◆", "Diamant-Picke": "⊤", "Diamant-Brechstange": "ℱ",
+  Diamant: "◆", "Diamant-Picke": "⊤", "Diamant-Brechstange": "ℱ", "Eisen-Picke": "╤",
 };
 
 /** Fels in drei Formen (voll, oben, unten), je nach Farbe: grau = Stein, braun = Berg, blau = Teich. */
@@ -206,7 +206,7 @@ function textView(): string[] {
 
 const LEGEND = [
   "Legende:  1 2 Spieler (blau, rot)   a b Arbeiter von 1, 2   ♠ Baum   τ Setzling   ░▒▥ Acker (frisch, wächst, reif)   ◘ Tor   ▣ Fundament",
-  "          █▀▄ Fels (Stein)   ▲▴ Berg (Erz, Gold)   ≈~ Teich   ‼ Holz   ▪ Stein   ¡ Wasser   ┬ Picke   ƒ Brechstange   ♦ Eisen   ◊ Gold",
+  "          █▀▄ Fels (Stein)   ▲▴ Berg (Erz, Gold)   ≈~ Teich   ‼ Holz   ▪ Stein   ¡ Wasser   ┬ Picke   ╤ Eisen-Picke   ƒ Brechstange   ♦ Eisen   ◊ Gold",
   "          ◆ Diamant   ⊤ Diamant-Picke   ℱ Diamant-Brechstange   ◙ Diamant-Tor",
   "          # Weizen   § Schwein   c Wurst   Buchstaben = Türen: S Schmiede, f Acker, s Stall, m Metzgerei, w Haus, v Försterei, p Werkstatt",
   "          Leer = Gras. Gebäude: ▓▔▁ Wand, ╔═╗║ Rahmen; Zäune wie im Spiel (+ - |). ☻ im Gehege = Schwein. Weltwunder: ◊ Gold, ◆ Diamant (ganzes Dach), ○ leerer Goldplatz.",
@@ -242,6 +242,10 @@ function describe(game: Game): string[] {
   }
   const hidden = [...world.diamonds].map((key) => `${Math.floor(key / 100)},${key % 100}`);
   lines.push(`Versteckte Diamanten: ${hidden.join(", ") || "keine mehr"} (nur zum Nachsehen, die KI kennt sie nicht)`);
+  // Wie viel Erz noch im Berg steckt: Felder brauner Berge je Metall (jeder Schlag gibt zur Hälfte das Metall)
+  const ore = { Gold: 0, Eisen: 0 };
+  for (const [key, vein] of world.veins) if (Tiles.isRock(world.screen.get(Math.floor(key / 100), key % 100)!, Color.BROWN)) ore[vein.metal]++;
+  lines.push(`Bergfelder übrig: Gold ${ore.Gold}, Eisen ${ore.Eisen} (nur zum Nachsehen)`);
   return lines;
 }
 

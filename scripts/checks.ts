@@ -247,6 +247,30 @@ for (const building of BUILDINGS) {
   check("Diamanten: Diamant und 4 Gold gewinnen", wonder.gold === ROOF_FROM && wonder.complete && game.winner === owner);
 }
 
+// ---- Eisen-Picke --------------------------------------------------------------------------------
+// Werkstatt macht aus Eisen eine Eisen-Picke (rot). Sie bricht bei jedem Schlag mit 1 zu 5, hält also meist mehrere.
+{
+  const game = newMatch(2);
+  const { world, actions } = game;
+  const me = world.players[0];
+  world.screen.put(5, 40, Door.WORKSHOP.charCodeAt(0), Color.BLACK, Color.BLACK);
+  [me.row, me.col] = [6, 40];
+  me.item = "Eisen";
+  actions.move(me, -1, 0);
+  const made = (me.item as string | null) === "Eisen-Picke";
+  let hits = 0;
+  let breaks = 0;
+  for (let i = 0; i < 500; i++) {
+    me.item = "Eisen-Picke";
+    world.screen.put(10, 40, Glyph.BLOCK_FULL, Color.BROWN, Color.GREEN);
+    [me.row, me.col, me.dir, me.work] = [11, 40, [-1, 0], null];
+    actions.act(me);
+    hits++;
+    if (me.item === null) breaks++;
+  }
+  check(`Eisen-Picke: aus Eisen in der Werkstatt, bricht bei ${breaks} von ${hits} Schlägen (erwartet etwa 1 zu 5)`, made && breaks > hits * 0.13 && breaks < hits * 0.27 && ITEMS["Eisen-Picke"].fg === Color.RED);
+}
+
 // ---- Schnelle Platzsuche = langsame Platzsuche ------------------------------------------------
 // costGrid und spotGrid sind nur Beschleuniger. Sie müssen an jedem Feld dasselbe liefern wie die
 // einfachen Versionen cost und fits/roomy. Verglichen wird an jedem Feld, in mehreren Spielständen.

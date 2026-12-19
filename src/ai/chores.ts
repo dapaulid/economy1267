@@ -3,7 +3,7 @@ import { Door } from "../game/buildings";
 import type { Game } from "../game/game";
 import { Color, Glyph } from "../core/charset";
 import type { Cell, CellMatch } from "../core/screen";
-import { Tiles, isPick } from "../game/tiles";
+import { PICKS, Tiles, isPick } from "../game/tiles";
 import type { Player, SpaceWanted, Unit } from "../game/units";
 import type { Metal } from "../game/world-generator";
 import type { Wonder } from "../game/wonder";
@@ -35,7 +35,7 @@ export class Chores {
     const wantsIron = needs.includes("Eisen") && this.hasWorkshop();
 
     if (held && site.accepts(held)) return pathfinder.work(unit, (_cell, y, x) => site.contains(y, x));
-    if (wantsIron && (held === "Picke" || held === "Holz")) return this.fetchMetal(unit, "Eisen");
+    if (wantsIron && (isPick(held) || held === "Holz")) return this.fetchMetal(unit, "Eisen");
     if (held) {
       this.dumpLoad(unit);
       return true;
@@ -63,12 +63,18 @@ export class Chores {
   fetchMetal(unit: Unit, metal: Metal): boolean {
     const { world, pathfinder } = this.game;
     const held = unit.item;
+    // Mit der Holz-Picke (ein Schlag) lohnt für Gold erst eine Eisenader: Aus dem Eisen wird eine Eisen-Picke,
+    // die im Mittel 5 Schläge hält (2½ Gold statt ½)
+    if (held === "Picke" && metal === "Gold" && pathfinder.work(unit, isKnownVein(world, "Eisen"))) return true;
     if (isPick(held)) return pathfinder.work(unit, isKnownVein(world, metal)) || pathfinder.work(unit, isUnknownVein(world));
     if (held === "Holz") return pathfinder.approachClearing(unit, isDoor(Door.WORKSHOP));
+    // Wer Gold sucht und Eisen trägt, macht daraus eine Eisen-Picke (hält im Mittel 5 Schläge statt einen)
+    if (held === "Eisen" && metal === "Gold") return pathfinder.approachClearing(unit, isDoor(Door.WORKSHOP));
     if (held) return false;
     return (
       pathfinder.approach(unit, isItem(metal)) ||
-      pathfinder.approach(unit, isItem("Picke")) ||
+      PICKS.some((pick) => pathfinder.approach(unit, isItem(pick))) ||
+      (metal === "Gold" && pathfinder.approach(unit, isItem("Eisen"))) ||
       pathfinder.approach(unit, isItem("Holz")) ||
       pathfinder.work(unit, isTree)
     );
@@ -149,7 +155,7 @@ export class Chores {
     const inside = (y: number, x: number) => this.inZone(zone, y, x);
     const mountain = this.mountainIn(zone);
 
-    if (mountain && unit.item === "Picke") {
+    if (mountain && isPick(unit.item)) {
       if (pathfinder.work(unit, (cell, y, x) => inside(y, x) && Tiles.isRock(cell, Color.BROWN))) return "Berg abbauen";
     }
     // Holz gegen eine Picke tauschen, aber nur, wenn nicht schon eine Picke herumliegt (sonst entstehen zu viele)
@@ -177,7 +183,7 @@ export class Chores {
     if (cleared) return "Hindernis entfernen";
 
     // Nur noch Berge: eine herumliegende Picke aufheben, sonst Holz für eine neue besorgen
-    if (mountain && pathfinder.approach(unit, isItem("Picke"))) return "Picke aufheben";
+    if (mountain && PICKS.some((pick) => pathfinder.approach(unit, isItem(pick)))) return "Picke aufheben";
     if (mountain && (pathfinder.approach(unit, isItem("Holz")) || pathfinder.work(unit, isTree))) return "Holz für eine Picke besorgen";
     return null;
   }
