@@ -1,11 +1,12 @@
 import { MATERIALS, type ConstructionSite } from "../game/construction-site";
 import { Door } from "../game/buildings";
 import type { Game } from "../game/game";
-import { Color } from "../core/charset";
-import type { Cell } from "../core/screen";
+import { Color, Glyph } from "../core/charset";
+import type { Cell, CellMatch } from "../core/screen";
 import { Tiles } from "../game/tiles";
 import type { Player, SpaceWanted, Unit } from "../game/units";
 import type { Metal } from "../game/world-generator";
+import type { Wonder } from "../game/wonder";
 import { isDoor, isItem, isKnownVein, isPond, isStoneRock, isTree, isUnknownVein } from "./predicates";
 
 /** So kurz muss es her sein, dass ein Spieler einen Bauplatz gebraucht hat, damit Arbeiter ihn noch räumen. */
@@ -71,6 +72,16 @@ export class Chores {
       pathfinder.approach(unit, isItem("Holz")) ||
       pathfinder.work(unit, isTree)
     );
+  }
+
+  /**
+   * Ein Schritt fürs eigene Weltwunder: Gold durch ein heiles Tor hineinbringen, sonst Gold besorgen
+   * (`fetchMetal`). Gibt false zurück, wenn es nichts zu tun gibt.
+   */
+  bringGold(unit: Unit, wonder: Wonder): boolean {
+    if (unit.item !== "Gold") return this.fetchMetal(unit, "Gold");
+    const gate: CellMatch = (cell, y, x) => cell.ch === Glyph.GATE && wonder.hasGateAt(y, x);
+    return this.game.pathfinder.approachClearing(unit, gate);
   }
 
   /**

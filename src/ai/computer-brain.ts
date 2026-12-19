@@ -149,7 +149,7 @@ export class ComputerBrain extends AiBrain {
     // Ein Tor des gegnerischen Weltwunders ist offen: Gold herausholen (das kann nur der Spieler selbst). Nur wer
     // die Beute behalten kann (eigenes Weltwunder oder Burg): Sonst legt er sie vor dem Tor ab, der Gegner holt
     // sie zurück, und wer dabei vor dem Tor steht, sperrt den Besitzer von der Reparatur aus.
-    const canKeep = ownWonder !== undefined || this.hasCastle();
+    const canKeep = ownWonder !== undefined || this.canStash();
     if (rivalWonder && !rivalWonder.intact && rivalWonder.gold > 0 && !held && canKeep) {
       this.intent = "Angriff: Gold aus dem offenen Tor klauen";
       const gate: CellMatch = (cell, y, x) => cell.ch === Glyph.SPACE && rivalWonder.hasGateAt(y, x);
@@ -354,33 +354,36 @@ export class ComputerBrain extends AiBrain {
 
   /**
    * Bringt getragenes Gold in den Hof der eigenen Burg: Durch ihr Tor kommt nur der Besitzer, dort nimmt es
-   * niemand weg. Gibt false zurück, wenn er keine Burg hat.
+   * niemand weg. Er tritt ins Tor und legt es von dort in den Hof (die drei Felder dahinter). Gibt false
+   * zurück, wenn er keine erreichbare Burg mit Platz im Hof hat.
    */
   private stashGold(): boolean {
-    const { pathfinder, actions } = this.game;
+    const { world, pathfinder, actions } = this.game;
     const me = this.me;
-    // Das Feld im Hof direkt hinter dem Tor
-    if (this.isCastleGate(me.row + 1, me.col)) {
+    const inGate = me.under?.ch === Glyph.GATE && !world.wonderAt(me.row, me.col);
+    if (inGate && this.yardHasRoom(me.row, me.col)) {
       this.intent = "Gold in der Burg ablegen";
       actions.putDown(me, true);
       return true;
     }
-    const yard: CellMatch = (cell, y, x) => cell.ch === Glyph.SPACE && !cell.lock && this.isCastleGate(y + 1, x);
-    if (!pathfinder.approach(me, yard)) return false;
+    if (!pathfinder.approach(me, this.castleWithRoom)) return false;
     this.intent = "Gold in die eigene Burg bringen";
     return true;
   }
 
-  /** Ist hier das Tor seiner eigenen Burg (ein Tor in seiner Farbe, das nicht zum Weltwunder gehört)? */
-  private isCastleGate(row: number, col: number): boolean {
+  /** Das Tor seiner eigenen Burg (ein Tor in seiner Farbe, das nicht zum Weltwunder gehört), mit Platz im Hof. */
+  private readonly castleWithRoom: CellMatch = (cell, row, col) =>
+    cell.ch === Glyph.GATE && cell.fg === this.me.color && !this.game.world.wonderAt(row, col) && this.yardHasRoom(row, col);
+
+  /** Ist hinter diesem Burgtor (die drei Felder darüber, im Hof) noch ein Feld frei? */
+  private yardHasRoom(row: number, col: number): boolean {
     const { world } = this.game;
-    const cell = world.screen.get(row, col);
-    return cell?.ch === Glyph.GATE && cell.fg === this.me.color && !world.wonderAt(row, col);
+    return [-1, 0, 1].some((dc) => world.free(row - 1, col + dc));
   }
 
-  /** Hat er eine fertige Burg? */
-  private hasCastle(): boolean {
-    return this.game.world.screen.some((_cell, y, x) => this.isCastleGate(y, x));
+  /** Kann er geklautes Gold in seiner Burg lagern (erreichbar, Platz im Hof)? */
+  private canStash(): boolean {
+    return this.game.pathfinder.canReach(this.me, this.castleWithRoom);
   }
 
   // ---- Angriff ---------------------------------------------------------------
