@@ -96,11 +96,35 @@ Erst übersehen und von Dani nachgereicht: Punkt 5 stand nicht in der ersten Aus
 
 Aus Partie 2, offen:
 
-4. **Fallen auch bei Zielen meiden,** nicht nur bei Waren: Liegt ein Ziel (z.B. die eigene Werkstatt-Tür) in
-   einer Falle und der Gegner ist nah, nicht hineingehen, sondern warten oder später holen.
-5. **Sich selbst befreien.** Findet Claudy mit Last nichts Erreichbares, legt er sie ab und räumt den Weg frei
-   (wie im Angriffsteil). Das hätte ihn in Partie 2 nach Sekunden statt nach 7 Minuten befreit.
-6. Zu prüfen: das fast fertige Fundament nicht abbrechen, wenn der Angriff ohnehin zu spät käme.
-7. **Ein Mensch ist ein Hindernis, das bleibt.** Die Fallen-Prüfung zählt Figuren als begehbar. Steht der Gegner
-   selbst im einzigen Ausgang, ist das auch eine Falle. Und vor der eigenen Tür liegende Waren des Gegners
-   (Schmiede in Partie 2) sollte Claudy wegräumen, bevor er sie braucht.
+4. **Fallen bei Zielen meiden:** versucht und verworfen. Türen, vor denen jeder Zugang in einer Falle liegt,
+   nicht ansteuern, solange der Gegner nah ist (`safeDoor`): Gegen den Räuber, der oft um Claudys Gebäude
+   streicht, zögerte Claudy zu viel (200 Spielfelder: 384 / 4 / 12 statt 388 / 4 / 8). Mit der Selbstbefreiung
+   kostet eine Werkstatt-Falle nur noch Sekunden. Dabei fiel ein Fehler auf: "Gegner nah" war am geprüften
+   Feld gemessen, der Vorplatz der Werkstatt galt als sicher, der Gang dorthin nicht, und Claudy pendelte.
+   Ebenfalls verworfen: nur aus "tödlichen" Fallen fliehen (kein Platz zum Ablegen), damit es nicht pendelt
+   (300 Spielfelder: 578 / 7 / 15 statt 584 / 5 / 11). Das Pendeln bricht der Ausbruch nach wenigen Sekunden.
+5. ~~**Sich selbst befreien.**~~ Erledigt (19.12.2026): Findet Claudy
+   nichts (Umherirren oder Ausbruch) und steckt in einer Tasche unter 40 Feldern (`pocketAt` in `ai/traps.ts`),
+   befreit er sich (`escape`): Last ablegen, dann mit `approachClearing` zu einem Feld ausserhalb der Tasche
+   (Ware aufheben, Baum fällen, Fels hauen). Er merkt sich das (`escaping`, im Spielstand), sonst höbe er die
+   abgelegte Last gleich wieder auf. Partie 2 nachgespielt: Bei 220 s eingesperrt, bei 240 s draussen, statt
+   7 Minuten. Turnier, 300 Spielfelder (600 Partien), Siege / Niederlagen / offen: 584 / 5 / 11 statt
+   580 / 8 / 12.
+6. **Fast fertiges Fundament behalten:** durchdacht, nicht umgesetzt. Steht das gegnerische Weltwunder schon
+   und läuft sein Countdown, gewinnt Claudys eigenes nie zuerst (es bräuchte nach dem Bau noch 120 s). Nur ein
+   Angriff hilft. Abbrechen muss er nur, wenn er keine Schmiede hat. Kommt der Angriff zu spät, ist die Partie
+   so oder so verloren.
+7. **Ein Mensch ist ein Hindernis, das bleibt:** offen. Die Fallen-Prüfung zählt Figuren als begehbar, gegen
+   einen Menschen im Ausgang hilft auch `escape` nicht. Steht der Gegner im einzigen Ausgang, könnte Claudy in
+   der Tasche etwas Sinnvolles tun statt zu warten. Ebenfalls offen: Waren, die der Gegner vor Claudys Tür legt
+   (Schmiede in Partie 2), räumt Claudy erst weg, wenn er die Tür braucht.
+
+Ideen:
+
+- Bewacht der Gegner Claudys Werkstatt, eine zweite bauen. Kostet aber das Weltwunder-Fundament (nur eine
+  Baustelle zur Zeit), darum nicht ohne Messung.
+- Eine Werkstatt gar nicht erst in eine Ecke bauen, deren Vorplatz eine Falle ist.
+
+Messen: Unterschiede von wenigen Partien sind meist Zufall (jede Änderung verschiebt jede Partie, gegen den
+Räuber kippen dann einige). Vor einer Entscheidung mit `--claudy 300` messen und die eingecheckte Version
+(`git show HEAD:src/ai/claudy-brain.ts`) auf denselben Spielfeldern danebenstellen.

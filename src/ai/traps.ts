@@ -74,3 +74,15 @@ export function isTrap(world: World, row: number, col: number): boolean {
   if (region(world, row, col, -1, cuts) < POCKET) return true; // schon jetzt eng umschlossen
   return cuts.some((cut) => region(world, row, col, cut) < POCKET);
 }
+
+/**
+ * Die Tasche, in der (row, col) eingeschlossen ist: alle von dort erreichbaren Felder, wenn es weniger als
+ * `POCKET` sind, sonst null (nicht eingeschlossen). Felder als `Zeile * 100 + Spalte`.
+ */
+export function pocketAt(world: World, row: number, col: number): Set<number> | null {
+  const size = region(world, row, col, -1);
+  if (size >= POCKET) return null;
+  const cells = new Set<number>();
+  for (let i = 0; i < size; i++) cells.add(queue[i]);
+  return cells;
+}

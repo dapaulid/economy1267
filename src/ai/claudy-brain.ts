@@ -9,7 +9,7 @@ import type { Player } from "../game/units";
 import type { Wonder } from "../game/wonder";
 import { pick } from "../util/random";
 import { DIRECTIONS } from "./pathfinder";
-import { isTrap } from "./traps";
+import { isTrap, pocketAt } from "./traps";
 import { AiBrain, type AiBrainState } from "./ai-brain";
 import type { BuildStep, Personality } from "./personality";
 import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
@@ -60,6 +60,7 @@ export interface ClaudyBrainState extends AiBrainState {
   clearingFor: { item: string; since: number } | null;
   goal: Goal | null;
   avoid: [string, number][];
+  escaping: boolean;
 }
 
 /** Claudys Charakter: so viele Häuser wie der Baumeister, kein Räuber (Ausgangslage, wird weiterentwickelt). */
@@ -108,6 +109,11 @@ export class ClaudyBrain extends AiBrain {
   private goal: Goal | null = null;
   /** Waren, die er aufgegeben hat zu liefern, mit dem Zeitpunkt, bis zu dem er sie meidet. */
   private readonly avoid = new Map<string, number>();
+  /**
+   * Er ist eingeschlossen und befreit sich gerade (`escape`). Ohne dieses Gedächtnis würde er die Last, die
+   * er dafür abgelegt hat, beim nächsten Gedanken gleich wieder aufheben.
+   */
+  private escaping = false;
 
   constructor(
     game: Game,
@@ -131,6 +137,7 @@ export class ClaudyBrain extends AiBrain {
       clearingFor: this.clearingFor && { ...this.clearingFor },
       goal: this.goal && { ...this.goal },
       avoid: [...this.avoid],
+      escaping: this.escaping,
     };
   }
 
@@ -144,6 +151,7 @@ export class ClaudyBrain extends AiBrain {
     this.goal = state.goal && { ...state.goal };
     this.avoid.clear();
     for (const [item, until] of state.avoid) this.avoid.set(item, until);
+    this.escaping = state.escaping;
   }
 
   onRaid(): void {
@@ -163,10 +171,20 @@ export class ClaudyBrain extends AiBrain {
     const lying = (item: ItemName) => world.tally().items[item];
     this.intent = "nichts zu tun";
 
-    // Mit Last in einer Falle, und der Gegner ist nah: hinaus, bevor er den Ausgang verschliesst
+    // Mit Last in einer Falle, und der Gegner ist nah: hinaus, bevor er den Ausgang verschliesst. Das kann mit
+    // einem Ziel in der Falle kollidieren (Partie 2: Gang zur Werkstatt, Claudy pendelt hinein und hinaus), bis
+    // der Ausbruch das Pendeln bricht. Beides war im Turnier schlechter: Türen in Fallen meiden (200 Spielfelder,
+    // Siege / Niederlagen / offen: 384 / 4 / 12 statt 388 / 4 / 8) und nur aus "tödlichen" Fallen fliehen, in denen
+    // kein Platz zum Ablegen bleibt (300 Spielfelder: 578 / 7 / 15 statt 584 / 5 / 11). Siehe docs/claudy.md.
     if (held && this.risky(me.row, me.col)) {
       this.intent = "Falle: hinaus, bevor der Gegner den Ausgang verschliesst";
       if (pathfinder.approach(me, this.safeGround)) return;
+    }
+
+    // Eingeschlossen und schon dabei, sich zu befreien: weitermachen, bis er draussen ist
+    if (this.escaping) {
+      if (this.escape()) return;
+      this.escaping = false;
     }
 
     // 0. Ist ein Tor des eigenen Weltwunders kaputt, steht der eigene Countdown still: erst reparieren
@@ -649,6 +667,11 @@ export class ClaudyBrain extends AiBrain {
    * (docs/claudy.md). Der Zufall wird immer gleich oft gezogen, ob Claudy dann geht oder stehen bleibt.
    */
   protected override randomStep(): void {
+    // Findet er nichts, weil er eingeschlossen ist, sucht er nicht weiter, sondern befreit sich
+    if (this.escape()) {
+      this.escaping = true;
+      return;
+    }
     const me = this.me;
     const [dr, dc] = pick(DIRECTIONS, this.game.world.random);
     if (this.risky(me.row + dr, me.col + dc) && !this.risky(me.row, me.col)) {
@@ -674,6 +697,30 @@ export class ClaudyBrain extends AiBrain {
   private safeItem(item: ItemName): CellMatch {
     const plain = isItem(item);
     return Object.assign((cell: Cell, row: number, col: number) => plain(cell, row, col) && !this.risky(row, col), { looks: plain.looks });
+  }
+
+  /**
+   * Befreit sich, wenn er in einer kleinen Tasche eingeschlossen ist (`pocketAt`): Last ablegen (mit vollen
+   * Händen kann man nichts aufheben) und dann den Weg nach draussen freiräumen (Ware aufheben, Baum fällen,
+   * Fels hauen). In Partie 2 stand Claudy 7 Minuten mit einer Picke in einer Ecke mit freien Feldern, statt
+   * sie abzulegen und das Holz im Ausgang wegzunehmen. Gibt false zurück, wenn er nicht eingeschlossen ist.
+   * Gegen eine Figur im Ausgang hilft das nicht (Figuren zählen als begehbar, sie gehen ja meistens weg).
+   */
+  private escape(): boolean {
+    const { world, pathfinder, chores } = this.game;
+    const me = this.me;
+    const pocket = pocketAt(world, me.row, me.col);
+    if (!pocket) return false;
+    if (me.item) {
+      this.intent = `Eingeschlossen: ${me.item} ablegen, um den Ausgang zu räumen`;
+      chores.dumpLoad(me);
+      return true;
+    }
+    this.intent = "Eingeschlossen: Ausgang freiräumen";
+    const outside: CellMatch = (cell, row, col) => cell.ch === Glyph.SPACE && !cell.lock && !pocket.has(row * 100 + col);
+    if (pathfinder.approachClearing(me, outside)) return true;
+    this.intent = "Eingeschlossen: kein Ausweg";
+    return false;
   }
 
   /** Ein freies Feld ausserhalb jeder Falle (zum Hinauslaufen). */
