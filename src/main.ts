@@ -4,6 +4,7 @@ import { App } from "./ui/app";
 import { debugText } from "./ui/debug";
 import { formatToken, parseToken, tokenLink } from "./game/state-token";
 import { parseRecording, type Recording } from "./ui/recording";
+import { versionHint } from "./version";
 
 /**
  * Einstiegspunkt im Browser: verbindet die App mit Canvas, Tastatur und Zeittakt.
@@ -171,7 +172,7 @@ function refreshTimeline(): void {
 /** Zeigt unter dem Sprungfeld, ob die Prüfsumme des Tokens gestimmt hat. */
 function refreshCheck(): void {
   const check = app.lastCheck;
-  if (check) jumpMessage.textContent = check.ok ? "✓ Prüfsumme stimmt: identische Partie." : `⚠ Prüfsumme weicht ab (erwartet ${check.expected}, ist ${check.actual}). Das Spiel wurde seit dem Token verändert, oder das Token stammt aus einer anderen Partie.`;
+  if (check) jumpMessage.textContent = check.ok ? "✓ Prüfsumme stimmt: identische Partie." : `⚠ Prüfsumme weicht ab (erwartet ${check.expected}, ist ${check.actual}). Das Spiel wurde seit dem Token verändert, oder das Token stammt aus einer anderen Partie.${versionHint(check.game)}`;
 }
 const speedButtons = [...document.querySelectorAll<HTMLButtonElement>("button.speed")];
 for (const button of speedButtons) {

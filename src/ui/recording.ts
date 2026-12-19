@@ -3,6 +3,7 @@ import { TIMING } from "../config";
 import { Game } from "../game/game";
 import { stateHash } from "../game/state-hash";
 import { Rng } from "../util/rng";
+import { GAME_VERSION } from "../version";
 import { HumanController } from "./human-controller";
 import { PLAYER_ONE_KEYS, PLAYER_TWO_KEYS } from "./key-bindings";
 import type { GameKind } from "./menu";
@@ -21,6 +22,8 @@ export const RECORDING_CHECK_EVERY = 60_000;
 export interface Recording {
   v: 1;
   type: "recording";
+  /** Version des Spiels, mit der aufgezeichnet wurde (fehlt bei Aufzeichnungen vor 1.0). */
+  game?: string;
   /** Spielart aus dem Menü (nur zur Auskunft). */
   kind: GameKind;
   map: number;
@@ -77,6 +80,7 @@ export class Recorder {
     return {
       v: 1,
       type: "recording",
+      game: GAME_VERSION,
       kind: this.kind,
       map: options.seed,
       ai: this.ai,

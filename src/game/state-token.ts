@@ -5,6 +5,7 @@
  *
  * - v     Formatversion (aktuell 1)
  * - type  Art des Tokens: demo = Rezept einer Computer-gegen-Computer-Partie
+ * - game  Version des Spiels, mit der das Token entstand (GAME_VERSION), darf fehlen
  * - map   Spielfeld-Nummer (bestimmt die Karte)
  * - ai    KI-Startwert (bestimmt den Zufall der Computerspieler)
  * - step  Anzahl Spielschritte (zu je TIMING.STEP Millisekunden) seit dem Start
@@ -17,6 +18,8 @@
  * Ein Spielstand (Datei, siehe später) ist bewusst kein Token, er wäre zu lang.
  */
 export interface StateToken {
+  /** Version des Spiels, mit der das Token entstand. */
+  game?: string;
   map: number;
   ai: number;
   step: number;
@@ -33,7 +36,9 @@ const MAX_STEP = 10_000_000; // ca. 55 Stunden Spielzeit, mehr ist ein Tippfehle
 
 /** Das Token als Text. */
 export function formatToken(token: StateToken): string {
-  const parts = [`v=${TOKEN_VERSION}`, "type=demo", `map=${token.map}`, `ai=${token.ai}`, `step=${token.step}`];
+  const parts = [`v=${TOKEN_VERSION}`, "type=demo"];
+  if (token.game) parts.push(`game=${token.game}`);
+  parts.push(`map=${token.map}`, `ai=${token.ai}`, `step=${token.step}`);
   if (token.chk) parts.push(`chk=${token.chk}`);
   if (token.cheat) parts.push("cheat=1");
   if (token.claudy) parts.push(`claudy=${token.claudy}`);
@@ -81,6 +86,11 @@ export function parseToken(text: string): ParseResult {
   for (const value of [map, ai, step]) if (typeof value === "string") return fail(value);
 
   const token: StateToken = { map: map as number, ai: ai as number, step: step as number };
+  const game = params.get("game");
+  if (game !== null) {
+    if (!/^\d+(\.\d+)*$/.test(game)) return fail("Feld game muss eine Versionsnummer sein (z.B. 1.0).");
+    token.game = game;
+  }
   const chk = params.get("chk");
   if (chk !== null) {
     if (!/^[0-9a-f]{8}$/.test(chk)) return fail("Feld chk muss aus 8 Hexziffern bestehen.");

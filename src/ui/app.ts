@@ -14,6 +14,7 @@ import { Hud } from "./hud";
 import { PLAYER_ONE_KEYS, PLAYER_TWO_KEYS, isGameKey } from "./key-bindings";
 import { Menu, type GameKind } from "./menu";
 import { Recorder, type Recording } from "./recording";
+import { GAME_VERSION } from "../version";
 
 /** Abstand der Zwischenstände für den Zeitstrahl (Spielzeit). Zurückspringen rechnet höchstens so viel nach. */
 export const KEYFRAME_EVERY = 10_000;
@@ -78,9 +79,9 @@ export class App {
    */
   seekBudgetMs = 25;
   /** Prüfsumme, die nach dem nächsten Sprung zutreffen soll (aus einem Token), sonst null. */
-  private expected: { step: number; chk: string } | null = null;
+  private expected: { step: number; chk: string; game?: string } | null = null;
   /** Ergebnis der letzten Token-Prüfung: stimmt der Zustand mit der Prüfsumme des Tokens überein? */
-  lastCheck: { ok: boolean; expected: string; actual: string; step: number } | null = null;
+  lastCheck: { ok: boolean; expected: string; actual: string; step: number; game?: string } | null = null;
   /** Die späteste Spielzeit, die in dieser Partie erreicht wurde (Millisekunden). Das Ende des Zeitstrahls. */
   furthestMs = 0;
   /**
@@ -252,7 +253,7 @@ export class App {
     if (!game || this.kind !== "demo") return null;
     const claudy = game.options.claudy;
     return {
-      map: game.options.seed, ai: this.aiSeed, step: game.ticks, chk: stateHash(game), cheat: game.options.cheat1998,
+      game: GAME_VERSION, map: game.options.seed, ai: this.aiSeed, step: game.ticks, chk: stateHash(game), cheat: game.options.cheat1998,
       ...(claudy === 0 || claudy === 1 ? { claudy: (claudy + 1) as 1 | 2 } : {}),
     };
   }
@@ -270,7 +271,7 @@ export class App {
     const ms = token.step * TIMING.STEP;
     if (same) this.seek(ms);
     else this.startReplay(token.map, token.ai, ms, cheat, claudy);
-    this.expected = token.chk ? { step: token.step, chk: token.chk } : null;
+    this.expected = token.chk ? { step: token.step, chk: token.chk, game: token.game } : null;
     if (this.seekTarget === null) this.verifyToken(); // schon am Ziel, kein Vorspulen nötig
   }
 
@@ -281,7 +282,7 @@ export class App {
     this.expected = null;
     if (!game || !want) return;
     const actual = stateHash(game);
-    this.lastCheck = { ok: game.ticks === want.step && actual === want.chk, expected: want.chk, actual, step: game.ticks };
+    this.lastCheck = { ok: game.ticks === want.step && actual === want.chk, expected: want.chk, actual, step: game.ticks, game: want.game };
   }
 
   // ---- Eingabe ------------------------------------------------------------

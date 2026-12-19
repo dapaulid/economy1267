@@ -3,6 +3,7 @@ import { Color } from "../core/charset";
 import type { Screen } from "../core/screen";
 import { generateTerrain } from "../game/world-generator";
 import { digitOf } from "./key-bindings";
+import { GAME_VERSION } from "../version";
 
 /** Die Spielarten, die das Menü starten kann. */
 export type GameKind = "twoPlayers" | "vsComputer" | "vsClaudy" | "demo";
@@ -96,6 +97,7 @@ export class Menu {
   draw(screen: Screen): void {
     generateTerrain(screen, this.seedNumber || DEFAULT_SEED);
     screen.text(5, 20, " *  * THE ECONOMY OF THE YEAR 1267 *  * ", Color.DARK_GRAY, Color.GRAY);
+    screen.text(6, 54, ` v${GAME_VERSION} `, Color.DARK_GRAY, Color.GRAY);
     ITEMS.forEach((item, i) => {
       screen.text(9 + i, 35, item, Color.WHITE, i === this.selected ? Color.BLUE : Color.GREEN);
     });

@@ -24,6 +24,7 @@ import type { Game } from "../src/game/game";
 import { stateHash } from "../src/game/state-hash";
 import { formatToken, parseToken } from "../src/game/state-token";
 import { isMainThread, runParallel, serve } from "./parallel";
+import { GAME_VERSION, versionHint } from "../src/version";
 
 const args = process.argv.slice(2);
 const option = (name: string): number | undefined => {
@@ -146,10 +147,10 @@ async function main(): Promise<void> {
     console.log(`${summary(game, recording.map)} (${humans}, ${recording.keys.length} Tasten)`);
     details(game);
     if (replay.mismatch) {
-      console.log(`⚠ Weicht ab ab Minute ${replay.mismatch.minute} (erwartet ${replay.mismatch.expected}, ist ${replay.mismatch.actual}): Das Spiel wurde seit der Aufzeichnung verändert.`);
+      console.log(`⚠ Weicht ab ab Minute ${replay.mismatch.minute} (erwartet ${replay.mismatch.expected}, ist ${replay.mismatch.actual}): Das Spiel wurde seit der Aufzeichnung verändert.${versionHint(recording.game)}`);
       process.exitCode = 1;
     } else if (!replay.endMatches) {
-      console.log(`⚠ Prüfsumme am Ende weicht ab (erwartet ${recording.end.chk} bei Schritt ${recording.end.step}, ist ${stateHash(game)} bei Schritt ${game.ticks}).`);
+      console.log(`⚠ Prüfsumme am Ende weicht ab (erwartet ${recording.end.chk} bei Schritt ${recording.end.step}, ist ${stateHash(game)} bei Schritt ${game.ticks}).${versionHint(recording.game)}`);
       process.exitCode = 1;
     } else {
       console.log(`✓ Identisch nachgespielt (${recording.checks.length} Minuten-Prüfsummen und das Ende stimmen).`);
@@ -169,7 +170,7 @@ async function main(): Promise<void> {
     if (!token.chk) console.log(`Prüfsumme: ${actual} (das Token enthält keine)`);
     else if (token.chk === actual && game.ticks === token.step) console.log(`✓ Prüfsumme stimmt (${actual}): identische Partie.`);
     else {
-      console.log(`⚠ Prüfsumme weicht ab: erwartet ${token.chk}, ist ${actual} bei Schritt ${game.ticks}.`);
+      console.log(`⚠ Prüfsumme weicht ab: erwartet ${token.chk}, ist ${actual} bei Schritt ${game.ticks}.${versionHint(token.game)}`);
       process.exitCode = 1;
     }
   } else if (tournament !== undefined) {
@@ -186,7 +187,7 @@ async function main(): Promise<void> {
     details(game);
     // Zum Anschauen im Browser oder mit --state: dieselbe Stelle als Token (Ende der Partie)
     const claudyPart = claudy === null ? {} : { claudy: (claudy + 1) as 1 | 2 };
-    console.log(`Token: ${formatToken({ map: single, ai, step: game.ticks, chk: stateHash(game), ...claudyPart })}`);
+    console.log(`Token: ${formatToken({ game: GAME_VERSION, map: single, ai, step: game.ticks, chk: stateHash(game), ...claudyPart })}`);
   } else {
     report(await runParallel<Result>("result", range(Number(args[0]) || 3)), true);
   }

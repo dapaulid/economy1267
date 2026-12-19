@@ -19,6 +19,7 @@ import { Door } from "../src/game/buildings";
 import * as P from "../src/ai/predicates";
 import { newMatch } from "./harness";
 import { isTrap } from "../src/ai/traps";
+import { GAME_VERSION, versionHint } from "../src/version";
 
 let failures = 0;
 function check(name: string, ok: boolean): void {
@@ -166,6 +167,15 @@ check("v muss am Anfang des Tokens stehen", parsed("step=3&ai=2&map=1&v=1").ok =
 check("Token in einem Link", JSON.stringify(parsed(tokenLink("file:///C:/x/index.html", sample))) === JSON.stringify({ ok: true, token: sample }));
 check("Token in der Zeile 'Zustand:'", parsed(`Zustand: ${formatToken(sample)}`).ok === true);
 check("Token mit Anführungszeichen", parsed(`"${formatToken(sample)}"`).ok === true);
+// Version des Spiels im Token (game=): steht nach type, darf fehlen
+const withGame = { game: GAME_VERSION, ...sample };
+check("formatToken mit game", formatToken(withGame) === `v=1&type=demo&game=${GAME_VERSION}&map=19&ai=152459&step=9254&chk=7c3f0a1e`);
+const readGame = parsed(formatToken(withGame));
+check("Rundreise mit game", readGame.ok && readGame.token.game === GAME_VERSION && readGame.token.chk === sample.chk && readGame.token.step === sample.step);
+check("Ablehnung: game ist keine Versionsnummer", parsed("v=1&game=abc&map=1&ai=2&step=3").ok === false);
+check("versionHint: andere Version nennt den Stand, gleiche und fehlende nicht", versionHint("0.9").includes("v0.9") && !versionHint(GAME_VERSION).includes("v" + GAME_VERSION) && versionHint(undefined) === "");
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+check(`Version: package.json ${pkg.version} passt zu GAME_VERSION ${GAME_VERSION}`, pkg.version === GAME_VERSION || pkg.version.startsWith(GAME_VERSION + "."));
 check("Ablehnung: Version 2", parsed("v=2&map=1&ai=2&step=3").ok === false);
 check("Ablehnung: type=save", parsed("v=1&type=save&map=1&ai=2&step=3").ok === false);
 check("Ablehnung: Feld fehlt", parsed("v=1&map=1&ai=2").ok === false);
@@ -281,7 +291,8 @@ for (const file of ["public/index.html", "README.md", "CLAUDE.md", "docs/tokens.
   }
   const recording = app.recording!;
   const read = parseRecording(JSON.stringify(recording));
-  check(`Aufzeichnung: ${recording.keys.length} Tasten, ${recording.checks.length} Minuten-Prüfsummen, als JSON lesbar`, read.ok && recording.keys.length > 100 && recording.checks.length === 2);
+  check("Aufzeichnung trägt die Version des Spiels", recording.game === GAME_VERSION);
+check(`Aufzeichnung: ${recording.keys.length} Tasten, ${recording.checks.length} Minuten-Prüfsummen, als JSON lesbar`, read.ok && recording.keys.length > 100 && recording.checks.length === 2);
   const replay = new Replay(recording, new NullSound());
   replay.runToEnd();
   check("Nachspielen ergibt dieselbe Partie (jede Minute und am Ende)", replay.mismatch === null && replay.endMatches);
