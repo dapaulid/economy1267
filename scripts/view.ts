@@ -139,6 +139,7 @@ function gameView(): string[] {
 const ITEM_SYMBOL: Readonly<Record<ItemName, string>> = {
   Holz: "‼", Stein: "▪", Wasser: "¡", Picke: "┬", Brechstange: "ƒ", Weizen: "#",
   Schwein: "§", Wurst: "c", Eisen: "♦", Gold: "◊",
+  Diamant: "◆", "Diamant-Picke": "⊤", "Diamant-Brechstange": "ℱ",
 };
 
 /** Fels in drei Formen (voll, oben, unten), je nach Farbe: grau = Stein, braun = Berg, blau = Teich. */
@@ -165,6 +166,7 @@ function textSymbol(cell: Cell, units: ReadonlyMap<number, Unit>, row: number, c
   const unit = units.get(row * 100 + col);
   if (unit) return unitSymbol(unit);
   if (cell.lock) return FUNDAMENT;
+  if (cell.ch === Glyph.GATE && cell.bg === Color.GRAY) return "◙"; // Diamant-Tor
   if (Tiles.isDoorCell(cell) && cell.ch !== Glyph.SPACE) return String.fromCharCode(cell.ch);
   if (cell.bg === Color.GREEN) {
     if (cell.ch === Glyph.SPACE) return " ";
@@ -177,7 +179,8 @@ function textSymbol(cell: Cell, units: ReadonlyMap<number, Unit>, row: number, c
   } else if (BLOCKS.includes(cell.ch)) {
     return WALL_SYMBOL[BLOCKS.indexOf(cell.ch)];
   } else if (cell.ch === Glyph.ORE || cell.ch === Glyph.SUN) {
-    return cell.fg === Color.YELLOW ? "◊" : "○"; // Goldplatz im Weltwunder: gefüllt oder leer
+    // Goldplatz im Weltwunder: Gold, Diamant oder leer
+    return cell.fg === Color.YELLOW ? "◊" : cell.fg === Color.WHITE ? "◆" : "○";
   }
   return cp437ToUnicode(cell.ch);
 }
@@ -204,8 +207,9 @@ function textView(): string[] {
 const LEGEND = [
   "Legende:  1 2 Spieler (blau, rot)   a b Arbeiter von 1, 2   ♠ Baum   τ Setzling   ░▒▥ Acker (frisch, wächst, reif)   ◘ Tor   ▣ Fundament",
   "          █▀▄ Fels (Stein)   ▲▴ Berg (Erz, Gold)   ≈~ Teich   ‼ Holz   ▪ Stein   ¡ Wasser   ┬ Picke   ƒ Brechstange   ♦ Eisen   ◊ Gold",
+  "          ◆ Diamant   ⊤ Diamant-Picke   ℱ Diamant-Brechstange   ◙ Diamant-Tor",
   "          # Weizen   § Schwein   c Wurst   Buchstaben = Türen: S Schmiede, f Acker, s Stall, m Metzgerei, w Haus, v Försterei, p Werkstatt",
-  "          Leer = Gras. Gebäude: ▓▔▁ Wand, ╔═╗║ Rahmen; Zäune wie im Spiel (+ - |). ☻ im Gehege = Schwein. Weltwunder: ◊ Gold, ○ leerer Goldplatz.",
+  "          Leer = Gras. Gebäude: ▓▔▁ Wand, ╔═╗║ Rahmen; Zäune wie im Spiel (+ - |). ☻ im Gehege = Schwein. Weltwunder: ◊ Gold, ◆ Diamant (ganzes Dach), ○ leerer Goldplatz.",
 ];
 
 // ---- Figuren und Zustand -----------------------------------------------------------------
@@ -232,9 +236,12 @@ function describe(game: Game): string[] {
   const lying = Object.entries(tally.items).filter(([, n]) => n > 0).map(([item, n]) => `${item} ${n}`).join(", ");
   lines.push(`Am Boden: ${lying || "nichts"}   Bäume ${tally.trees}   Weltwunder ${world.wonders.length}`);
   for (const wonder of world.wonders) {
-    const gates = wonder.gates.map((g) => `${g.row},${g.col} ${world.screen.get(g.row, g.col)?.ch === Glyph.GATE ? "heil" : "kaputt"}`).join(", ");
-    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: Tore ${gates}; ${wonder.gold} Gold`);
+    const gate = (cell: Cell | undefined): string => (!cell || cell.ch !== Glyph.GATE ? "kaputt" : Tiles.isDiamondGate(cell) ? "Diamant" : "heil");
+    const gates = wonder.gates.map((g) => `${g.row},${g.col} ${gate(world.screen.get(g.row, g.col))}`).join(", ");
+    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: Tore ${gates}; ${wonder.value} Gold${wonder.diamond ? " (Diamant im Dach)" : ""}`);
   }
+  const hidden = [...world.diamonds].map((key) => `${Math.floor(key / 100)},${key % 100}`);
+  lines.push(`Versteckte Diamanten: ${hidden.join(", ") || "keine mehr"} (nur zum Nachsehen, die KI kennt sie nicht)`);
   return lines;
 }
 

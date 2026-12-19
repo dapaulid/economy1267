@@ -50,6 +50,8 @@ export interface GameState {
   sties: Sty[];
   /** Angeschlagene Adern: Bergnummer und Metall. */
   discovered: [number, Metal][];
+  /** Felder der noch versteckten Diamanten (`veinKey`). */
+  diamonds: number[];
   /** Zuletzt angesteuertes Zielfeld jeder Figur (Reihenfolge wie `world.units`). */
   targets: (Target | null)[];
   /** Fortschrittsbeobachtung jeder Figur (Reihenfolge wie `world.units`). */
@@ -123,6 +125,8 @@ export interface WonderState {
   row: number;
   col: number;
   gold: number;
+  /** Diamant im Dach? */
+  diamond: boolean;
   intact: boolean;
 }
 
@@ -182,10 +186,12 @@ export function saveGame(game: Game): GameState {
       row: w.row,
       col: w.col,
       gold: w.gold,
+      diamond: w.diamond,
       intact: w.intact,
     })),
     sties: world.sties.map((s) => ({ ...s })),
     discovered: [...world.discovered],
+    diamonds: [...world.diamonds],
     targets: game.pathfinder.save(world.units),
     progress: game.progress.save(),
   };
@@ -317,6 +323,7 @@ export function loadGame(state: GameState, sound: Sound): Game {
   for (const saved of state.wonders) {
     const wonder = new Wonder(world.players[saved.owner], saved.gates.map((g) => ({ ...g })), saved.row, saved.col);
     wonder.gold = saved.gold; // die Goldplätze stehen schon auf dem gespeicherten Bildschirm
+    wonder.diamond = saved.diamond;
     wonder.intact = saved.intact;
     world.wonders.push(wonder);
   }
@@ -324,6 +331,8 @@ export function loadGame(state: GameState, sound: Sound): Game {
   world.sties.push(...state.sties.map((s) => ({ ...s })));
   world.discovered.clear();
   for (const [id, metal] of state.discovered) world.discovered.set(id, metal);
+  world.diamonds.clear();
+  for (const key of state.diamonds) world.diamonds.add(key);
 
   game.winner = state.winner === null ? null : world.players[state.winner];
   game.pathfinder.load(world.units, state.targets);

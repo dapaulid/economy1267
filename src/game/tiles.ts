@@ -4,7 +4,8 @@ import type { Cell } from "../core/screen";
 /** Gegenstände, die eine Figur tragen oder die am Boden liegen können. */
 export type ItemName =
   | "Holz" | "Stein" | "Eisen" | "Gold" | "Brechstange"
-  | "Wasser" | "Weizen" | "Schwein" | "Wurst" | "Picke";
+  | "Wasser" | "Weizen" | "Schwein" | "Wurst" | "Picke"
+  | "Diamant" | "Diamant-Picke" | "Diamant-Brechstange";
 
 /** Was eine Figur trägt. Der Setzling liegt nie am Boden: Ablegen pflanzt ihn. */
 export type HeldItem = ItemName | "Setzling";
@@ -21,7 +22,16 @@ export const ITEMS: Readonly<Record<ItemName, { ch: number; fg: number }>> = {
   Schwein: { ch: Glyph.SMILEY, fg: Color.LIGHT_RED },
   Wurst: { ch: Glyph.SAUSAGE, fg: Color.BROWN },
   Picke: { ch: Glyph.PICKAXE, fg: Color.DARK_GRAY },
+  // Diamant und seine Werkzeuge sind weiss (Wonder & Diamonds Update). Die Werkzeuge gehen nie kaputt.
+  Diamant: { ch: Glyph.ORE, fg: Color.WHITE },
+  "Diamant-Picke": { ch: Glyph.PICKAXE, fg: Color.WHITE },
+  "Diamant-Brechstange": { ch: Glyph.CROWBAR, fg: Color.WHITE },
 };
+
+/** Werkzeuge, die einen Berg anschlagen (die Picke hält einen Schlag, die Diamant-Picke immer). */
+export const isPick = (item: HeldItem | null): boolean => item === "Picke" || item === "Diamant-Picke";
+/** Werkzeuge, die Tore aufbrechen und Fundamente zerstören (die Diamant-Brechstange immer wieder). */
+export const isCrowbar = (item: HeldItem | null): boolean => item === "Brechstange" || item === "Diamant-Brechstange";
 
 const ITEM_NAMES = Object.keys(ITEMS) as ItemName[];
 /**
@@ -58,6 +68,14 @@ export const Tiles = {
       ROCK_GLYPHS.includes(cell.ch) &&
       (fg === undefined || cell.fg === fg)
     );
+  },
+
+  /**
+   * Diamant-Tor des Weltwunders: Tor auf hellgrauem Grund (heller geht ein Hintergrund im Textmodus nicht,
+   * er kennt nur die Farben 0 bis 7). Keine Brechstange bricht es auf.
+   */
+  isDiamondGate(cell: Cell): boolean {
+    return cell.ch === Glyph.GATE && cell.bg === Color.GRAY;
   },
 
   /** Ist die Zelle irgendein unsichtbarer Eingang (schwarzer Buchstabe auf Schwarz)? */

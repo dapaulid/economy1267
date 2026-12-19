@@ -21,6 +21,8 @@ import { NullSound } from "../src/audio/sound";
 import { Replay, parseRecording } from "../src/ui/recording";
 import { MAX_MINUTES, STEP_MS, defaultAiSeed, newMatch } from "./harness";
 import type { Game } from "../src/game/game";
+import { Tiles } from "../src/game/tiles";
+import { DIAMONDS } from "../src/game/world-generator";
 import { stateHash } from "../src/game/state-hash";
 import { formatToken, parseToken } from "../src/game/state-token";
 import { isMainThread, runParallel, serve } from "./parallel";
@@ -73,6 +75,8 @@ interface Result {
   minutes: number;
   workers: number;
   idleMinutes: number;
+  /** Was aus den Diamanten wurde (Wonder & Diamonds Update): gefunden, im Weltwunder, im Weltwunder des Siegers, als Tor. */
+  diamonds: { found: number; inWonder: number; winner: number; gates: number };
   /** Stand der Weltwunder und was die Spieler tun (für `--details`). */
   note: string;
 }
@@ -80,9 +84,22 @@ interface Result {
 /** Eine Zeile zum Stand einer Partie: Weltwunder (Gold, Tore) und die Absicht der Spieler. */
 function note(game: Game): string {
   const { world } = game;
-  const wonders = world.wonders.map((w) => `Wunder ${w.owner.index + 1}: ${w.intact ? "heil" : "Tor kaputt"}, ${w.gold} Gold`);
+  const wonders = world.wonders.map((w) => `Wunder ${w.owner.index + 1}: ${w.intact ? "heil" : "Tor kaputt"}, ${w.value} Gold${w.diamond ? " mit Diamant" : ""}`);
   const intents = world.players.map((p) => `${p.index + 1}: ${p.brain?.intent ?? "-"}`);
   return `${wonders.join("; ") || "kein Weltwunder"} | ${intents.join(" | ")}`;
+}
+
+/** Was aus den Diamanten der Partie wurde. */
+function diamondsOf(game: Game): Result["diamonds"] {
+  const { world } = game;
+  const inWonder = world.wonders.filter((w) => w.diamond);
+  const gates = world.wonders.flatMap((w) => w.gates).filter((g) => Tiles.isDiamondGate(world.screen.get(g.row, g.col)!)).length;
+  return {
+    found: DIAMONDS - world.diamonds.size,
+    inWonder: inWonder.length,
+    winner: inWonder.filter((w) => w.owner === game.winner).length,
+    gates,
+  };
 }
 
 /** Eine Turnierpartie: Claudy gegen den Charakter, den der Zufall auf diesem Spielfeld der anderen Seite gibt. */
@@ -117,6 +134,7 @@ const jobs = {
       minutes: game.world.time / 60_000,
       workers: game.world.workers.length,
       idleMinutes: idle / 60_000,
+      diamonds: diamondsOf(game),
       note: note(game),
     };
   },
@@ -239,6 +257,8 @@ function report(results: Result[], all: boolean): void {
     console.log(`  Dauer mit Sieger:   Mittel ${mean(durations).toFixed(1)} min, Median ${median.toFixed(1)}, kürzeste ${durations[0]!.toFixed(1)}, längste ${durations[durations.length - 1]!.toFixed(1)}`);
   }
   console.log(`  Alle Partien:       mittlere Dauer ${mean(results.map((r) => r.minutes)).toFixed(1)} min, Arbeiter im Mittel ${mean(results.map((r) => r.workers)).toFixed(1)}`);
+  const sum = (key: keyof Result["diamonds"]): number => results.reduce((n, r) => n + r.diamonds[key], 0);
+  console.log(`  Diamanten:          gefunden ${sum("found")} von ${DIAMONDS * results.length}, im Weltwunder ${sum("inWonder")} (beim Sieger ${sum("winner")}), als Diamant-Tor ${sum("gates")}`);
   const kinds = [...new Set(results.flatMap((r) => r.names))].sort();
   const kindWidth = Math.max(9, ...kinds.map((k) => k.length));
   console.log(`  ${"Charakter".padEnd(kindWidth)}  Partien  Siege`);

@@ -27,7 +27,7 @@ export class Hud {
     }
 
     for (const wonder of world.wonders) {
-      const gold = `${wonder.gold}/${WONDER_GOLD} Gold`;
+      const gold = `${wonder.value}/${WONDER_GOLD} Gold${wonder.diamond ? " mit Diamant" : ""}`;
       const message = wonder.intact ? `WELTWUNDER: ${gold}` : `WELTWUNDER: Tor zerstört! (${gold})`;
       screen.text(HUD_ROWS.first, 3 + 40 * wonder.owner.index, message, Color.YELLOW);
     }

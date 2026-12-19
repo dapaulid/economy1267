@@ -7,7 +7,7 @@ import { inflateSync } from "node:zlib";
 import { NullSound } from "../src/audio/sound";
 import { Color, Glyph } from "../src/core/charset";
 import { B, BUILDINGS } from "../src/game/buildings";
-import { GOLD_SLOTS, WONDER_GOLD } from "../src/game/wonder";
+import { GOLD_SLOTS, ROOF_FROM, WONDER_GOLD } from "../src/game/wonder";
 import { Worker, type Unit } from "../src/game/units";
 import { Placement } from "../src/game/placement";
 import { ITEMS, Tiles, type ItemName } from "../src/game/tiles";
@@ -133,6 +133,118 @@ for (const building of BUILDINGS) {
   const worker = new Worker(thief, gate.row + 1, gate.col);
   actions.move(worker, -1, 0);
   check("Klauen: ein Arbeiter darf nicht (er geht nur ins leere Tor)", wonder.gold === 2 && worker.item === null);
+}
+
+// ---- Diamanten ------------------------------------------------------------------------------------
+// Zwei versteckte Diamanten pro Karte, in braunen Bergen, immer dieselben für dieselbe Spielfeld-Nummer.
+// Gefunden ergeben sie Diamant-Picke, Diamant-Brechstange, Diamant-Tor oder ein weisses Dach im Weltwunder.
+{
+  let hidden = true;
+  for (let map = 1; map <= 30; map++) {
+    const { world } = newMatch(map);
+    const again = newMatch(map).world;
+    const keys = [...world.diamonds];
+    hidden &&= keys.length === 2 && keys.every((key) => {
+      const cell = world.screen.get(Math.floor(key / 100), key % 100)!;
+      return Tiles.isRock(cell, Color.BROWN) && again.diamonds.has(key);
+    });
+  }
+  check("Diamanten: 2 je Karte, in braunen Bergen, gleich bei gleicher Spielfeld-Nummer (30 Karten)", hidden);
+}
+{
+  const game = newMatch(1);
+  const { world, actions, builder, placement } = game;
+  const [owner, thief] = world.players;
+  // Mit der Diamant-Picke den Diamanten anschlagen: Er liegt danach im Bergfeld, die Picke bleibt
+  const key = [...world.diamonds][0];
+  const [row, col] = [Math.floor(key / 100), key % 100];
+  [thief.row, thief.col, thief.dir] = [row + 1, col, [-1, 0]];
+  thief.item = "Diamant-Picke";
+  actions.act(thief);
+  for (let i = 0; i < 1000 && thief.work; i++) {
+    world.time += 1000;
+    actions.advanceWork(thief);
+  }
+  check("Diamanten: Schlag auf das Feld legt den Diamanten frei, die Diamant-Picke bleibt ganz", Tiles.itemAt(world.screen.get(row, col)!) === "Diamant" && thief.item === "Diamant-Picke" && world.diamonds.size === 1);
+
+  // Werkstatt und Schmiede verwandeln ihn (Eingänge sind schwarze Buchstaben auf Schwarz)
+  const door = (letter: string): void => {
+    world.screen.put(5, 40, letter.charCodeAt(0), Color.BLACK, Color.BLACK);
+    [thief.row, thief.col] = [6, 40];
+    thief.item = "Diamant";
+    actions.move(thief, -1, 0);
+  };
+  const held = (): string | null => thief.item;
+  door(Door.WORKSHOP);
+  const pick = held();
+  door(Door.SMITHY);
+  check("Diamanten: Werkstatt macht die Diamant-Picke, Schmiede die Diamant-Brechstange", pick === "Diamant-Picke" && held() === "Diamant-Brechstange");
+  world.screen.grass(5, 40);
+  thief.row = 1;
+
+  // Weltwunder des Besitzers
+  let spot: [number, number] | null = null;
+  for (let r = 8; r < 19 && !spot; r++) for (let c = 6; c < 75 && !spot; c++) if (placement.fits(B.WONDER, r, c)) spot = [r, c];
+  [owner.row, owner.col] = spot!;
+  builder.build(owner, B.WONDER);
+  builder.finish(owner);
+  const wonder = world.wonderOf(owner)!;
+  const [left, right] = wonder.gates;
+  const slot = (i: number) => world.screen.get(wonder.row + GOLD_SLOTS[i][0], wonder.col + GOLD_SLOTS[i][1])!;
+
+  // Die Diamant-Brechstange bricht ein normales Tor auf und bleibt ganz
+  [thief.row, thief.col, thief.dir] = [left.row + 1, left.col, [-1, 0]];
+  actions.act(thief);
+  check("Diamanten: Diamant-Brechstange bricht ein Tor auf und bleibt ganz", world.screen.get(left.row, left.col)!.ch === Glyph.SPACE && held() === "Diamant-Brechstange");
+  // Der Besitzer setzt einen Diamanten ein: Diamant-Tor, das keine Brechstange mehr aufbricht
+  thief.row = 1;
+  [owner.row, owner.col, owner.dir] = [left.row + 1, left.col, [-1, 0]];
+  owner.item = "Diamant";
+  actions.act(owner);
+  owner.row = 1;
+  [thief.row, thief.col] = [left.row + 1, left.col];
+  actions.act(thief);
+  thief.item = "Brechstange";
+  actions.act(thief);
+  const diamondGate = world.screen.get(left.row, left.col)!;
+  check("Diamanten: Diamant-Tor (hellgrau), weder Diamant-Brechstange noch Brechstange brechen es auf", Tiles.isDiamondGate(diamondGate) && diamondGate.fg === owner.color && held() === "Brechstange");
+  thief.row = 1;
+
+  // Diamant ins Weltwunder: das ganze Dach weiss, zählt wie 6 Gold, Gold im Dach verschwindet
+  wonder.gold = 5;
+  wonder.paint(world.screen);
+  [owner.row, owner.col] = [right.row + 1, right.col];
+  owner.item = "Diamant";
+  actions.move(owner, -1, 0);
+  const roofWhite = GOLD_SLOTS.every((_, i) => i < ROOF_FROM || slot(i).fg === Color.WHITE);
+  check("Diamanten: im Weltwunder ist das Dach weiss, Gold im Dach verschwindet (5 Gold + Diamant = 4 + 6)", wonder.diamond && wonder.gold === ROOF_FROM && wonder.value === WONDER_GOLD && roofWhite && owner.item === null);
+  // Von vorn mit 2 Gold: Diamant dazu, ein zweiter Diamant zählt nicht, Klauen nimmt nur Gold, 2 Gold mehr gewinnen
+  wonder.diamond = false;
+  wonder.gold = 2;
+  wonder.paint(world.screen);
+  owner.item = "Diamant";
+  actions.move(owner, -1, 0);
+  owner.item = "Diamant";
+  actions.move(owner, -1, 0);
+  const second = owner.item === "Diamant" && owner.row === right.row; // ging ins Tor, statt einzuwerfen
+  actions.move(owner, 1, 0);
+  world.screen.grass(right.row, right.col); // Tor aufgebrochen
+  owner.item = null;
+  owner.row = 1;
+  [thief.row, thief.col] = [right.row + 1, right.col];
+  thief.item = null;
+  actions.move(thief, -1, 0);
+  actions.move(thief, 0, 0);
+  check("Diamanten: Diamant + 2 Gold = 8, ein zweiter Diamant zählt nicht, Klauen nimmt nur Gold", second && wonder.diamond && wonder.gold === 1 && thief.item === "Gold" && slot(ROOF_FROM).fg === Color.WHITE);
+  thief.row = 1;
+  world.screen.put(right.row, right.col, Glyph.GATE, owner.color, Color.GREEN);
+  for (let i = 0; i < 3; i++) {
+    [owner.row, owner.col] = [right.row + 1, right.col];
+    owner.item = "Gold";
+    actions.move(owner, -1, 0);
+  }
+  game.update(20);
+  check("Diamanten: Diamant und 4 Gold gewinnen", wonder.gold === ROOF_FROM && wonder.complete && game.winner === owner);
 }
 
 // ---- Schnelle Platzsuche = langsame Platzsuche ------------------------------------------------

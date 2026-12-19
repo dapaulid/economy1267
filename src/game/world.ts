@@ -8,7 +8,7 @@ import type { Sty } from "./sty";
 import { ITEMS, Tiles, type HeldItem, type ItemName } from "./tiles";
 import { Player, Unit, Worker } from "./units";
 import { Wonder } from "./wonder";
-import { generateTerrain, veinKey, type Metal, type Vein } from "./world-generator";
+import { generateTerrain, hideDiamonds, veinKey, type Metal, type Vein } from "./world-generator";
 
 /** Ein gepflanzter Setzling, der zu einem Baum heranwächst. */
 export interface Sapling {
@@ -36,6 +36,8 @@ export class World {
   readonly sties: Sty[] = [];
   /** Erzadern der braunen Berge, nach Zelle. */
   veins = new Map<number, Vein>();
+  /** Felder der noch versteckten Diamanten (`veinKey`). Ein gefundener verschwindet hier. */
+  readonly diamonds = new Set<number>();
   /** Welche Adern schon angeschlagen wurden (Bergnummer -> Metall). Beide Spieler wissen es. */
   readonly discovered = new Map<number, Metal>();
   /** Spielzeit in Millisekunden. Sie läuft nur, solange das Spiel nicht pausiert ist. */
@@ -57,6 +59,13 @@ export class World {
   /** Erzeugt die Karte aus einer Spielfeld-Nummer. */
   generate(seed: number): void {
     this.veins = generateTerrain(this.screen, seed);
+    this.diamonds.clear();
+    for (const key of hideDiamonds(this.screen, this.veins, seed)) this.diamonds.add(key);
+  }
+
+  /** Liegt in diesem Bergfeld ein Diamant? Dann ist er gefunden und nicht mehr versteckt. */
+  takeDiamond(row: number, col: number): boolean {
+    return this.diamonds.delete(veinKey(row, col));
   }
 
   /** Alle Figuren: erst die Spieler, dann die Arbeiter. */

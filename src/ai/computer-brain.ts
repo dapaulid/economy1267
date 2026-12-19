@@ -1,7 +1,7 @@
 import { TIMING } from "../config";
 import { Glyph } from "../core/charset";
 import type { CellMatch } from "../core/screen";
-import { Tiles, type ItemName } from "../game/tiles";
+import { Tiles, isPick, type ItemName } from "../game/tiles";
 import { B, BUILDINGS, Door } from "../game/buildings";
 import type { Game } from "../game/game";
 import type { Player } from "../game/units";
@@ -145,6 +145,8 @@ export class ComputerBrain extends AiBrain {
     // Gold (auch geklautes) gehört ins eigene Weltwunder, sonst in Sicherheit in die eigene Burg
     if (held === "Gold" && ownWonder) return this.fillWonder(ownWonder);
     if (held === "Gold" && this.stashGold()) return;
+    // Ein gefundener Diamant füllt das Dach des eigenen Weltwunders (zählt wie 6 Gold)
+    if (held === "Diamant" && ownWonder && !ownWonder.diamond) return this.fillWonder(ownWonder);
 
     // Ein Tor des gegnerischen Weltwunders ist offen: Gold herausholen (das kann nur der Spieler selbst). Nur wer
     // die Beute behalten kann (eigenes Weltwunder oder Burg): Sonst legt er sie vor dem Tor ab, der Gegner holt
@@ -159,9 +161,11 @@ export class ComputerBrain extends AiBrain {
     // 1. Angriff. Wer selbst ein Weltwunder hat, greift nur an, solange der Gegner mindestens gleich weit ist:
     // Ein aufgebrochenes Tor hält ihn nur auf, das eigene Gold bringt den Sieg.
     const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
-    const behind = !ownWonder || (rivalWonder !== undefined && rivalWonder.gold >= ownWonder.gold);
+    const behind = !ownWonder || (rivalWonder !== undefined && rivalWonder.value >= ownWonder.value);
+    // Zwei Diamant-Tore bricht keine Brechstange auf: Dann lohnt kein Angriff aufs Weltwunder
+    const breakable = rivalWonder !== undefined && this.breakableGate(rivalWonder);
     if (
-      (rivalWonder?.intact && behind) ||
+      (rivalWonder?.intact && breakable && behind) ||
       (rival.site?.building === B.WONDER && !ownWonder) ||
       (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt)
     ) {
@@ -321,8 +325,9 @@ export class ComputerBrain extends AiBrain {
       else if (!pathfinder.approach(me, blocked)) this.wander();
       return;
     }
-    if (me.item === "Eisen") {
-      this.intent = "Weltwunder: Tor reparieren";
+    // Ein Diamant macht das Tor unzerstörbar (Diamant-Tor)
+    if (me.item === "Eisen" || me.item === "Diamant") {
+      this.intent = me.item === "Diamant" ? "Weltwunder: Diamant-Tor einsetzen" : "Weltwunder: Tor reparieren";
       const moved = pathfinder.thenDo(
         me,
         (cell, y, x) => wonder.hasGateAt(y, x) && cell.ch !== Glyph.GATE,
@@ -336,20 +341,37 @@ export class ComputerBrain extends AiBrain {
     }
   }
 
-  /** Das eigene Weltwunder steht: Gold schürfen (Werkstatt, Picke, Goldader) und durch ein Tor hineinbringen. */
+  /**
+   * Das eigene Weltwunder steht: Gold schürfen (Werkstatt, Picke, Goldader) und durch ein Tor hineinbringen.
+   * Einen Diamanten bringt er auch hinein, falls noch keiner drin ist.
+   */
   private fillWonder(wonder: Wonder): void {
     const { pathfinder, chores } = this.game;
     const me = this.me;
-    if (me.item === "Gold") {
-      this.intent = "Weltwunder: Gold hineinbringen";
+    const wantsDiamond = !wonder.diamond;
+    if (me.item === "Gold" || (me.item === "Diamant" && wantsDiamond)) {
+      this.intent = `Weltwunder: ${me.item} hineinbringen`;
       const gate: CellMatch = (cell, y, x) => cell.ch === Glyph.GATE && wonder.hasGateAt(y, x);
       if (!pathfinder.approachClearing(me, gate)) this.wander();
       return;
     }
     if (this.ensureWorkshops(false)) return;
     this.intent = "Weltwunder: Gold schürfen";
-    if (me.item && me.item !== "Picke" && me.item !== "Holz") return chores.dumpLoad(me);
+    if (me.item && !isPick(me.item) && me.item !== "Holz") return chores.dumpLoad(me);
+    if (!me.item && wantsDiamond && pathfinder.approach(me, isItem("Diamant"))) {
+      this.intent = "Weltwunder: Diamant holen";
+      return;
+    }
     if (!chores.fetchMetal(me, "Gold")) this.wander();
+  }
+
+  /** Hat das Weltwunder noch ein Tor, das eine Brechstange aufbricht (heil und kein Diamant-Tor)? */
+  private breakableGate(wonder: Wonder): boolean {
+    const { screen } = this.game.world;
+    return wonder.gates.some((g) => {
+      const cell = screen.get(g.row, g.col);
+      return cell !== undefined && cell.ch === Glyph.GATE && !Tiles.isDiamondGate(cell);
+    });
   }
 
   /**
@@ -404,7 +426,11 @@ export class ComputerBrain extends AiBrain {
       if (target?.intact) {
         this.intent = "Angriff: Tor des Weltwunders aufbrechen";
         // Das nächste heile Tor (die Wegsuche nimmt von beiden das nähere, das erreichbar ist)
-        const hit = pathfinder.thenDo(me, (c, y, x) => c.ch === Glyph.GATE && target.hasGateAt(y, x), () => actions.act(me));
+        const hit = pathfinder.thenDo(
+          me,
+          (c, y, x) => c.ch === Glyph.GATE && !Tiles.isDiamondGate(c) && target.hasGateAt(y, x),
+          () => actions.act(me),
+        );
         if (!hit) this.wander();
       } else if (this.personality.raider && raidSite) {
         this.intent = "Angriff: gegnerisches Fundament zerstören";

@@ -71,7 +71,7 @@ export class ProgressWatch {
       const work = unit.work?.key ?? "";
       const site = boss.site ? boss.site.building : -1;
       const delivered = boss.site ? boss.site.delivered.length : -1;
-      const wonders = world.wonders.reduce((n, w) => n + 1 + w.gold, 0); // ein neues Weltwunder oder Gold darin
+      const wonders = world.wonders.reduce((n, w) => n + 1 + w.value, 0); // ein neues Weltwunder oder Gold (Diamant) darin
       const seen = this.last.get(unit);
       if (!seen) {
         this.last.set(unit, { item, work, site, delivered, points: boss.points, forests: boss.forests, wonders, since: world.time });

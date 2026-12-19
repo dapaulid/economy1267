@@ -78,7 +78,7 @@ export function debugText(app: App): string {
 
   for (const wonder of world.wonders) {
     const gates = wonder.intact ? "Tore heil" : "Tor zerstört";
-    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: ${wonder.gold} von ${WONDER_GOLD} Gold, ${gates}`);
+    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: ${wonder.value} von ${WONDER_GOLD} Gold${wonder.diamond ? " (Diamant im Dach)" : ""}, ${gates}`);
   }
   return lines.join("\n").trimEnd();
 }

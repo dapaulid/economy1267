@@ -1,7 +1,7 @@
 {
  "1": {
   "winner": 1,
-  "endTime": 1560100,
+  "endTime": 1213160,
   "workers": 5,
   "names": "COMPUTER: Boomer vs COMPUTER: Räuber",
   "checkpoints": [
@@ -18,26 +18,20 @@
    "87fe2913",
    "2c0f4041",
    "15d538b5",
-   "6a96015c",
-   "be8a90d0",
-   "e8a1b761",
-   "f939e828",
-   "13b9883e",
-   "756da8da",
-   "dd4579e1",
-   "e4cc4b91",
-   "3cf08161",
-   "2123fdb2",
-   "e0db92b7",
-   "ac2ea3c5",
-   "76e95fc4",
-   "8aff25d6"
+   "f131d988",
+   "bf6cb98d",
+   "29de6ad7",
+   "b2cf823f",
+   "fc0329a0",
+   "d5c8524b",
+   "89832bab",
+   "1cedefa1"
   ]
  },
  "2": {
   "winner": 1,
-  "endTime": 1020820,
-  "workers": 4,
+  "endTime": 691000,
+  "workers": 2,
   "names": "COMPUTER: Boomer vs COMPUTER: Baumeister",
   "checkpoints": [
    "2178d703",
@@ -45,25 +39,19 @@
    "8684a40c",
    "20eef442",
    "4be20aa6",
-   "d39a0770",
-   "4d5b8de7",
-   "385239d2",
-   "46bfa82a",
-   "6f9e8831",
-   "c51124df",
-   "f6af0d9d",
-   "20214fea",
-   "178595ab",
-   "6cfd48fb",
-   "bf41cf5d",
-   "ae5ffd6c",
-   "5260931c"
+   "3c7c9e27",
+   "e9c0a49c",
+   "349865bf",
+   "907821dd",
+   "c813a002",
+   "3ee8c5c2",
+   "7ffb4234"
   ]
  },
  "3": {
   "winner": 1,
-  "endTime": 1350220,
-  "workers": 5,
+  "endTime": 1003260,
+  "workers": 4,
   "names": "COMPUTER: Boomer vs COMPUTER: Baumeister",
   "checkpoints": [
    "63b85547",
@@ -82,13 +70,7 @@
    "794d2ac7",
    "77aa9c8f",
    "5b61f872",
-   "53656ce0",
-   "d0a1a294",
-   "e895fdce",
-   "91e6dba5",
-   "5c2c9334",
-   "f0b84c04",
-   "6543b901"
+   "158c7ef4"
   ]
  },
  "4": {
@@ -115,8 +97,8 @@
   ]
  },
  "5": {
-  "winner": null,
-  "endTime": 1800000,
+  "winner": 0,
+  "endTime": 1516880,
   "workers": 2,
   "names": "COMPUTER: Baumeister vs COMPUTER: Räuber",
   "checkpoints": [
@@ -134,29 +116,24 @@
    "606f470f",
    "ed271eba",
    "eccce3ab",
-   "e26983f5",
-   "4500ca66",
-   "0c7862d5",
-   "f86b9910",
-   "4fe2c557",
-   "92e5542c",
-   "d211bb75",
-   "69d5573a",
-   "43a5885d",
-   "344b8b02",
-   "d68a3d1b",
-   "b97ecda9",
-   "073daeba",
-   "22f5047e",
-   "5e82ea2d",
-   "9d9bc479",
-   "9d9bc479"
+   "01f22b51",
+   "fc670eb9",
+   "bd718d75",
+   "af39bee9",
+   "10906d26",
+   "a395330d",
+   "816a9fae",
+   "e33923cf",
+   "7d455939",
+   "e6b5fc41",
+   "9c75f907",
+   "0376270a"
   ]
  },
  "6": {
   "winner": 1,
-  "endTime": 950000,
-  "workers": 4,
+  "endTime": 750400,
+  "workers": 3,
   "names": "COMPUTER: Boomer vs COMPUTER: Baumeister",
   "checkpoints": [
    "5de28a44",
@@ -168,18 +145,15 @@
    "60e855fc",
    "08f186ae",
    "484a998e",
-   "d85c725c",
-   "5e72e6d8",
-   "1c5b51b3",
-   "bcf3cb43",
-   "4633c9b2",
-   "9bacdfa0",
-   "780fce6e"
+   "41d43368",
+   "b824b7a7",
+   "7128512e",
+   "bdeb47e2"
   ]
  },
  "7": {
-  "winner": null,
-  "endTime": 1800000,
+  "winner": 1,
+  "endTime": 874220,
   "workers": 5,
   "names": "COMPUTER: Boomer vs COMPUTER: Baumeister",
   "checkpoints": [
@@ -191,34 +165,18 @@
    "42ea260c",
    "35e0859c",
    "0a58513a",
-   "76db6200",
-   "14f1616c",
-   "ebf7643f",
-   "4df385d5",
-   "e8b63868",
-   "4fa672b3",
-   "88f74958",
-   "f1eda353",
-   "99b3b744",
-   "da4a7ce9",
-   "b92789c9",
-   "bb9342c3",
-   "2328c9b0",
-   "7581f3dd",
-   "5329cbd3",
-   "6a7bdacb",
-   "c9a3b4ba",
-   "be1c97b8",
-   "76ff4fa8",
-   "384d759f",
-   "73e30801",
-   "3dee141f",
-   "3dee141f"
+   "06725b36",
+   "c059ddeb",
+   "0247a291",
+   "eb62b59f",
+   "8192a234",
+   "0c66bba3",
+   "86735d28"
   ]
  },
  "8": {
   "winner": 0,
-  "endTime": 1213680,
+  "endTime": 1026060,
   "workers": 5,
   "names": "COMPUTER: Räuber vs COMPUTER: Boomer",
   "checkpoints": [
@@ -238,11 +196,8 @@
    "5a505746",
    "973e56e2",
    "a72427b6",
-   "6ec1ce48",
-   "3d63b730",
-   "6d6088bf",
-   "20c35a6a",
-   "043968c0"
+   "ec5d25ce",
+   "13091ad3"
   ]
  }
 }

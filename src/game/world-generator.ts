@@ -77,3 +77,23 @@ export function generateTerrain(screen: Screen, seed: number): Map<number, Vein>
 
   return veins;
 }
+
+/** So viele Diamanten sind auf jeder Karte versteckt (docs/wonder-diamonds.md). */
+export const DIAMONDS = 2;
+
+/**
+ * Wählt die Felder der versteckten Diamanten: verschiedene Felder brauner Berge. Ein eigener Zufall aus
+ * der Spielfeld-Nummer, nach dem Gelände: So bleiben die Karten gleich, und der Zufall der Partie
+ * (`world.random`) wird nicht angetastet. Gleiche Spielfeld-Nummer, gleiche Diamanten.
+ */
+export function hideDiamonds(screen: Screen, veins: ReadonlyMap<number, Vein>, seed: number): number[] {
+  const rng = new Rng(seed * 31 + 7);
+  // Nur Felder, die am Ende noch Berg sind (der Teich kann einen Berg überdecken)
+  const cells = [...veins.keys()].filter((key) => {
+    const cell = screen.get(Math.floor(key / 100), key % 100);
+    return cell?.fg === Color.BROWN && cell.ch !== Glyph.SPACE;
+  });
+  const chosen: number[] = [];
+  while (chosen.length < DIAMONDS && cells.length > 0) chosen.push(cells.splice(rng.int(cells.length), 1)[0]);
+  return chosen;
+}

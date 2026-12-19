@@ -2,6 +2,7 @@ import { TIMING } from "../config";
 import type { Game } from "../game/game";
 import type { Worker } from "../game/units";
 import { AiBrain } from "./ai-brain";
+import { isPick } from "../game/tiles";
 import { isStoneRock, isTree } from "./predicates";
 
 /** Ab so vielen Bäumen auf der Karte pflanzen die Förster nicht weiter. */
@@ -44,12 +45,13 @@ export class WorkerBrain extends AiBrain {
     // Steht das Weltwunder, zählt nur noch Gold: schürfen und hineinbringen (Danis Wunsch, docs/wonder-diamonds.md)
     const wonder = world.wonderOf(owner);
     if (wonder && chores.hasWorkshop()) {
-      if (worker.item && worker.item !== "Gold" && worker.item !== "Picke" && worker.item !== "Holz") {
+      const keep = worker.item === "Gold" || worker.item === "Holz" || isPick(worker.item) || (worker.item === "Diamant" && !wonder.diamond);
+      if (worker.item && !keep) {
         this.intent = "Last ablegen (fürs Gold)";
         return chores.dumpLoad(worker);
       }
       if (chores.bringGold(worker, wonder)) {
-        this.intent = worker.item === "Gold" ? "Gold ins Weltwunder bringen" : "Gold schürfen";
+        this.intent = worker.item === "Gold" || worker.item === "Diamant" ? `${worker.item} ins Weltwunder bringen` : "Gold schürfen";
         return;
       }
     }

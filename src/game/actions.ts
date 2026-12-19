@@ -3,7 +3,7 @@ import type { Cell } from "../core/screen";
 import { FIELD, TIMING, WORK_TICKS } from "../config";
 import { Door } from "./buildings";
 import type { Builder } from "./builder";
-import { ITEMS, Tiles, type HeldItem, type ItemName } from "./tiles";
+import { ITEMS, Tiles, isCrowbar, isPick, type HeldItem, type ItemName } from "./tiles";
 import { isMaterial } from "./construction-site";
 import type { Unit, Work, WorkOutcome } from "./units";
 import type { World } from "./world";
@@ -57,10 +57,17 @@ export class Actions {
       if (item) unit.item = item;
       this.stepTo(unit, row, col, null);
     } else if (cell.ch === Glyph.GATE && cell.fg === unit.color) {
-      // Mit Gold ins eigene Weltwunder: Es füllt einen Goldplatz. Sonst durchgehen und das Tor merken.
+      // Mit Gold ins eigene Weltwunder: Es füllt einen Goldplatz. Ein Diamant füllt das Dach (nur einer).
+      // Sonst durchgehen und das Tor merken.
       if (wonder && !wonder.complete && this.exchange(unit, "Gold", null)) {
-        wonder.gold++;
+        wonder.addGold();
         wonder.paint(this.world.screen);
+        return;
+      }
+      if (wonder && !wonder.diamond && this.exchange(unit, "Diamant", null)) {
+        wonder.addDiamond();
+        wonder.paint(this.world.screen);
+        for (let i = 0; i < 6; i++) this.world.sound.beep(800 + i * 200, 0.06, i * 0.07);
         return;
       }
       this.stepTo(unit, row, col, cell);
@@ -98,10 +105,10 @@ export class Actions {
 
     switch (letter) {
       case Door.SMITHY:
-        this.exchange(unit, "Eisen", "Brechstange");
+        if (!this.exchange(unit, "Eisen", "Brechstange")) this.exchange(unit, "Diamant", "Diamant-Brechstange");
         break;
       case Door.WORKSHOP:
-        this.exchange(unit, "Holz", "Picke");
+        if (!this.exchange(unit, "Holz", "Picke")) this.exchange(unit, "Diamant", "Diamant-Picke");
         break;
       case Door.BUTCHER:
         this.exchange(unit, "Schwein", "Wurst");
@@ -168,19 +175,20 @@ export class Actions {
     const boss = unit.boss;
     const foe = world.opponentOf(boss);
 
-    // Brechstange gegen ein gegnerisches Fundament
-    if (unit.item === "Brechstange" && foe.site?.contains(row, col)) {
+    // Brechstange gegen ein gegnerisches Fundament (die Diamant-Brechstange bleibt ganz)
+    if (isCrowbar(unit.item) && foe.site?.contains(row, col)) {
       this.builder.cancel(foe);
-      unit.item = null;
+      if (unit.item === "Brechstange") unit.item = null;
       unit.brain?.onRaid?.();
       return;
     }
 
     // Ein aufgebrochenes Tor des eigenen Weltwunders mit einem Eisen reparieren (derselbe Rohstoff wie
-    // die Brechstange: Wer die bessere Eisenwirtschaft hat, gewinnt die Materialschlacht)
+    // die Brechstange: Wer die bessere Eisenwirtschaft hat, gewinnt die Materialschlacht). Mit einem
+    // Diamanten wird es ein Diamant-Tor (hellgrauer Grund), das keine Brechstange mehr aufbricht.
     const wonder = world.wonderAt(row, col);
-    if (wonder && wonder.owner === boss && unit.item === "Eisen" && cell.ch === Glyph.SPACE) {
-      screen.put(row, col, Glyph.GATE, unit.color, Color.GREEN);
+    if (wonder && wonder.owner === boss && (unit.item === "Eisen" || unit.item === "Diamant") && cell.ch === Glyph.SPACE) {
+      screen.put(row, col, Glyph.GATE, unit.color, unit.item === "Diamant" ? Color.GRAY : Color.GREEN);
       unit.item = null;
       return;
     }
@@ -191,23 +199,31 @@ export class Actions {
       this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "yield", item: "Weizen" });
     } else if (Tiles.isRock(cell, Color.DARK_GRAY)) {
       this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "yield", item: "Stein" });
-    } else if (Tiles.isRock(cell, Color.BROWN) && unit.item === "Picke") {
-      unit.item = null; // die Picke hält nur einen Schlag
+    } else if (Tiles.isRock(cell, Color.BROWN) && isPick(unit.item)) {
+      if (unit.item === "Picke") unit.item = null; // die Picke hält nur einen Schlag, die Diamant-Picke immer
       this.startWork(unit, row, col, WORK_TICKS.HEAVY, { kind: "mine" });
     } else if (Tiles.isRock(cell, Color.BLUE) && !unit.item) {
       this.startWork(unit, row, col, WORK_TICKS.WATER, { kind: "water" });
-    } else if (cell.ch === Glyph.GATE && unit.item === "Brechstange") {
+    } else if (cell.ch === Glyph.GATE && isCrowbar(unit.item) && !Tiles.isDiamondGate(cell)) {
       screen.grass(row, col);
-      unit.item = null;
+      if (unit.item === "Brechstange") unit.item = null;
       for (let i = 0; i < 8; i++) world.sound.beep(100 + i * 30, 0.05, i * 0.05);
     } else if (boss.site?.contains(row, col)) {
       this.deliver(unit, row, col);
     }
   }
 
-  /** Ergebnis eines Schlags auf einen braunen Berg: je zur Hälfte Stein oder das Metall seiner Ader. */
+  /**
+   * Ergebnis eines Schlags auf einen braunen Berg: je zur Hälfte Stein oder das Metall seiner Ader. Im Feld
+   * eines versteckten Diamanten liegt danach der Diamant.
+   */
   private mine(row: number, col: number): void {
     const { world } = this;
+    if (world.takeDiamond(row, col)) {
+      world.putItem(row, col, "Diamant");
+      for (let i = 0; i < 6; i++) world.sound.beep(1200 + (i % 2) * 400, 0.05, i * 0.06);
+      return;
+    }
     const vein = world.veinAt(row, col);
     const item: ItemName = vein && world.random() < 0.5 ? vein.metal : "Stein";
     if (vein && item !== "Stein") world.discovered.set(vein.id, vein.metal);

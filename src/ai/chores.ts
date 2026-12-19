@@ -3,7 +3,7 @@ import { Door } from "../game/buildings";
 import type { Game } from "../game/game";
 import { Color, Glyph } from "../core/charset";
 import type { Cell, CellMatch } from "../core/screen";
-import { Tiles } from "../game/tiles";
+import { Tiles, isPick } from "../game/tiles";
 import type { Player, SpaceWanted, Unit } from "../game/units";
 import type { Metal } from "../game/world-generator";
 import type { Wonder } from "../game/wonder";
@@ -63,7 +63,7 @@ export class Chores {
   fetchMetal(unit: Unit, metal: Metal): boolean {
     const { world, pathfinder } = this.game;
     const held = unit.item;
-    if (held === "Picke") return pathfinder.work(unit, isKnownVein(world, metal)) || pathfinder.work(unit, isUnknownVein(world));
+    if (isPick(held)) return pathfinder.work(unit, isKnownVein(world, metal)) || pathfinder.work(unit, isUnknownVein(world));
     if (held === "Holz") return pathfinder.approachClearing(unit, isDoor(Door.WORKSHOP));
     if (held) return false;
     return (
@@ -75,13 +75,18 @@ export class Chores {
   }
 
   /**
-   * Ein Schritt fürs eigene Weltwunder: Gold durch ein heiles Tor hineinbringen, sonst Gold besorgen
-   * (`fetchMetal`). Gibt false zurück, wenn es nichts zu tun gibt.
+   * Ein Schritt fürs eigene Weltwunder: Gold (oder einen Diamanten, solange keiner drin ist) durch ein heiles
+   * Tor hineinbringen, sonst Gold besorgen (`fetchMetal`). Gibt false zurück, wenn es nichts zu tun gibt.
    */
   bringGold(unit: Unit, wonder: Wonder): boolean {
-    if (unit.item !== "Gold") return this.fetchMetal(unit, "Gold");
+    const { pathfinder } = this.game;
+    const deliverable = unit.item === "Gold" || (unit.item === "Diamant" && !wonder.diamond);
+    if (!deliverable) {
+      if (!unit.item && !wonder.diamond && pathfinder.approach(unit, isItem("Diamant"))) return true;
+      return this.fetchMetal(unit, "Gold");
+    }
     const gate: CellMatch = (cell, y, x) => cell.ch === Glyph.GATE && wonder.hasGateAt(y, x);
-    return this.game.pathfinder.approachClearing(unit, gate);
+    return pathfinder.approachClearing(unit, gate);
   }
 
   /**
