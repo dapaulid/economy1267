@@ -15,7 +15,8 @@ Regelentwurf vom 19.12.2026, gemeinsam von Dani und Claude. Wird in Version 2.0 
    * Boomer baut das Weltwunder nach 2 statt 4 Häusern (`wonderAfter`), danach schürfen seine Arbeiter: 24, Boomer 21 Siege. Mehr offene Partien, weil das Holz ausgeht (ein Gold kostet 2 Holz).
    * **Eisen-Picke** (Danis Idee, nach Minecraft): Werkstatt macht aus Eisen eine rote Picke, die bei jedem Schlag mit 1 zu 5 bricht. Die KI macht aus Eisen, das sie beim Goldsuchen trägt, eine Eisen-Picke und schlägt mit der Holz-Picke lieber eine Eisenader an. Verworfen: Erzberg gibt immer Metall (13 offen, aber Dani mag die Ader mit 50/50). Ergebnis: 18.
    * Nur der Räuber zieht gegen ein Weltwunder-Fundament los: Die anderen schmiedeten dafür eine Brechstange, durften aber kein Fundament zerstören und warteten für immer. Alle zerstören lassen: 52 ohne Sieger. Ergebnis: **5 ohne Sieger** (Version 1.0: 6), Siege 37 / 37 / 21, Sieg im Mittel nach 15 min.
-   * Noch offen: Der Diamant ist beim Sieger in 64 von 95 Partien. Claudy.
+   * Der Diamant ist beim Sieger in 64 von 95 Partien. Dani: erst mal so lassen, Ideen dazu in `docs/balancing.md`.
+   * Noch offen: Claudy.
 
 ![Vorschau des Weltwunders mit Goldplätzen und Diamant](img/wonder-draft.png)
 
