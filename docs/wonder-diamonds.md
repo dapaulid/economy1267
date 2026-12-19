@@ -1,0 +1,81 @@
+# Wonder & Diamonds Update (Entwurf)
+
+Regelentwurf vom 19.12.2026, gemeinsam von Dani und Claude. Noch nicht umgesetzt.
+
+![Vorschau des Weltwunders mit Goldplätzen und Diamant](img/wonder-draft.png)
+
+## Warum
+
+Heute gewinnt, wer zuerst ein Weltwunder baut und dann beide Tore 120 s hält (`Wonder.remaining`). Das Weltwunder braucht nur Rohstoffe (Holz, Stein, Gold). Darum lohnt sich die Produktionskette (Acker, Schwein, Wurst, Haus, Arbeiter) nicht: Claudy gewinnt über 97 % seiner Partien mit nur zwei Gebäuden (Werkstatt und Weltwunder).
+
+Ziele:
+
+* Die Warenkette wird wichtig: Wer viele Arbeiter hat, ist klar im Vorteil.
+* Jedes Gebäude ist für mindestens eine Strategie sinnvoll.
+* Die beste Strategie (Claudy) wird vielseitiger als "zwei Gebäude bauen".
+* Erkunden lohnt sich (Diamanten).
+
+## Regeln
+
+### Weltwunder: Gold statt Countdown
+
+1. Das Weltwunder kostet **10 Holz, 10 Stein und 2 Eisen**, kein Gold mehr (heute 8 / 8 / 4 Gold). Eisen passt, weil auch die Tore aus Eisen sind (Reparatur mit Eisen). Wer baut, muss also zuerst einen Eisenberg finden. Die Zahlen sind ein Startwert zum Messen.
+2. Danach hat es **10 Goldplätze**: 4 in der Reihe über den Toren, dann 3, 2 und die Spitze, versetzt mit Abstand. Der zehnte Platz ist eine **Sonne ☼ in der Mitte des Dachs**.
+3. Jedes Gold, das durch ein heiles Tor eingebracht wird, füllt einen Platz. Gefüllt wird von unten nach oben und von aussen nach innen, die Sonne zuletzt.
+4. **Wer alle 10 Plätze gefüllt hat, gewinnt.** Der Countdown von 120 s fällt weg.
+5. Gold einbringen dürfen der Spieler und seine Arbeiter.
+
+### Angriff und Klauen
+
+6. Die Brechstange bricht ein Tor auf, wie heute.
+7. Durch ein aufgebrochenes Tor darf der **gegnerische Spieler** ein Gold herausholen, zuerst aus dem Dach, dann aus der unteren Reihe. Gegnerische Arbeiter dürfen nicht klauen. So hat der Verteidiger mit Arbeitern einen Vorsprung: Sie bringen schneller Gold ein, als der Dieb es wegtragen kann.
+8. Der Dieb muss das Gold wegtragen, z.B. in seine **Burg**. Durch das Burgtor kommt nur ihr Besitzer, darum ist die Beute dort sicher. Aus der Burg kann er sie später ins eigene Weltwunder bringen.
+9. Der Besitzer repariert ein Tor mit einem Eisen, wie heute.
+
+### Arbeiter schürfen
+
+10. Arbeiter schürfen Gold: Holz zur Werkstatt bringen, die Picke holen, am Berg schlagen und das Gold ins Weltwunder tragen. Das hat Vorrang, spätestens sobald das eigene Weltwunder steht.
+
+### Diamanten
+
+11. Auf jeder Karte liegen **2 Diamanten**, versteckt in Feldern brauner Berge. Wer genau dieses Feld anschlägt, bekommt den Diamanten (weisses ♦) statt Stein oder Metall. Die Felder hängen von der Spielfeld-Nummer ab. Jeder Spieler kann also einen finden, mit Glück auch beide.
+12. Ein Diamant hat mehrere Verwendungen, man muss sich entscheiden:
+    * **Werkstatt:** Er wird zur **Diamant-Picke**, die nie kaputt geht.
+    * **Schmiede:** Er wird zur **Diamant-Brechstange**. Mit ihr bricht man beliebig viele normale Tore auf, aber kein Diamant-Tor.
+    * **Tor reparieren:** Das Tor wird zum **Diamant-Tor** und ist unzerstörbar. Das Weltwunder hat zwei Tore, also bleibt mit einem Diamanten noch ein Tor angreifbar.
+    * **Weltwunder:** Er füllt das **ganze Dach** weiss (Sonne mit), das zählt wie 6 Gold. Danach fehlen nur noch die 4 Plätze unten: **Diamant + 4 Gold = Sieg.** Gold, das schon im Dach lag, verschwindet. Weil die untere Reihe zuerst gefüllt wird, heisst das: Ab 4 Gold gewinnt der Diamant sofort.
+13. Eine Figur trägt nur einen Gegenstand. Wer mit der Diamant-Picke Gold schürft, muss sie ablegen, um das Gold zu tragen, und der Gegner kann sie mitnehmen. **Gewollt** (Dani): Wo lege ich sie hin? Oder ich lege sie nie ab und lasse die Arbeiter das Gold tragen.
+14. Ein eingebauter Diamant lässt sich **nicht klauen**, nur Gold. Das ist ein Vorteil für den Verteidiger.
+
+## Aussehen
+
+Siehe das Bild oben (VGA-Font, wie im Spiel):
+
+* Säulen mit Stufen: Säulengang `║o║o║o║o║` dunkelgrau auf hellgrau, Stufen `▀` als Sockel, Tore `◘` in der Farbe des Spielers.
+* Rotes Dach mit den Stufen `▄█` (wie die Türme der Burg).
+* Leere Plätze sind braune Rauten, Gold sind gelbe Rauten, der Diamant ist weiss. Die Sonne `☼` ist in der Mitte des Dachs.
+* Mit Diamant: das ganze Dach weiss, auch die Sonne.
+
+Verworfen: das Weltwunder spaltenweise "vergolden" (sieht angepinselt aus), braune Felder hinter allen Plätzen (Schachbrett), ein Juwelenband in einer Reihe, die Sonne auf der Spitze (wirkt eingedrückt).
+
+## Offene Fragen
+
+* Diamant-Tor nur beim Reparieren eines aufgebrochenen Tors, oder kann man auch ein heiles Tor aufwerten?
+* Zerstört die Diamant-Brechstange auch beliebig viele Fundamente? (Heute zerstört die Brechstange auch gegnerische Fundamente, einmal.)
+* Woran erkennt man ein Diamant-Tor? Vorschlag: weisses `◘`.
+* Auf Karten mit wenig erreichbarem Gold oder Eisen kann niemand gewinnen. Messen, wie oft das vorkommt.
+
+## Hinweise zur Umsetzung
+
+* **Der Bildschirm ist der Spielstand.** Hellgraue Blöcke hält das Spiel heute für Fels, eine gelbe Raute für herumliegendes Gold, braune Blöcke für einen Erzberg. Die Prüfungen in `Tiles` müssen gesperrte Zellen (`lock`, Fundamente) überspringen, sonst schlägt man Stein aus dem Weltwunder oder hebt sein Gold auf.
+* Die Diamanten kommen aus dem Gelände-Zufall der Karte (`Rng` mit der Spielfeld-Nummer), nicht aus `world.random`, damit die Reihenfolge der Zufallsaufrufe der Partie gleich bleibt. Am besten mit einem eigenen `Rng` nach dem Gelände, damit die Karten selbst gleich bleiben.
+* Neuer Zustand in `game-state.ts`: Goldplätze und Diamant je Weltwunder, Diamant-Tore, Lage der Diamanten, gefundene Diamanten, Diamant-Werkzeuge. `Wonder.remaining` fällt weg.
+* Alle Computer-Charaktere (Boomer, Baumeister, Räuber) und Claudy brauchen die neuen Regeln: Gold einbringen, klauen, in die Burg bringen, Diamanten verwenden. Die Arbeiter (`WorkerBrain`, `Chores`) lernen schürfen.
+* Alle Partien ändern sich: neuer Sollstand für den Regressionstest (`npm test -- --update`), alte Tokens und Aufzeichnungen werden ungültig.
+
+## Wie wir prüfen, ob die Regeln gut sind
+
+* `npm run simulate -- --stats 100`: Wie viele Partien bleiben ohne Sieger, wie lange dauert eine Partie?
+* Claudy-Varianten gegeneinander spielen lassen (Raser ohne Häuser, Wirtschaft mit Häusern, Räuber). Gewinnt keine Variante fast immer, ist die Regel gut. Gewinnt eine fast immer, haben wir wieder eine einzige beste Strategie und drehen an den Zahlen (Anzahl Gold, Wert des Diamanten).
+* Messen, wie oft der Diamant die Partie entscheidet.
+* Selbst im Browser spielen.
