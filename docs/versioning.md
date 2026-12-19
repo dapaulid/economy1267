@@ -40,4 +40,4 @@ Tokens einer älteren Version in der Dokumentation tragen `game=<Version>`. `scr
 ## Bisherige Versionen
 
 * **1.0** (Tag `v1.0`, 19.12.2026): Browser-Port mit Weltwunder-Countdown (beide Tore 120 s halten), Claudy, Aufzeichnungen.
-* **2.0** (in Arbeit): Wonder & Diamonds Update, siehe `docs/wonder-diamonds.md`.
+* **2.0** (Tag `v2.0`, 19.12.2026): Wonder & Diamonds Update, siehe `docs/wonder-diamonds.md`. Sieg mit 10 Gold im Weltwunder statt Countdown, Gold klauen durch ein aufgebrochenes Tor, Burg als sicheres Lager (10 Stein), Arbeiter schürfen Gold, zwei versteckte Diamanten pro Karte (Dach des Weltwunders, Diamant-Picke, Diamant-Brechstange, Diamant-Tor), Eisen-Picke. Claudy spielt nach den neuen Regeln.
