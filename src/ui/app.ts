@@ -241,18 +241,6 @@ export class App {
     return undefined;
   }
 
-  /** Eine Spielschritt weiter, solange pausiert ist. Zum genauen Hinschauen. */
-  stepOnce(): void {
-    const game = this.game;
-    if (this.mode !== "pause" || !game || game.winner || this.seekTarget !== null) return;
-    this.gate.muted = false;
-    this.step(game);
-    this.furthestMs = Math.max(this.furthestMs, game.world.time);
-    this.hud.draw(game.world.screen, game);
-    this.drawPauseBanner();
-    if (game.winner) this.showWinner(game.winner);
-  }
-
   /** Die Aufzeichnung der laufenden oder zuletzt gespielten Partie mit Menschen, oder null. */
   get recording(): Recording | null {
     return this.recorder?.file() ?? null;

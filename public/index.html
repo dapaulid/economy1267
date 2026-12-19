@@ -8,12 +8,17 @@ body{margin:0;background:#000;color:#aaa;font:15px/1.5 system-ui,sans-serif}
 main{max-width:960px;margin:auto;padding:12px}
 canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
 .tabs{display:flex;gap:4px;margin-top:12px;border-bottom:1px solid #555}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+#jump-message{margin:6px 0 0}
+.bar .icon{padding:5px 12px;min-width:44px}
+.group{display:flex;gap:4px}
+.output{position:relative}
+.output .icon{position:absolute;top:6px;right:6px;padding:2px 8px;min-width:0;background:#222;color:#aaa;border:1px solid #555;font:inherit;cursor:pointer}
+#jump-message:empty{display:none}
 .tabs button,.bar button{background:#222;color:#aaa;border:1px solid #555;padding:5px 16px;font:inherit;cursor:pointer}
 .tabs button[aria-selected=true],.bar button[aria-pressed=true]{background:#00a;color:#fff;border-bottom-color:#00a}
 #timeline{flex:1;min-width:160px}
 #jump-text{flex:1;min-width:220px;box-sizing:border-box;padding:5px 8px;background:#111;color:#ddd;border:1px solid #555;font:13px ui-monospace,Consolas,monospace}
-summary{cursor:pointer;margin:8px 0}
 #debug{background:#111;color:#ddd;padding:8px;overflow-x:auto;font:13px/1.35 ui-monospace,Consolas,monospace;margin:8px 0 0}
 h2{font-size:16px;color:#ff5}
 table{border-collapse:collapse;width:100%}
@@ -70,35 +75,31 @@ th{background:#00a;color:#fff}
 </ul>
 </div>
 <div id=panel-debug role=tabpanel hidden>
-<p>Zustand der laufenden Partie. Der Text lässt sich in eine Fehlermeldung einfügen, Token und Link öffnen dieselbe Demo-Partie an derselben Stelle, auch auf einem anderen Rechner. Partien mit Menschen werden aufgezeichnet, "Aufzeichnung speichern" lädt sie als Datei herunter (auch nach der Partie, bis die nächste beginnt).</p>
 <div class=bar>
-<button id=debug-pause title="Pause oder Weiter (wie die Taste P)">Pause / Weiter</button>
-<button id=debug-back title="Zehn Sekunden zurück (lädt den Spielstand davor und rechnet den Rest nach)">−10 s</button>
-<button id=debug-step title="Ein Spielschritt (20 ms) weiter, nur in der Pause">Schritt +1</button>
+<button id=debug-back class=icon title="10 Sekunden zurück (nur Demo)" aria-label="10 Sekunden zurück">⏪&#xFE0E;</button>
+<button id=debug-pause class=icon title="Pause oder Weiter (wie die Taste P)" aria-label="Pause oder Weiter">⏸&#xFE0E;</button>
+<button id=debug-forward class=icon title="10 Sekunden vor (nur Demo)" aria-label="10 Sekunden vor">⏩&#xFE0E;</button>
 <input id=timeline type=range min=0 max=0 value=0 step=1 disabled aria-label="Spielzeit">
 <span id=timeline-label>0:00 / 0:00</span>
-</div>
-<div class=bar>
-<button id=debug-copy>Text kopieren</button>
-<button id=debug-token title="Das Token dieser Stelle (nur Demo)">Token kopieren</button>
-<button id=debug-link title="Öffnet dieselbe Partie an derselben Stelle wieder (nur Demo)">Link kopieren</button>
-<button id=debug-record title="Lädt die Aufzeichnung der laufenden oder letzten Partie mit Menschen als Datei herunter. Damit lässt sie sich genau nachspielen (npm run view -- --replay datei.json)">Aufzeichnung speichern</button>
-<span>Tempo:</span>
+<span class=group title="Tempo (im Zeitraffer ist der Ton aus)">
 <button class=speed data-speed=1 aria-pressed=true>×1</button>
 <button class=speed data-speed=4 aria-pressed=false>×4</button>
 <button class=speed data-speed=16 aria-pressed=false>×16</button>
 <button class=speed data-speed=64 aria-pressed=false>×64</button>
+</span>
 </div>
-<details>
-<summary>Zu einer Stelle springen</summary>
-<p>Token einfügen und Return drücken. Mit Tab im leeren Feld wird das graue Beispiel eingesetzt. Ein Link, der ein Token enthält, geht auch. Die Prüfsumme <code>chk</code> zeigt, ob dieselbe Partie herauskommt.</p>
 <form id=jump-form class=bar>
-<input id=jump-text type=text spellcheck=false autocomplete=off placeholder="v=1&amp;type=demo&amp;map=19&amp;ai=152459&amp;step=9254&amp;chk=971a45f2" aria-label="Token">
+<input id=jump-text type=text spellcheck=false autocomplete=off title="Token oder Link einfügen, Return springt. Tab im leeren Feld setzt das Beispiel ein. Die Prüfsumme chk zeigt, ob dieselbe Partie herauskommt." placeholder="v=1&amp;type=demo&amp;map=19&amp;ai=152459&amp;step=9254&amp;chk=971a45f2" aria-label="Token">
 <button id=jump-go type=submit>Springen</button>
+<button id=debug-token type=button title="Das Token dieser Stelle kopieren (nur Demo)">⧉ Token</button>
+<button id=debug-link type=button title="Link kopieren: öffnet dieselbe Partie an derselben Stelle wieder, auch auf einem anderen Gerät (nur Demo)">⧉ Link</button>
+<button id=debug-record type=button title="Lädt die Aufzeichnung der laufenden oder letzten Partie mit Menschen als Datei herunter. Damit lässt sie sich genau nachspielen (npm run view -- --replay datei.json)">⤓ Aufzeichnung</button>
 </form>
 <p id=jump-message></p>
-</details>
+<div class=output>
+<button id=debug-copy class=icon title="Text kopieren (z.B. für eine Fehlermeldung)" aria-label="Text kopieren">⧉</button>
 <pre id=debug>Kein Spiel gestartet.</pre>
+</div>
 </div>
 </main>
 <!--GAME_SCRIPT-->

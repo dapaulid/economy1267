@@ -29,9 +29,15 @@ for (const tab of tabs) {
     tab.blur(); // sonst bekäme die Schaltfläche die Leertaste, die das Spiel braucht
   });
 }
+/** Kopiert den Text und zeigt auf dem Knopf kurz ein Häkchen, damit man sieht, dass es geklappt hat. */
 function copy(text: string, event: Event): void {
-  void navigator.clipboard.writeText(text);
-  (event.currentTarget as HTMLElement).blur();
+  const button = event.currentTarget as HTMLElement;
+  button.blur();
+  void navigator.clipboard.writeText(text).then(() => {
+    button.dataset.label ??= button.textContent ?? "";
+    button.textContent = "✓";
+    setTimeout(() => (button.textContent = button.dataset.label ?? ""), 1000);
+  });
 }
 document.getElementById("debug-copy")?.addEventListener("click", (event) => copy(debugOutput?.textContent ?? "", event));
 document.getElementById("debug-token")?.addEventListener("click", (event) => {
@@ -115,14 +121,13 @@ document.getElementById("debug-pause")?.addEventListener("click", (event) => {
   app.handleKey("KeyP");
   (event.currentTarget as HTMLElement).blur();
 });
-document.getElementById("debug-back")?.addEventListener("click", (event) => {
-  if (app.game) app.seek(app.game.world.time - 10_000);
-  (event.currentTarget as HTMLElement).blur();
-});
-document.getElementById("debug-step")?.addEventListener("click", (event) => {
-  app.stepOnce();
-  (event.currentTarget as HTMLElement).blur();
-});
+// Zehn Sekunden zurück oder vor, wie bei einem Player. Pause bleibt Pause (App.seek).
+for (const [id, delta] of [["debug-back", -10_000], ["debug-forward", 10_000]] as const) {
+  document.getElementById(id)?.addEventListener("click", (event) => {
+    if (app.game) app.seek(app.game.world.time + delta);
+    (event.currentTarget as HTMLElement).blur();
+  });
+}
 const jumpMessage = document.getElementById("jump-message")!;
 const jumpInput = document.getElementById("jump-text") as HTMLInputElement;
 // Tab im leeren Feld setzt das graue Beispiel (der Platzhalter) als Text ein. Die Seite hat es nur einmal.
@@ -144,6 +149,12 @@ document.getElementById("jump-form")?.addEventListener("submit", (event) => {
   }
   jumpInput.blur();
 });
+
+const pauseButton = document.getElementById("debug-pause")!;
+/** Wie bei einem Player: ⏸ während das Spiel läuft, ▶ in der Pause. (U+FE0E: als Zeichen, nicht als farbiges Emoji.) */
+function refreshPauseButton(): void {
+  pauseButton.textContent = app.mode === "pause" ? "▶︎" : "⏸︎";
+}
 
 /** Schiebt den Zeitstrahl auf die aktuelle Spielzeit, ausser man hält ihn gerade fest. */
 function refreshTimeline(): void {
@@ -203,6 +214,7 @@ const loop = (timestamp: number): void => {
     debugOutput.textContent = debugText(app);
     refreshTimeline();
     refreshCheck();
+    refreshPauseButton();
   }
   requestAnimationFrame(loop);
 };

@@ -263,7 +263,7 @@ for (const file of ["public/index.html", "README.md", "CLAUDE.md", "docs/tokens.
 
 // ---- Aufzeichnung einer Partie mit Menschen -------------------------------------------------
 // Im Menü "Gegen Claudy" wählen, 2 Minuten mit zufälligen Tasten und unregelmässigen Bildern spielen
-// (dazwischen Pause und Einzelschritt), dann muss das Nachspielen genau dieselbe Partie ergeben.
+// (dazwischen Pause), dann muss das Nachspielen genau dieselbe Partie ergeben.
 {
   const app = mkApp();
   for (const code of ["ArrowDown", "ArrowDown", "Enter"]) app.handleKey(code);
@@ -275,7 +275,7 @@ for (const file of ["public/index.html", "README.md", "CLAUDE.md", "docs/tokens.
     if (rng.next() < 0.3) app.handleKey(KEYS[Math.floor(rng.next() * KEYS.length)]);
     if (rng.next() < 0.002) {
       app.handleKey("KeyP");
-      app.stepOnce();
+      app.advance(100); // in der Pause läuft nichts
       app.handleKey("KeyP");
     }
   }
