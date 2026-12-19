@@ -3,6 +3,7 @@
  * Läuft vor dem Regressionstest (npm test), dauert wenige Sekunden.
  */
 import { readFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import { NullSound } from "../src/audio/sound";
 import { Color, Glyph } from "../src/core/charset";
 import { B, BUILDINGS } from "../src/game/buildings";
@@ -20,6 +21,7 @@ import { Screen, type CellMatch } from "../src/core/screen";
 import { Door } from "../src/game/buildings";
 import * as P from "../src/ai/predicates";
 import { newMatch } from "./harness";
+import { VGA, screenToPng } from "./png";
 import { isTrap } from "../src/ai/traps";
 import { GAME_VERSION, versionHint } from "../src/version";
 
@@ -373,6 +375,25 @@ check(`Aufzeichnung: ${recording.keys.length} Tasten, ${recording.checks.length}
   const wrong = new Replay(broken, new NullSound());
   wrong.runToEnd();
   check("... und merkt, wenn Tasten fehlen", wrong.mismatch !== null || !wrong.endMatches);
+}
+
+console.log("\nBild (npm run view -- --png)");
+{
+  const game = newMatch(1);
+  const png = screenToPng(game.world.screen);
+  check("PNG-Kennung", png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])));
+  check("1280×800 Pixel (80×25 Zeichen zu 8×16, doppelt)", png.readUInt32BE(16) === 1280 && png.readUInt32BE(20) === 800);
+  // Pixel zurücklesen: Jedes Pixel ist Vorder- oder Hintergrundfarbe seines Zeichens
+  const idatAt = png.indexOf("IDAT");
+  const raw = inflateSync(png.subarray(idatAt + 4, idatAt + 4 + png.readUInt32BE(idatAt - 4)));
+  const stride = 1280 * 3 + 1;
+  const pixelOk = (row: number, col: number): boolean => {
+    const cell = game.world.screen.get(row, col)!;
+    const at = ((row - 1) * 16 + 7) * 2 * stride + 1 + ((col - 1) * 8 + 3) * 2 * 3;
+    const rgb = [...raw.subarray(at, at + 3)];
+    return [cell.fg, cell.bg].some((c) => VGA[c].every((v, i) => v === rgb[i]));
+  };
+  check("Pixel haben die Farben ihrer Zeichen", raw.length === stride * 800 && pixelOk(1, 1) && pixelOk(10, 40) && pixelOk(20, 80));
 }
 
 if (failures) {

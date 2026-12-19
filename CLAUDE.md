@@ -6,6 +6,7 @@ Das Original liegt in `reference/ECONOMY.BAS` (nur lesen, nicht ändern).
 ## Zusammenarbeit
 
 * **Spielfelder ansehen mit `npm run view`, nicht mit Wegwerf-Skripten.** So sehen Dani und Claude dieselbe Darstellung. Brauchst du eine Information, die die Ansicht nicht zeigt, erweitere `scripts/view.ts`, statt ein einmaliges Skript zu schreiben.
+* **Wiederkehrende Handgriffe werden Werkzeuge.** Fallen Claude ähnliche Ad-hoc-Skripte oder Toolaufrufe immer wieder an, schlägt Claude ein Werkzeug im Projekt vor (was, wo, Aufruf). Nach Danis Zustimmung wird es gebaut, hier unter "Befehle" dokumentiert und von Dani committet. So bleibt nachvollziehbar, wie Claude arbeitet (Beispiel: `npm run view -- --png`).
 * Mit Dani auf Deutsch sprechen (er versteht auch Schweizerdeutsch und Englisch). Kurz, freundlich, ohne Floskeln.
 * Code und Kommentare im Projekt sind **deutsch**. Kommentare erklären das Warum, so dass auch ein Mensch das Projekt warten kann.
 * Das Projekt ist Danis Kindheitsprojekt. Er schätzt, wenn es sich so anfühlt, wie er es sich damals vorgestellt hat.
@@ -25,6 +26,7 @@ npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=3b42f8
 npm run view -- --state "v=1&type=demo&map=49&ai=390029&step=12092&chk=a6d6b391"   # die Stelle eines Tokens in der Konsole ansehen (Karte, Figuren, Absicht, Zustand). `--view game|text|both`: game = wie im Spiel (CP437-Zeichen, VGA-Farben, ANSI, für Dani im Terminal), text = eindeutige Zeichen ohne Farben mit Zeilen- und Spaltennummern und Legende (Standard, für Claude und zum Einfügen in den Chat). `--area zeile,spalte,zeile,spalte` zeigt nur einen Ausschnitt. Im VS-Code-Terminal stimmen die Farben nur mit `terminal.integrated.minimumContrastRatio: 1` (steht in `.vscode/settings.json`), sonst färbt es Hellgrün auf Grün schwarz. Auch `--map N [--ai A] [--step S]`.
 npm run simulate -- --replay datei.json   # Aufzeichnung einer Partie mit Menschen nachspielen (Debug-Ansicht, "Aufzeichnung speichern"): prüft jede Minute die Prüfsumme, zeigt Ergebnis und Absichten am Ende
 npm run view -- --replay datei.json [--step S]   # eine Stelle der Aufzeichnung ansehen (ohne --step: das Ende)
+npm run view -- --map 15 --step 52500 --png bild.png   # dazu ein Bild wie im Browser (VGA-Schrift, Farben, Statuszeilen, 1280×800, `scripts/png.ts`), geht mit --map, --state und --replay; für docs/img/ und den Chat
 npm run bench       # Zeit je Spielschritt auf einem Kern (Spielfeld 19 = lange Partie ohne Sieger, 1 bis 3 normal); `-- 5 8` für eigene Spielfelder
 npm test            # schnelle Prüfungen (scripts/checks.ts: Token, Prüfsumme, Springen), Regressionstest: 8 feste Partien gegen test/golden.json, und Rundlauf-Test (scripts/roundtrip.ts: alle 10 Spielsekunden speichern, laden, 10 s neben dem Original weiterspielen, vergleichen) (zusammen ca. 10 s: `scripts/parallel.ts` rechnet die Partien parallel, `SIM_THREADS=4` begrenzt die Threads). Jeder Skriptlauf (`scripts/run-ts.mjs`) endet mit einer Zeile `[Datum Uhrzeit, Dauer x s]`
 npm test -- --update  # neuen Sollstand speichern, nur nach bewusster Verhaltensänderung

@@ -11,6 +11,8 @@
  *   --view game|text|both   game: wie im Spiel (CP437-Zeichen, VGA-Farben), text: eindeutige Zeichen
  *                           ohne Farben (für Menschen ohne Farbe und für Claude). Standard: text.
  *   --area zeile,spalte,zeile,spalte   nur einen Ausschnitt zeigen (Zeilen 1 bis 20, Spalten 1 bis 80)
+ *   --png datei.png         zusätzlich ein Bild des ganzen Bildschirms wie im Browser (VGA-Schrift, mit
+ *                           Statuszeilen), z.B. für docs/img/ oder den Chat
  *
  * In der Textansicht steht fast jedes Zeichen für genau eine Sache (Legende am Ende). Die Farbe
  * trägt im Spiel Bedeutung (grauer Fels, brauner Berg und blauer Teich sind dasselbe Zeichen),
@@ -19,16 +21,18 @@
 import { COLS, FIELD } from "../src/config";
 import { Color, Glyph } from "../src/core/charset";
 import type { Cell } from "../src/core/screen";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { NullSound } from "../src/audio/sound";
 import type { Game } from "../src/game/game";
 import { stateHash } from "../src/game/state-hash";
 import { formatToken, parseToken } from "../src/game/state-token";
 import { Tiles, type ItemName } from "../src/game/tiles";
 import type { Unit } from "../src/game/units";
+import { Hud } from "../src/ui/hud";
 import { Replay, parseRecording } from "../src/ui/recording";
 import { cp437ToUnicode } from "../src/util/cp437";
 import { MAX_MINUTES, STEP_MS, defaultAiSeed, newMatch } from "./harness";
+import { VGA, screenToPng } from "./png";
 
 const args = process.argv.slice(2);
 const text = (name: string): string | undefined => {
@@ -106,12 +110,6 @@ if (area !== undefined) {
 }
 
 // ---- Ansicht "game": wie im Spiel ----------------------------------------------------------
-
-/** Die 16 VGA-Farben (wie im Renderer des Browsers) als Rot, Grün, Blau. */
-const VGA = [
-  "000", "00a", "0a0", "0aa", "a00", "a0a", "a50", "aaa",
-  "555", "55f", "5f5", "5ff", "f55", "f5f", "ff5", "fff",
-].map((hex) => [...hex].map((d) => parseInt(d, 16) * 17));
 
 const rgb = (kind: 38 | 48, color: number): string => `\u001b[${kind};2;${VGA[color].join(";")}m`;
 
@@ -274,3 +272,12 @@ console.log(describe(game).join("\n"));
 console.log("");
 if (replay) console.log(`Diese Stelle: npm run view -- --replay ${replayFile} --step ${game.ticks}`);
 else console.log(`Token: ${token}`);
+
+const pngFile = text("png");
+if (pngFile !== undefined) {
+  // Die Statuszeilen zeichnet sonst nur die App. Erst ganz am Schluss, damit Prüfsumme und
+  // Beschreibung oben genau dem Spielstand entsprechen (die Statuszeilen gehören nicht dazu).
+  new Hud().draw(game.world.screen, game);
+  writeFileSync(pngFile, screenToPng(game.world.screen));
+  console.log(`Bild: ${pngFile}`);
+}
