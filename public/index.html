@@ -17,7 +17,11 @@ canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
 #jump-message:empty{display:none}
 .tabs button,.bar button{background:#222;color:#aaa;border:1px solid #555;padding:5px 16px;font:inherit;cursor:pointer}
 .tabs button[aria-selected=true],.bar button[aria-pressed=true]{background:#00a;color:#fff;border-bottom-color:#00a}
-#timeline{flex:1;min-width:160px}
+/* Zeitstrahl und Zeit bleiben zusammen. Passt die Gruppe nicht mehr neben die Knöpfe, rutscht sie als Ganzes in eine
+   eigene Zeile und nimmt dort die ganze Breite (Handy). Die Zeit in Ziffern gleicher Breite, sonst wackelt alles daneben. */
+.seek{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+#timeline{flex:1;min-width:0}
+#timeline-label{white-space:nowrap;min-width:13ch;text-align:right;font:13px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
 #jump-text{flex:1;min-width:220px;box-sizing:border-box;padding:5px 8px;background:#111;color:#ddd;border:1px solid #555;font:13px ui-monospace,Consolas,monospace}
 #debug{background:#111;color:#ddd;padding:8px;overflow-x:auto;font:13px/1.35 ui-monospace,Consolas,monospace;margin:8px 0 0}
 h2{font-size:16px;color:#ff5}
@@ -79,8 +83,10 @@ th{background:#00a;color:#fff}
 <button id=debug-back class=icon title="10 Sekunden zurück (nur Demo)" aria-label="10 Sekunden zurück">⏪&#xFE0E;</button>
 <button id=debug-pause class=icon title="Pause oder Weiter (wie die Taste P)" aria-label="Pause oder Weiter">⏸&#xFE0E;</button>
 <button id=debug-forward class=icon title="10 Sekunden vor (nur Demo)" aria-label="10 Sekunden vor">⏩&#xFE0E;</button>
+<span class=seek>
 <input id=timeline type=range min=0 max=0 value=0 step=1 disabled aria-label="Spielzeit">
 <span id=timeline-label>0:00 / 0:00</span>
+</span>
 <span class=group title="Tempo (im Zeitraffer ist der Ton aus)">
 <button class=speed data-speed=1 aria-pressed=true>×1</button>
 <button class=speed data-speed=4 aria-pressed=false>×4</button>
