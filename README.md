@@ -1,5 +1,9 @@
 # The Economy of the Year 1267
 
+[![Pages](https://github.com/dapaulid/economy1267/actions/workflows/pages.yml/badge.svg)](https://github.com/dapaulid/economy1267/actions/workflows/pages.yml)
+
+**▶ [Im Browser spielen](https://dapaulid.github.io/economy1267/)**
+
 Browser-Port eines QBasic-Spiels von 1998 (80×25 Textmodus, CP437, VGA-Schrift).
 Zwei Spieler (oder Mensch gegen Computer, oder Computer gegen Computer) bauen eine
 Wirtschaft auf und kämpfen um das Weltwunder. Das Spiel steht als eine einzige HTML-Datei zur Verfügung.
