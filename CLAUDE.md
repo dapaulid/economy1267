@@ -5,10 +5,11 @@ Das Original liegt in `reference/ECONOMY.BAS` (nur lesen, nicht ändern).
 
 ## Zusammenarbeit
 
+Wie Dani und Claude allgemein zusammenarbeiten (Sprache, Arbeitsweise, Git, Notizen), steht in Danis privatem Repo `claude-collaboration` und wird über `~/.claude/CLAUDE.md` in jeder Sitzung geladen. Hier nur, was dieses Projekt betrifft:
+
 * **Spielfelder ansehen mit `npm run view`, nicht mit Wegwerf-Skripten.** So sehen Dani und Claude dieselbe Darstellung. Brauchst du eine Information, die die Ansicht nicht zeigt, erweitere `scripts/view.ts`, statt ein einmaliges Skript zu schreiben.
-* **Wiederkehrende Handgriffe werden Werkzeuge.** Fallen Claude ähnliche Ad-hoc-Skripte oder Toolaufrufe immer wieder an, schlägt Claude ein Werkzeug im Projekt vor (was, wo, Aufruf). Nach Danis Zustimmung wird es gebaut, hier unter "Befehle" dokumentiert und von Dani committet. So bleibt nachvollziehbar, wie Claude arbeitet (Beispiel: `npm run view -- --png`).
-* Mit Dani auf Deutsch sprechen (er versteht auch Schweizerdeutsch und Englisch). Kurz, freundlich, ohne Floskeln.
-* Code und Kommentare im Projekt sind **deutsch**. Kommentare erklären das Warum, so dass auch ein Mensch das Projekt warten kann.
+* Neue Werkzeuge (siehe "Wiederkehrende Handgriffe werden Werkzeuge") kommen unter "Befehle" (Beispiel: `npm run view -- --png`).
+* Code, Kommentare und Doku sind in diesem Projekt **deutsch** (historisch, sonst ist bei Dani alles Englisch). Kommentare erklären das Warum, so dass auch ein Mensch das Projekt warten kann.
 * Das Projekt ist Danis Kindheitsprojekt. Er schätzt, wenn es sich so anfühlt, wie er es sich damals vorgestellt hat.
 
 ## Befehle
@@ -101,5 +102,3 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 Entscheidungen: Ein **Spielstand ist kein Token** (zu lang), sondern eine **Datei** (JSON, Knöpfe Speichern/Laden) oder `localStorage`. Das Token bleibt das kurze Rezept für Demos. Echtes Speichern für Menschen-Partien ist ein Zusatz, den Dani noch bestätigen muss.
 
 **KI-Hänger (Stand 16.12.2026):** Teile 1 bis 4 (Pfad: blockiert oder unerreichbar, Liefern mit Geduld, Zielfeld festhalten, Ausbruch) sind umgesetzt, siehe oben. Als Nächstes: `WorkerBrain` mit denselben Mitteln, Spielfeld 19 und die anderen festgefahrenen Spielfelder mit `npm run simulate -- --map N` ansehen, dann die Frage "Platz schaffen oder mit kleinerem Abstand bauen?" (Weltwunder findet keinen Platz).
-
-**Arbeitsweise:** Dani committet selbst (Commit-Message englisch vorschlagen), kleine erklärte Schritte, Aussagen am echten Ziel (Browser) prüfen, nicht nur in Node.
