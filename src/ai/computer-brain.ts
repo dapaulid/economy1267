@@ -1,7 +1,7 @@
 import { TIMING } from "../config";
 import { Glyph } from "../core/charset";
 import type { CellMatch } from "../core/screen";
-import type { ItemName } from "../game/tiles";
+import { Tiles, type ItemName } from "../game/tiles";
 import { B, BUILDINGS, Door } from "../game/buildings";
 import type { Game } from "../game/game";
 import type { Player } from "../game/units";
@@ -141,6 +141,20 @@ export class ComputerBrain extends AiBrain {
 
     // 0. Ist ein Tor des eigenen Weltwunders kaputt, kann der Gegner Gold klauen: erst reparieren
     if (ownWonder && !ownWonder.intact) return this.repairGate(ownWonder);
+
+    // Gold (auch geklautes) gehört ins eigene Weltwunder, sonst in Sicherheit in die eigene Burg
+    if (held === "Gold" && ownWonder) return this.fillWonder(ownWonder);
+    if (held === "Gold" && this.stashGold()) return;
+
+    // Ein Tor des gegnerischen Weltwunders ist offen: Gold herausholen (das kann nur der Spieler selbst). Nur wer
+    // die Beute behalten kann (eigenes Weltwunder oder Burg): Sonst legt er sie vor dem Tor ab, der Gegner holt
+    // sie zurück, und wer dabei vor dem Tor steht, sperrt den Besitzer von der Reparatur aus.
+    const canKeep = ownWonder !== undefined || this.hasCastle();
+    if (rivalWonder && !rivalWonder.intact && rivalWonder.gold > 0 && !held && canKeep) {
+      this.intent = "Angriff: Gold aus dem offenen Tor klauen";
+      const gate: CellMatch = (cell, y, x) => cell.ch === Glyph.SPACE && rivalWonder.hasGateAt(y, x);
+      if (pathfinder.approach(me, gate)) return;
+    }
 
     // 1. Angriff. Wer selbst ein Weltwunder hat, greift nur an, solange der Gegner mindestens gleich weit ist:
     // Ein aufgebrochenes Tor hält ihn nur auf, das eigene Gold bringt den Sieg.
@@ -296,8 +310,17 @@ export class ComputerBrain extends AiBrain {
 
   /** Ein Tor des eigenen Weltwunders ist aufgebrochen: Eisen besorgen und es reparieren. */
   private repairGate(wonder: Wonder): void {
-    const { pathfinder, actions } = this.game;
+    const { world, pathfinder, actions, chores } = this.game;
     const me = this.me;
+    // Liegt etwas im aufgebrochenen Tor (ein Mensch kann es hineinlegen), zuerst wegräumen: mit vollen Händen
+    // kann man es nicht aufheben, also die eigene Last vorher ablegen
+    const blocked: CellMatch = (cell, y, x) => wonder.hasGateAt(y, x) && Tiles.itemAt(cell) !== undefined;
+    if (world.screen.some(blocked)) {
+      this.intent = "Weltwunder: Tor freiräumen";
+      if (me.item) chores.dumpLoad(me);
+      else if (!pathfinder.approach(me, blocked)) this.wander();
+      return;
+    }
     if (me.item === "Eisen") {
       this.intent = "Weltwunder: Tor reparieren";
       const moved = pathfinder.thenDo(
@@ -327,6 +350,37 @@ export class ComputerBrain extends AiBrain {
     this.intent = "Weltwunder: Gold schürfen";
     if (me.item && me.item !== "Picke" && me.item !== "Holz") return chores.dumpLoad(me);
     if (!chores.fetchMetal(me, "Gold")) this.wander();
+  }
+
+  /**
+   * Bringt getragenes Gold in den Hof der eigenen Burg: Durch ihr Tor kommt nur der Besitzer, dort nimmt es
+   * niemand weg. Gibt false zurück, wenn er keine Burg hat.
+   */
+  private stashGold(): boolean {
+    const { pathfinder, actions } = this.game;
+    const me = this.me;
+    // Das Feld im Hof direkt hinter dem Tor
+    if (this.isCastleGate(me.row + 1, me.col)) {
+      this.intent = "Gold in der Burg ablegen";
+      actions.putDown(me, true);
+      return true;
+    }
+    const yard: CellMatch = (cell, y, x) => cell.ch === Glyph.SPACE && !cell.lock && this.isCastleGate(y + 1, x);
+    if (!pathfinder.approach(me, yard)) return false;
+    this.intent = "Gold in die eigene Burg bringen";
+    return true;
+  }
+
+  /** Ist hier das Tor seiner eigenen Burg (ein Tor in seiner Farbe, das nicht zum Weltwunder gehört)? */
+  private isCastleGate(row: number, col: number): boolean {
+    const { world } = this.game;
+    const cell = world.screen.get(row, col);
+    return cell?.ch === Glyph.GATE && cell.fg === this.me.color && !world.wonderAt(row, col);
+  }
+
+  /** Hat er eine fertige Burg? */
+  private hasCastle(): boolean {
+    return this.game.world.screen.some((_cell, y, x) => this.isCastleGate(y, x));
   }
 
   // ---- Angriff ---------------------------------------------------------------

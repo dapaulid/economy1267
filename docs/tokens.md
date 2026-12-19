@@ -4,7 +4,7 @@ Jedes Token ist eine Stelle in einer Demo-Partie. Ansehen mit
 `npm run view -- --state "<Token>"`, im Browser mit `index.html?<Token>`.
 `scripts/checks.ts` prüft bei `npm test`, dass `chk` noch stimmt. Ändert sich das
 Spielverhalten, zeigt der Test, welche Zeile veraltet ist (neuen Wert holt man mit
-`npm run simulate -- --state "<Token>"`).
+`npm run simulate -- --state "<Token>"`). Tokens mit `game=1.0` stammen aus Version 1.0 (Weltwunder mit Countdown) und lassen sich nur mit jenem Stand nachspielen (`docs/versioning.md`).
 
 ## Weltwunder: Materialschlacht
 
@@ -23,4 +23,4 @@ Spielfeld 96: Rot sucht Eisen und hat Pech (findet oft nur Stein, lange Wege).
   (Spieler 1 irrt mit der Picke umher):
   `v=1&type=demo&game=1.0&map=73&ai=580085&step=90000&chk=fa84bf8e`
 - Spielfeld 59: Beide räumen minutenlang Platz und bauen nie ein Weltwunder:
-  `v=1&type=demo&map=59&ai=469219&step=90000&chk=e664ea00`
+  `v=1&type=demo&game=1.0&map=59&ai=469219&step=90000&chk=e664ea00`

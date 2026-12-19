@@ -5,7 +5,7 @@ Regelentwurf vom 19.12.2026, gemeinsam von Dani und Claude. Wird in Version 2.0 
 ## Stand der Umsetzung
 
 1. **Weltwunder neu** (fertig): Aussehen, 10 Goldplätze, Sieg mit 10 Gold, Kosten 10 Holz, 10 Stein, 2 Eisen. Die Computer (ausser Claudy) schürfen Gold, wenn ihr Weltwunder steht, und greifen nur an, wenn der Gegner mindestens so viel Gold hat. Gemessen (`--stats 100`): 55 von 100 Partien ohne Sieger nach 30 min (vorher 6), die meisten mit 5 bis 9 Gold. Zu langsam, weil der Spieler allein schürft und das Holz für die Picken ausgeht. Das sollen die Arbeiter in Teil 3 ändern.
-2. Klauen (offen)
+2. **Klauen** (fertig): Der gegnerische Spieler holt durch ein aufgebrochenes Tor mit leeren Händen das zuletzt eingebrachte Gold (`Actions.move`). Die Burg kostet 10 Stein und kein Holz (Danis Idee: Stein liegt nach dem Goldrausch massenhaft herum). Eigene Tore sind für die Wegsuche begehbar, so kommt der Besitzer in den Burghof. Die KI klaut nur, wenn sie die Beute behalten kann (eigenes Weltwunder oder Burg), bringt sie ins Weltwunder oder in den Burghof, legt nie etwas in ein Tor (`World.beforeDoor`) und räumt ein zugestelltes eigenes Tor vor dem Reparieren frei. Ohne die Bedingung "behalten können" legte ein Dieb die Beute gleich vor dem Tor ab, klaute wieder und stand dabei auf dem einzigen Feld vor dem Tor: Der Besitzer konnte nie reparieren (85 statt 55 Partien ohne Sieger). Gemessen: 55 von 100 ohne Sieger, wie nach Teil 1.
 3. Arbeiter schürfen (offen)
 4. Diamanten (offen)
 5. Messen, Balancing, Claudy (offen)

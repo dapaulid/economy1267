@@ -61,7 +61,7 @@ th{background:#00a;color:#fff}
 <div class=t><table>
 <tr><th>Taste</th><th>Name</th><th>Kosten</th><th>Nutzen</th></tr>
 <tr><td>1</td><td>Schmiede</td><td>2 Holz, 3 Stein</td><td>Eisen → Brechstange, bricht Tore auf</td></tr>
-<tr><td>2</td><td>Burg</td><td>1 Holz, 5 Stein</td><td>Mauern mit Tor, das nur der Besitzer passiert</td></tr>
+<tr><td>2</td><td>Burg</td><td>10 Stein</td><td>Mauern mit Tor, das nur der Besitzer passiert: ein sicheres Lager</td></tr>
 <tr><td>3</td><td>Acker</td><td>2 Holz, 1 Stein</td><td>3× Wasser bringen, dann Weizen ernten</td></tr>
 <tr><td>4</td><td>Schweinestall</td><td>3 Holz, 1 Stein</td><td>Weizen → Schwein</td></tr>
 <tr><td>5</td><td>Metzgerei</td><td>3 Holz, 2 Stein</td><td>Schwein → Wurst</td></tr>
@@ -76,7 +76,8 @@ th{background:#00a;color:#fff}
 <li>Material einzeln zum eingezäunten Fundament bringen und Aktion drücken.</li>
 <li>Dieselbe Bautaste nochmals bricht den Bau ab. Das Material bleibt liegen.</li>
 <li>Gold bringst du ins eigene Weltwunder, indem du damit ins Tor läufst. Jedes Gold füllt eine Raute ♦, die Sonne ☼ zuletzt.</li>
-<li>Das Weltwunder hat zwei Tore. Ein aufgebrochenes Tor reparierst du mit einem Eisen.</li>
+<li>Das Weltwunder hat zwei Tore. Ist eines aufgebrochen, kann der gegnerische Spieler (nicht seine Arbeiter) dort mit leeren Händen Gold herausholen. Ein aufgebrochenes Tor reparierst du mit einem Eisen.</li>
+<li>Geklautes Gold ist in der eigenen Burg sicher: Durch ihr Tor kommt nur der Besitzer.</li>
 </ul>
 </div>
 <div id=panel-debug role=tabpanel hidden>
@@ -96,7 +97,7 @@ th{background:#00a;color:#fff}
 </span>
 </div>
 <form id=jump-form class=bar>
-<input id=jump-text type=text spellcheck=false autocomplete=off title="Token oder Link einfügen, Return springt. Tab im leeren Feld setzt das Beispiel ein. Die Prüfsumme chk zeigt, ob dieselbe Partie herauskommt." placeholder="v=1&amp;type=demo&amp;map=19&amp;ai=152459&amp;step=9254&amp;chk=971a45f2" aria-label="Token">
+<input id=jump-text type=text spellcheck=false autocomplete=off title="Token oder Link einfügen, Return springt. Tab im leeren Feld setzt das Beispiel ein. Die Prüfsumme chk zeigt, ob dieselbe Partie herauskommt." placeholder="v=1&amp;type=demo&amp;map=19&amp;ai=152459&amp;step=9254&amp;chk=3b42f8d2" aria-label="Token">
 <button id=jump-go type=submit>Springen</button>
 <button id=debug-token type=button title="Das Token dieser Stelle kopieren (nur Demo)">⧉ Token</button>
 <button id=debug-link type=button title="Link kopieren: öffnet dieselbe Partie an derselben Stelle wieder, auch auf einem anderen Gerät (nur Demo)">⧉ Link</button>

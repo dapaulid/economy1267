@@ -79,10 +79,12 @@ export class World {
   }
 
   /**
-   * Liegt das Feld direkt neben einem Eingang? Dort darf nichts liegen bleiben, was den Zugang versperrt:
+   * Liegt das Feld direkt neben einem Eingang oder Tor (oder ist es ein Tor)? Dort darf nichts liegen bleiben, was den Zugang versperrt:
    * Eine Tür hat oft nur ein einziges Feld davor, und ein Gegenstand darauf macht das Gebäude unerreichbar.
    */
   beforeDoor(row: number, col: number): boolean {
+    // Ein aufgebrochenes Tor des Weltwunders ist leer, aber mit einem Gegenstand darin lässt es sich nicht reparieren
+    if (this.wonderAt(row, col)) return true;
     for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const cell = this.screen.get(row + dr, col + dc);
       if (cell && cell.ch !== Glyph.SPACE && Tiles.isDoorCell(cell)) return true;

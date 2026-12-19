@@ -30,7 +30,8 @@ export class Actions {
   /**
    * Ein Schritt in Richtung (dr, dc). Die Figur dreht sich immer zuerst.
    * Das Feld davor kann frei sein (laufen), ein Gegenstand (aufheben, wenn die Hände
-   * leer sind), ein eigenes Tor (durchgehen) oder ein Eingang (Gebäude benutzen).
+   * leer sind), ein eigenes Tor (durchgehen, Gold ins Weltwunder), ein aufgebrochenes Tor des Gegners
+   * (Gold klauen) oder ein Eingang (Gebäude benutzen).
    */
   move(unit: Unit, dr: number, dc: number): void {
     const { screen } = this.world;
@@ -40,13 +41,23 @@ export class Actions {
     const cell = screen.get(row, col);
     if (!cell || row < FIELD.top || row > FIELD.bottom || col < FIELD.left || col > FIELD.right) return;
 
+    // Durch ein aufgebrochenes Tor eines gegnerischen Weltwunders holt der Spieler (nicht seine Arbeiter)
+    // mit leeren Händen ein Gold heraus, das zuletzt eingebrachte. Er bleibt draussen stehen.
+    const wonder = this.world.wonderAt(row, col);
+    if (wonder && wonder.owner !== unit.boss && unit === unit.boss && wonder.gold > 0 && cell.ch === Glyph.SPACE && !unit.item) {
+      wonder.gold--;
+      wonder.paint(screen);
+      unit.item = "Gold";
+      for (let i = 0; i < 4; i++) this.world.sound.beep(900 - i * 150, 0.05, i * 0.06);
+      return;
+    }
+
     const item = Tiles.itemAt(cell);
     if ((cell.ch === Glyph.SPACE && !cell.lock) || (item && !unit.item)) {
       if (item) unit.item = item;
       this.stepTo(unit, row, col, null);
     } else if (cell.ch === Glyph.GATE && cell.fg === unit.color) {
       // Mit Gold ins eigene Weltwunder: Es füllt einen Goldplatz. Sonst durchgehen und das Tor merken.
-      const wonder = this.world.wonderAt(row, col);
       if (wonder && !wonder.complete && this.exchange(unit, "Gold", null)) {
         wonder.gold++;
         wonder.paint(this.world.screen);

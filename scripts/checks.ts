@@ -7,6 +7,7 @@ import { NullSound } from "../src/audio/sound";
 import { Color, Glyph } from "../src/core/charset";
 import { B, BUILDINGS } from "../src/game/buildings";
 import { GOLD_SLOTS, WONDER_GOLD } from "../src/game/wonder";
+import { Worker, type Unit } from "../src/game/units";
 import { Placement } from "../src/game/placement";
 import { ITEMS, Tiles, type ItemName } from "../src/game/tiles";
 import { cp437 } from "../src/util/cp437";
@@ -95,6 +96,41 @@ for (const building of BUILDINGS) {
   actions.move(me, -1, 0);
   game.update(20);
   check("Weltwunder: das zehnte Gold gewinnt", wonder.gold === WONDER_GOLD && game.winner === me);
+}
+
+// ---- Weltwunder: Gold klauen ---------------------------------------------------------------------
+// Durch ein aufgebrochenes Tor holt der gegnerische Spieler mit leeren Händen das zuletzt eingebrachte Gold.
+// Seine Arbeiter dürfen das nicht, und durch ein heiles Tor geht es nicht.
+{
+  const game = newMatch(1);
+  const { world, builder, placement, actions } = game;
+  const [owner, thief] = world.players;
+  let spot: [number, number] | null = null;
+  for (let row = 8; row < 19 && !spot; row++) for (let col = 6; col < 75 && !spot; col++) if (placement.fits(B.WONDER, row, col)) spot = [row, col];
+  [owner.row, owner.col] = spot!;
+  builder.build(owner, B.WONDER);
+  builder.finish(owner);
+  const wonder = world.wonderOf(owner)!;
+  wonder.gold = 3;
+  wonder.paint(world.screen);
+  const gate = wonder.gates[0];
+  const below = (unit: Unit): void => {
+    [unit.row, unit.col] = [gate.row + 1, gate.col];
+  };
+  below(thief);
+  actions.move(thief, -1, 0);
+  check("Klauen: durch ein heiles Tor geht es nicht", wonder.gold === 3 && thief.item === null);
+  world.screen.grass(gate.row, gate.col); // Tor aufgebrochen
+  below(thief);
+  actions.move(thief, -1, 0);
+  const third = world.screen.get(wonder.row + GOLD_SLOTS[2][0], wonder.col + GOLD_SLOTS[2][1])!;
+  check("Klauen: der Spieler holt das zuletzt eingebrachte Gold, der Platz wird wieder braun", wonder.gold === 2 && thief.item === "Gold" && third.fg === Color.BROWN && thief.row === gate.row + 1);
+  actions.move(thief, -1, 0);
+  check("Klauen: mit vollen Händen geht es nicht", wonder.gold === 2);
+  thief.row = 1; // aus dem Weg
+  const worker = new Worker(thief, gate.row + 1, gate.col);
+  actions.move(worker, -1, 0);
+  check("Klauen: ein Arbeiter darf nicht (er geht nur ins leere Tor)", wonder.gold === 2 && worker.item === null);
 }
 
 // ---- Schnelle Platzsuche = langsame Platzsuche ------------------------------------------------

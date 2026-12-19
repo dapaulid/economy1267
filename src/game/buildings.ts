@@ -65,7 +65,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
   },
   { // Burg: Türme und Mauern mit Tor, das nur der Besitzer passiert.
     // Das Aussehen stammt aus dem alten Spiel ISLAND.BAS (Routine "schloss").
-    name: "Burg", wood: 1, stone: 5, iron: 0, door: null, extraCells: [],
+    name: "Burg", wood: 0, stone: 10, iron: 0, door: null, extraCells: [],
     area: { top: -5, bottom: -1, left: -6, right: 6 },
     parts: [
       // Türme oben und unten (rot), Mauer dazwischen (grau). Das Tor (Mitte, unten) setzt Builder.finish.

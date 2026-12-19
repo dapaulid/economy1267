@@ -206,7 +206,7 @@ export class Pathfinder {
   }
 
   /**
-   * Breitensuche, die nichts verändert. Begehbar sind nur freie Felder (mit
+   * Breitensuche, die nichts verändert. Begehbar sind nur freie Felder und eigene Tore (mit
    * `throughFigures` auch solche, auf denen eine andere Figur steht). Das Ziel selbst
    * darf ein Hindernis sein (Baum, Tür, Gegenstand), es wird nur daneben angesteuert.
    * Liefert das gefundene Ziel samt erstem Schritt, oder null, wenn es nichts
@@ -256,7 +256,9 @@ export class Pathfinder {
         if (!cell) continue;
 
         if (match(cell, y, x)) return { dir, first: first < 0 ? null : DIRECTIONS[first], row: y, col: x, steps: depth + 1 };
-        const walkable = (cell.ch === Glyph.SPACE && !cell.lock) || figures.has(key) || (throughItems && removable(cell));
+        // Durch eigene Tore (Burg) darf man gehen: Dort lagert der Besitzer geklautes Gold, der Gegner kommt nicht hin
+        const ownGate = cell.ch === Glyph.GATE && cell.fg === unit.color;
+        const walkable = (cell.ch === Glyph.SPACE && !cell.lock) || ownGate || figures.has(key) || (throughItems && removable(cell));
         if (walkable) {
           queueCell[tail] = key;
           queueDepth[tail] = depth + 1;
