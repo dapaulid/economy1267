@@ -56,7 +56,7 @@ export class Actions {
     if ((cell.ch === Glyph.SPACE && !cell.lock) || (item && !unit.item)) {
       if (item) unit.item = item;
       this.stepTo(unit, row, col, null);
-    } else if (cell.ch === Glyph.GATE && cell.fg === unit.color) {
+    } else if (Tiles.isGateOf(cell, unit.color)) {
       // Mit Gold ins eigene Weltwunder: Es füllt einen Goldplatz. Ein Diamant füllt das Dach (nur einer).
       // Sonst durchgehen und das Tor merken.
       if (wonder && !wonder.complete && this.exchange(unit, "Gold", null)) {
@@ -185,10 +185,11 @@ export class Actions {
 
     // Ein aufgebrochenes Tor des eigenen Weltwunders mit einem Eisen reparieren (derselbe Rohstoff wie
     // die Brechstange: Wer die bessere Eisenwirtschaft hat, gewinnt die Materialschlacht). Mit einem
-    // Diamanten wird es ein Diamant-Tor (hellgrauer Grund), das keine Brechstange mehr aufbricht.
+    // Diamanten wird es ein Diamant-Tor (weiss mit Kreis in Spielerfarbe), das keine Brechstange mehr aufbricht.
     const wonder = world.wonderAt(row, col);
     if (wonder && wonder.owner === boss && (unit.item === "Eisen" || unit.item === "Diamant") && cell.ch === Glyph.SPACE) {
-      screen.put(row, col, Glyph.GATE, unit.color, unit.item === "Diamant" ? Color.GRAY : Color.GREEN);
+      if (unit.item === "Diamant") screen.put(row, col, Glyph.GATE, Color.WHITE, unit.color);
+      else screen.put(row, col, Glyph.GATE, unit.color, Color.GREEN);
       unit.item = null;
       return;
     }

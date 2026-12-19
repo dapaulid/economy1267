@@ -13,7 +13,8 @@
     "view": "node scripts/run-ts.mjs scripts/view.ts",
     "simulate": "node scripts/run-ts.mjs scripts/simulate.ts",
     "test": "node scripts/run-ts.mjs scripts/checks.ts && node scripts/run-ts.mjs scripts/regression.ts && node scripts/run-ts.mjs scripts/roundtrip.ts",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "golden": "node scripts/run-ts.mjs scripts/regression.ts --update"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

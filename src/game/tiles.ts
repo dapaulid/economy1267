@@ -71,11 +71,16 @@ export const Tiles = {
   },
 
   /**
-   * Diamant-Tor des Weltwunders: Tor auf hellgrauem Grund (heller geht ein Hintergrund im Textmodus nicht,
-   * er kennt nur die Farben 0 bis 7). Keine Brechstange bricht es auf.
+   * Diamant-Tor des Weltwunders: weisses Tor, der Kreis darin (der Hintergrund des Zeichens ◘) in der
+   * Farbe des Besitzers. Keine Brechstange bricht es auf.
    */
   isDiamondGate(cell: Cell): boolean {
-    return cell.ch === Glyph.GATE && cell.bg === Color.GRAY;
+    return cell.ch === Glyph.GATE && cell.fg === Color.WHITE;
+  },
+
+  /** Tor (Burg oder Weltwunder) des Spielers mit dieser Farbe: normal in seiner Farbe, als Diamant-Tor der Kreis. */
+  isGateOf(cell: Cell, color: number): boolean {
+    return cell.ch === Glyph.GATE && (Tiles.isDiamondGate(cell) ? cell.bg === color : cell.fg === color);
   },
 
   /** Ist die Zelle irgendein unsichtbarer Eingang (schwarzer Buchstabe auf Schwarz)? */

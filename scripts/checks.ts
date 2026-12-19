@@ -207,7 +207,7 @@ for (const building of BUILDINGS) {
   thief.item = "Brechstange";
   actions.act(thief);
   const diamondGate = world.screen.get(left.row, left.col)!;
-  check("Diamanten: Diamant-Tor (hellgrau), weder Diamant-Brechstange noch Brechstange brechen es auf", Tiles.isDiamondGate(diamondGate) && diamondGate.fg === owner.color && held() === "Brechstange");
+  check("Diamanten: Diamant-Tor (weiss, Kreis in Spielerfarbe), weder Diamant-Brechstange noch Brechstange brechen es auf", Tiles.isDiamondGate(diamondGate) && Tiles.isGateOf(diamondGate, owner.color) && !Tiles.isGateOf(diamondGate, thief.color) && held() === "Brechstange");
   thief.row = 1;
 
   // Diamant ins Weltwunder: das ganze Dach weiss, zählt wie 6 Gold, Gold im Dach verschwindet

@@ -166,7 +166,7 @@ function textSymbol(cell: Cell, units: ReadonlyMap<number, Unit>, row: number, c
   const unit = units.get(row * 100 + col);
   if (unit) return unitSymbol(unit);
   if (cell.lock) return FUNDAMENT;
-  if (cell.ch === Glyph.GATE && cell.bg === Color.GRAY) return "◙"; // Diamant-Tor
+  if (cell.ch === Glyph.GATE && cell.fg === Color.WHITE) return "◙"; // Diamant-Tor
   if (Tiles.isDoorCell(cell) && cell.ch !== Glyph.SPACE) return String.fromCharCode(cell.ch);
   if (cell.bg === Color.GREEN) {
     if (cell.ch === Glyph.SPACE) return " ";
