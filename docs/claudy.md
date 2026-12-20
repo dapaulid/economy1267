@@ -46,6 +46,18 @@ Der Angriff aufs Tor nützt also weiterhin (ohne ihn 27 Siege weniger), die Schw
 
 Wo die Zeit hingeht, am Beispiel Feld 4 als Spieler 2 gegen den Baumeister (`pls simulate --map 4 --claudy-as 2 --timeline 3`): Claudys Weltwunder steht nach 3,2 min, das zehnte Gold ist erst bei 10,1 min drin. Bis 5,9 min baut und versorgt er die Häuser, danach schürft er. Der Engpass ist also das Gold, nicht mehr das Weltwunder.
 
+Verworfen (20.12.2026): erst selbst Gold schürfen, bis das Weltwunder einen bestimmten Wert hat, dann die zwei Häuser. Je früher die Häuser, desto besser; keine Häuser ist etwa gleich wie eins:
+
+| Häuser erst ab Wert | alle | Baumeister | Boomer | Räuber |
+|---|---|---|---|---|
+| 0 (übernommen) | 477 / 107 / 16 | 76 % | 80 % | 90 % |
+| 3 | 434 / 157 / 9 | 64 % | 70 % | 87 % |
+| 5 | 418 / 176 / 6 | 65 % | 64 % | 83 % |
+| 8 | 397 / 196 / 7 | 60 % | 59 % | 83 % |
+| nie (keine Häuser) | 473 / 117 / 10 | 75 % | 77 % | 89 % |
+
+Vermutung (nicht gemessen): Die Häuser lohnen nur, wenn die Arbeiter früh genug kommen, um lange mitzuschürfen. Spät gebaut kosten sie Claudys Zeit, ohne dass die Arbeiter noch viel bringen. Die Zeit nach dem Weltwunder lässt sich also nicht durch eine andere Reihenfolge gewinnen, sondern höchstens durch schnelleres Schürfen oder schnellere Häuser.
+
 ## Claudy unter den Regeln von Version 2.0 (Gold ins Weltwunder)
 
 Die Aufzeichnungen der Partien 1 und 2 stammen aus Version 1.0 und lassen sich mit 2.0 nicht mehr nachspielen.
