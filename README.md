@@ -10,11 +10,11 @@ Wirtschaft auf und kämpfen um das Weltwunder. Das Spiel steht als eine einzige 
 
 ## Loslegen
 
-Die Befehle laufen über den Task-Runner [pls](https://github.com/dapaulid/pls-run) (Python 3.10 oder neuer):
+Die Befehle laufen über den Task-Runner [pls](https://github.com/dapaulid/pls-run) (Python 3.11 oder neuer):
 
 ```bash
 uv tool install git+https://github.com/dapaulid/pls-run@release   # einmal, oder mit pipx install
-npm install     # Abhängigkeiten
+pls install     # Abhängigkeiten (führt npm install aus)
 pls             # zeigt alle Aufgaben
 pls build       # erzeugt build/index.html (alles in einer Datei, kann direkt auf GitHub Pages)
 pls dev         # baut bei jeder Änderung neu

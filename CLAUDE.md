@@ -17,7 +17,7 @@ Wie Dani und Claude allgemein zusammenarbeiten (Sprache, Arbeitsweise, Git, Noti
 Befehle laufen über unseren Task-Runner **pls** (`pls.yml`, Repo `pls-run`, Installation siehe dort). `pls` allein zeigt alle Aufgaben. Ausgabe kommt nur bei Fehlern, sonst eine Zeile mit der Dauer; `pls -v` zeigt alles. Argumente hängt man einfach an (`pls simulate --map 7`, kein `--`). Eingebaut: `pls clean` (löscht `build/`), `pls clean-all`, `pls release` (siehe `docs/versioning.md`).
 
 ```bash
-npm install     # Abhängigkeiten (einmal, und wenn sich package.json ändert)
+pls install     # Abhängigkeiten (einmal, und wenn sich package.json ändert; führt npm install aus, `pls install -n` zeigt nur, was es tun würde)
 pls dev         # baut bei jeder Änderung neu nach build/index.html
 pls build       # build/index.html (eine Datei, JS und Schrift eingebettet)
 pls typecheck   # tsc --noEmit, strikt (noUnusedLocals/Parameters sind an)
