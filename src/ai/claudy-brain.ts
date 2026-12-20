@@ -208,6 +208,13 @@ export class ClaudyBrain extends AiBrain {
     // Gold und Diamant gehören ins eigene Weltwunder
     if (ownWonder && deliverable) return this.fillWonder(ownWonder);
 
+    // Ein liegender Diamant zählt 6 Gold: sofort holen, egal was Claudy gerade vorhat. Vorher holte er ihn nur
+    // beim Gold-Schürfen, nie beim Hausbau, Aufforsten oder Angriff (Feld 35: Diamant lag, 6 Gold drin, verloren)
+    if (ownWonder && !ownWonder.diamond && !held && lying("Diamant") > 0) {
+      this.intent = "Weltwunder: Diamant holen";
+      if (pathfinder.approach(me, isItem("Diamant"))) return;
+    }
+
     // Ein Tor des gegnerischen Weltwunders ist offen: Gold herausholen, aber nur, wenn er es behalten kann
     // (eigenes Weltwunder). Ohne das legte die KI die Beute vor dem Tor ab und sperrte den Besitzer aus.
     if (rivalWonder && !rivalWonder.intact && rivalWonder.gold > 0 && !held && ownWonder) {
