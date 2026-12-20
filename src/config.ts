@@ -30,10 +30,6 @@ export const TIMING = {
   WORKER_STEP: 400,
   /** So lange verschwindet eine Figur, die ein Gebäude betritt. */
   DOOR_HIDE: 900,
-  /** Räuber: Wartezeit bis zum ersten Überfall. */
-  RAID_START: 60_000,
-  /** Räuber: Pause nach einem erfolgreichen Überfall. */
-  RAID_COOLDOWN: 90_000,
   /** Räuber: So lange wartet er, ob der Gegner Produktionsgebäude baut. */
   PATIENCE: 120_000,
   /** So lange wartet ein Träger, wenn nur andere Figuren den Weg zum Ziel versperren, bevor er aufgibt. */

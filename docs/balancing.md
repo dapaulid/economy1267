@@ -31,17 +31,19 @@ Kleine Unterschiede (ein, zwei Partien) sind meist Zufall.
 
 ## Stand
 
-Version 2.0, Teil 5 des Updates (19.12.2026), `--stats 100`:
+`--stats 100`, Version 2.0 (Teil 5 des Updates, 19.12.2026) und seit die Brechstange keine Fundamente mehr zerstört (20.12.2026, Teil von 3.0):
 
-| | |
-|---|---|
-| Ohne Sieger | 5 (3 festgefahren), Version 1.0: 6 |
-| Siege Baumeister / Boomer / Räuber | 37 / 37 / 21 (von 72 / 67 / 61 Partien) |
-| Weltwunder fertig im Mittel nach | 9,7 / 10,1 / 13,5 min |
-| Sieg im Mittel nach | 15,2 min |
-| Diamant im Weltwunder des Siegers | 64 von 95 Siegen |
+| | 2.0 | Brechstange nur gegen Tore |
+|---|---|---|
+| Ohne Sieger | 5 (3 festgefahren), Version 1.0: 6 | 6 (alle festgefahren) |
+| Siege Baumeister / Boomer / Räuber | 37 / 37 / 21 (von 72 / 67 / 61 Partien) | 34 / 29 / 31 |
+| Weltwunder fertig im Mittel nach | 9,7 / 10,1 / 13,5 min | 8,1 / 8,8 / 8,6 min |
+| Sieg im Mittel nach | 15,2 min (Median 14,3) | 12,5 min (Median 12,0) |
+| Diamant im Weltwunder des Siegers | 64 von 95 Siegen | 60 von 94 |
 
-Wie wir dorthin kamen, steht in `docs/wonder-diamonds.md` (Teil 5).
+Wie wir zu 2.0 kamen, steht in `docs/wonder-diamonds.md` (Teil 5).
+
+**Brechstange nur gegen Tore** (Entscheid Dani, 20.12.2026): Bis dahin zerstörte ein Schlag mit der Brechstange ein gegnerisches Fundament (das Material blieb liegen). Gegen Claudy entstand daraus ein Kreislauf: Der Räuber zerstörte Claudys Fundament, Claudy zerstörte das des Räubers, jeder legte neu, bis das Eisen der Karte in Brechstangen aufgebraucht war (Feld 20: 22 Weltwunder-Fundamente in 30 Minuten, keines bekam je ein Eisen). 111 von 195 Partien Claudy gegen Räuber blieben offen. Für Dani "eine blöde, langweilige, mühsame Mechanik". Im Original (`ECONOMY.BAS`, `CASE 8`) bricht die Brechstange nur Tore auf, das Zerstören von Fundamenten hatte ein früherer Claude für den Räuber erfunden. Folgen: Der Räuber verliert keine Zeit mehr mit Überfällen und wird vom schwächsten zum stärksten Charakter. Claudy: 467 / 117 / 16 statt 429 / 50 / 121 (300 Spielfelder), gegen den Räuber 164 / 23 / 8 statt 81 / 3 / 111. Als Nächstes geplant: Tore an allen Gebäuden (mit Eisen gesetzt, mit der Brechstange aufgebrochen), damit die Brechstange wieder mehr Ziele hat.
 
 ## Engpässe, die wir kennen
 

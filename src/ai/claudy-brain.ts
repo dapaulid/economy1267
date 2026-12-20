@@ -15,7 +15,6 @@ import type { BuildStep, Personality } from "./personality";
 import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
 
 /** Gebäude, auf die der Räuber es abgesehen hat: Häuser (Arbeiter) und das Weltwunder. */
-const RAID_TARGETS: readonly number[] = [B.HOUSE, B.WONDER];
 /**
  * Was Fällen oder Hauen kostet, in Schritten gerechnet (20 Schläge à 150 ms = 3 s, ein Schritt 220 ms):
  * So viel weiter darf ein liegendes Holz oder ein Stein sein und ist trotzdem schneller geholt.
@@ -62,7 +61,6 @@ export interface Goal {
 export interface ClaudyBrainState extends AiBrainState {
   personality: string;
   buildOrder: BuildStep[];
-  raidAt: number;
   patienceUntil: number;
   rejected: number[];
   clearingFor: { item: string; since: number } | null;
@@ -104,8 +102,6 @@ export class ClaudyBrain extends AiBrain {
   /** Claudys Charakter. Die Felder sind dieselben wie bei den anderen, damit der übernommene Code läuft. */
   readonly personality: Personality = CLAUDY;
 
-  /** Frühester Zeitpunkt des nächsten Überfalls (nur für Räuber). */
-  private raidAt: number;
   /** Bis dahin wartet ein Räuber, ob der Gegner die Produktionsgebäude für ihn baut. */
   private patienceUntil: number;
   /** Bauplätze, die sich als nicht freiräumbar erwiesen haben. */
@@ -133,7 +129,6 @@ export class ClaudyBrain extends AiBrain {
   ) {
     super(game, me);
     this.label = `COMPUTER: ${CLAUDY.name}`;
-    this.raidAt = game.world.time + TIMING.RAID_START;
     this.patienceUntil = game.world.time + TIMING.PATIENCE;
   }
 
@@ -142,7 +137,6 @@ export class ClaudyBrain extends AiBrain {
       ...super.save(),
       personality: this.personality.name,
       buildOrder: this.buildOrder.map(([door, building]) => [door, building] as BuildStep),
-      raidAt: this.raidAt,
       patienceUntil: this.patienceUntil,
       rejected: [...this.rejected],
       clearingFor: this.clearingFor && { ...this.clearingFor },
@@ -154,7 +148,6 @@ export class ClaudyBrain extends AiBrain {
 
   override load(state: ClaudyBrainState): void {
     super.load(state);
-    this.raidAt = state.raidAt;
     this.patienceUntil = state.patienceUntil;
     this.rejected.clear();
     for (const key of state.rejected) this.rejected.add(key);
@@ -163,10 +156,6 @@ export class ClaudyBrain extends AiBrain {
     this.avoid.clear();
     for (const [item, until] of state.avoid) this.avoid.set(item, until);
     this.escaping = state.escaping;
-  }
-
-  onRaid(): void {
-    this.raidAt = this.game.world.time + TIMING.RAID_COOLDOWN;
   }
 
   protected decide(): void {
@@ -231,16 +220,12 @@ export class ClaudyBrain extends AiBrain {
     const racing =
       site?.building === B.WONDER && rival.site?.building === B.WONDER && !rivalWonder &&
       held !== "Brechstange" && missing(site) <= missing(rival.site);
-    const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
     // Ein offenes Tor nützt nur, wer dort klaut und die Beute behält (eigenes Weltwunder): Durchs zweite Tor bringt
     // der Gegner weiter Gold hinein. Darum Tore nur angreifen, wenn der Gegner mindestens gleich weit ist.
-    // Fundamente des gegnerischen Weltwunders zerstört Claudy weiterhin (billiger als später die Tore).
+    // Fundamente zerstört die Brechstange seit 3.0 nicht mehr (wie im Original, nur Tore).
     const rivalAhead = rivalWonder !== undefined && ownWonder !== undefined && rivalWonder.value >= ownWonder.value &&
       rivalWonder.value >= RIVAL_CLOSE;
-    const attack =
-      (rivalWonder?.intact && rivalAhead && this.breakableGate(rivalWonder)) ||
-      rival.site?.building === B.WONDER ||
-      (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt);
+    const attack = rivalWonder?.intact && rivalAhead && this.breakableGate(rivalWonder);
     if (attack && !racing) {
       return this.prepareAttack(rivalWonder);
     }
@@ -599,26 +584,18 @@ export class ClaudyBrain extends AiBrain {
 
   /**
    * Besorgt eine Brechstange (Schmiede und Werkstatt bauen, Eisen schürfen, Picke und
-   * Brechstange herstellen) und setzt sie dann gegen das Tor eines gegnerischen Weltwunders
-   * oder (als Räuber) gegen gegnerische Fundamente ein.
+   * Brechstange herstellen) und setzt sie dann gegen das Tor eines gegnerischen Weltwunders ein.
    */
   private prepareAttack(target: Wonder | undefined): void {
-    const { world, pathfinder, actions } = this.game;
+    const { pathfinder, actions } = this.game;
     const me = this.me;
     const held = me.item;
-    const rival = world.opponentOf(me);
 
     if (held === "Brechstange") {
-      // Claudy zerstört gegnerische Weltwunder-Fundamente: billiger, als später die Tore zu knacken
-      const raidSite = rival.site && (rival.site.building === B.WONDER || (this.personality.raider && RAID_TARGETS.includes(rival.site.building))) ? rival.site : null;
       if (target?.intact) {
         this.intent = "Angriff: Tor des Weltwunders aufbrechen";
         // Das nächste heile Tor (die Wegsuche nimmt von beiden das nähere, das erreichbar ist)
         const hit = pathfinder.thenDo(me, (c, y, x) => c.ch === Glyph.GATE && !Tiles.isDiamondGate(c) && target.hasGateAt(y, x), () => actions.act(me));
-        if (!hit) this.wander();
-      } else if (raidSite) {
-        this.intent = "Angriff: gegnerisches Fundament zerstören";
-        const hit = pathfinder.thenDo(me, (_c, y, x) => raidSite.contains(y, x), () => actions.act(me));
         if (!hit) this.wander();
       } else {
         this.intent = "Angriff: Brechstange bereit, wartet auf ein Ziel";

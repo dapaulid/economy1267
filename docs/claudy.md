@@ -15,6 +15,19 @@ Eine Aufzeichnung enthält nur die Tasten der Menschen, Claudy wird beim Nachspi
 darum nur für den Stand des Spiels, in dem sie entstand. Ändert sich Claudy, weicht das
 Nachspielen ab (`⚠ weicht ab ab Minute N`). Darum vor einer Änderung an Claudy ansehen.
 
+## Claudy, seit die Brechstange keine Fundamente mehr zerstört (20.12.2026)
+
+Neue Regel (Entscheid Dani, Teil von 3.0, Begründung in `docs/balancing.md`): Die Brechstange bricht nur noch Tore auf. Damit fällt Claudys Lernpunkt (3) weg, das Zerstören gegnerischer Weltwunder-Fundamente. Turnier `--claudy 300`, ohne Anpassung an Claudy:
+
+| Gegner | vorher | Brechstange nur gegen Tore |
+|---|---|---|
+| Baumeister | 179 / 23 / 3 (89 %) | 154 / 48 / 3 (76 %) |
+| Boomer | 169 / 24 / 7 (88 %) | 149 / 46 / 5 (76 %) |
+| Räuber | 81 / 3 / 111 (96 %) | 164 / 23 / 8 (88 %) |
+| alle | 429 / 50 / 121 | 467 / 117 / 16 |
+
+Das Patt ist weg, dafür verliert Claudy öfter: Das Zerstören war seine Verteidigung gegen schnelle Baumeister und Boomer. Jetzt entscheidet das Tempo. Die Abschnitte darunter gelten für die alten Regeln.
+
 ## Claudy unter den Regeln von Version 2.0 (Gold ins Weltwunder)
 
 Die Aufzeichnungen der Partien 1 und 2 stammen aus Version 1.0 und lassen sich mit 2.0 nicht mehr nachspielen.
@@ -26,7 +39,7 @@ Turnier `--claudy 100` (Siege / Niederlagen / offen, Siegquote ohne offene gegen
 * Eisen fürs Weltwunder im Burghof lagern, wenn er eine Burg hat (der Räuber hob liegendes Eisen auf und schmiedete Brechstangen daraus, Spielfeld 54): 119 / 23 / 58, kaum Unterschied.
 * Verworfen: Tore erst ab 7 Gold des Gegners angreifen (120 / 28 / 52) oder nie (116 / 31 / 53); ein Haus wie der Baumeister (82 / 56 / 62, viel langsamer); Weltwunder-Fundamente des Gegners nicht mehr zerstören (119 / 44 / 37).
 
-Gegen den Räuber (Stand 20.12.2026, `--claudy 100 --details`): 38 von 61 Partien offen, fast alle ohne ein einziges Weltwunder. Ein Patt: Ein Schlag mit der Brechstange zerstört das ganze Fundament samt Material (`Actions.act`), eine Brechstange kostet den Räuber ca. 50 bis 60 s, Claudy braucht ca. 150 s zum Füllen (ca. 7 s je Ware, 22 Waren). Der Räuber schmiedet erst, wenn er das Fundament sieht (Feld 20: Fundament ca. 5,3 min, Eisen zur Schmiede 6,5 min, Überfall 7,2 min) und wartet nach einem Überfall `RAID_COOLDOWN` (90 s). Claudy fehlen also ca. 40 bis 50 s.
+Gegen den Räuber (Stand 20.12.2026, `--claudy 100 --details`): 38 von 61 Partien offen, fast alle ohne ein einziges Weltwunder. Ein Patt: Ein Schlag mit der Brechstange zerstört das ganze Fundament (`Actions.act`; das gelieferte Material bleibt auf den Feldern liegen, `Builder.cancel`, korrigiert 20.12.2026), eine Brechstange kostet den Räuber ca. 50 bis 60 s, Claudy braucht ca. 150 s zum Füllen (ca. 7 s je Ware, 22 Waren). Der Räuber schmiedet erst, wenn er das Fundament sieht (Feld 20: Fundament ca. 5,3 min, Eisen zur Schmiede 6,5 min, Überfall 7,2 min) und wartet nach einem Überfall `RAID_COOLDOWN` (90 s). Claudy fehlen also ca. 40 bis 50 s.
 
 * Verworfen, Köder (leeres Fundament legen, auf den Überfall warten, dann das echte): Mit Auslöser "Gegner trägt Brechstange" nie ausgelöst (identisch 119 / 23 / 58), weil der Räuber sie erst nach dem Fundament schmiedet. Mit Auslöser "Schmiede steht" und 150 s Wartezeit viel schlechter: 102 / 23 / 75, gegen den Räuber nur 6 statt 23 Siege. Claudy steht untätig da, und das echte Fundament wird trotzdem zerstört.
 
@@ -69,6 +82,12 @@ Gegen Baumeister und Boomer (ab 20.12.2026, `--claudy 100 --details --sites`): C
 * Verworfen (20.12.2026), Holz früher sichern: Stehen Weltwunder und Haus, baut Claudy unter N Bäumen eine Försterei (bisher kommt er dann nie mehr dazu, `fillWonder` kommt vorher). 300 Spielfelder gegen 429 / 50 / 121: N = 15 427 / 55 / 118, N = 30 392 / 65 / 143 (Baumeister 82 %). Mit Försterei wird sein einziger Arbeiter Förster (`WorkerBrain`: die ersten `forests` Arbeiter) statt Gold zu schürfen, und die Försterei kostet 3 Stein und Zeit.
 * Schluss daraus: Der Holzmangel ist eher Folge als Ursache. Die verlorenen Partien dauern lange (13 bis 25 min), darum sind am Ende die Bäume weg. Die Niederlage entsteht früher.
 * Verworfen (20.12.2026), beim Angriff aus dem ersten Eisen eine Eisen-Picke machen statt der Brechstange: 100 Spielfelder 56 / 121 / 23 statt 142 / 21 / 37, gegen den Baumeister 10 %. Oft reicht genau dieses eine Eisen: Feld 2 bricht Claudy ohne Änderung bei 9,0 min das Tor auf, mit Änderung verliert er bei 9,5 min. Beim Weltwunder-Eisen (2 Stück) lohnt die Picke, bei der Brechstange (1 Stück) nicht.
+
+* Beobachtet (20.12.2026), Feld 20 gegen den Räuber (`--map 20 --claudy-as 2`): 22 Weltwunder-Fundamente in 30 Minuten (Claudy 7, Räuber 15), *keines* bekam je ein Eisen. Claudy zerstört 14 Fundamente des Räubers (14 Brechstangen = 14 Eisen), der Räuber 6 von Claudy. Ab 19,3 min sucht Claudy 640 s lang vergeblich Eisen: Am Ende ist das Eisen alle, darum bleiben die Partien offen. In den offenen Räuber-Partien von `--claudy 100 --details` sucht der Räuber am Ende fast immer "Material für die Brechstange" und irrt umher.
+* Verworfen (20.12.2026), gegnerische Weltwunder-Fundamente erst angreifen, wenn ein Eisen darin liegt (ohne Eisen wird es nie fertig, so spart Claudy sein Eisen): 300 Spielfelder 363 / 202 / 35 statt 429 / 50 / 121. Gegen den Räuber 72 / 104 / 19 (41 %) statt 81 / 3 / 111, Baumeister 72 %, Boomer 77 %. Liegt das erste Eisen drin, ist es zu spät: Bis die Brechstange fertig ist, liegt auch das zweite. Das frühe Zerstören ist Claudys Verteidigung, nicht Verschwendung.
+* Verworfen (20.12.2026), dasselbe mit bereitgehaltener Brechstange (sie sofort machen, zuschlagen erst bei Eisen im Fundament, bis dahin normal weiterarbeiten): 384 / 102 / 114, gegen den Räuber 71 / 30 / 94. Mit der Brechstange in der Hand kommt Claudy beim eigenen Bau nicht voran.
+* Schluss (20.12.2026): Das Patt ist ein ungleicher Tausch, Zeit gegen Eisen. Ein zerstörtes Fundament kostet den Räuber nur Zeit (das Material bleibt liegen, mit Arbeiter und Vorrat stapelt er es in Sekunden neu), es zu zerstören kostet Claudy ein Eisen, und Eisen ist endlich. Gegen die anderen Computer gibt es das Patt kaum (5 von 100 Partien offen), weil nur Claudy und der Räuber Fundamente zerstören.
+* Spur für später: Nach einem Überfall liegt das Material *auf* dem alten Bauplatz, dort kann niemand neu bauen, bis es weggeräumt ist. Das könnte Claudys lange Pausen nach einem Überfall erklären ("Platz räumen für Weltwunder", 20 bis 190 s bis zum neuen Fundament). Noch nicht geprüft.
 
 * Offen, Feld 28 (Claudy = Spieler 1, auch vor diesen Änderungen): Vor der Werkstatt-Tür steht der Räuber mit Holz in der Hand, daneben liegt ein Holz im einzigen Zugang. Beide wollen hinein, keiner kommt durch, über 20 Minuten.
 

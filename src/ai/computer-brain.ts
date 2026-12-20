@@ -13,7 +13,6 @@ import type { BuildStep, Personality } from "./personality";
 import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
 
 /** Gebäude, auf die der Räuber es abgesehen hat: Häuser (Arbeiter) und das Weltwunder. */
-const RAID_TARGETS: readonly number[] = [B.HOUSE, B.WONDER];
 /** Unter so vielen Bäumen auf der Karte kümmert sich der Computer zuerst um die Försterei. */
 const WOOD_PANIC = 15;
 /** Unter so vielen Bäumen pflanzt ein vorhandener Förster-Computer statt zu bauen. */
@@ -44,7 +43,6 @@ export interface Goal {
 export interface ComputerBrainState extends AiBrainState {
   personality: string;
   buildOrder: BuildStep[];
-  raidAt: number;
   patienceUntil: number;
   rejected: number[];
   clearingFor: { item: string; since: number } | null;
@@ -69,8 +67,6 @@ export class ComputerBrain extends AiBrain {
   readonly interval = TIMING.COMPUTER_STEP;
   readonly label: string;
 
-  /** Frühester Zeitpunkt des nächsten Überfalls (nur für Räuber). */
-  private raidAt: number;
   /** Bis dahin wartet ein Räuber, ob der Gegner die Produktionsgebäude für ihn baut. */
   private patienceUntil: number;
   /** Bauplätze, die sich als nicht freiräumbar erwiesen haben. */
@@ -94,7 +90,6 @@ export class ComputerBrain extends AiBrain {
   ) {
     super(game, me);
     this.label = `COMPUTER: ${personality.name}`;
-    this.raidAt = game.world.time + TIMING.RAID_START;
     this.patienceUntil = game.world.time + TIMING.PATIENCE;
   }
 
@@ -103,7 +98,6 @@ export class ComputerBrain extends AiBrain {
       ...super.save(),
       personality: this.personality.name,
       buildOrder: this.buildOrder.map(([door, building]) => [door, building] as BuildStep),
-      raidAt: this.raidAt,
       patienceUntil: this.patienceUntil,
       rejected: [...this.rejected],
       clearingFor: this.clearingFor && { ...this.clearingFor },
@@ -114,7 +108,6 @@ export class ComputerBrain extends AiBrain {
 
   override load(state: ComputerBrainState): void {
     super.load(state);
-    this.raidAt = state.raidAt;
     this.patienceUntil = state.patienceUntil;
     this.rejected.clear();
     for (const key of state.rejected) this.rejected.add(key);
@@ -122,10 +115,6 @@ export class ComputerBrain extends AiBrain {
     this.goal = state.goal && { ...state.goal };
     this.avoid.clear();
     for (const [item, until] of state.avoid) this.avoid.set(item, until);
-  }
-
-  onRaid(): void {
-    this.raidAt = this.game.world.time + TIMING.RAID_COOLDOWN;
   }
 
   protected decide(): void {
@@ -165,25 +154,17 @@ export class ComputerBrain extends AiBrain {
       if (pathfinder.approach(me, gate)) return;
     }
 
-    // Gegen das Weltwunder-Fundament des Gegners zieht nur der Räuber los (`rivalBuildsTarget`). Früher schmiedete
-    // jeder ohne eigenes Weltwunder dafür eine Brechstange, durfte das Fundament aber nicht zerstören und wartete
-    // damit für immer (Spielfelder 74, 89); alle zerstören lassen war schlimmer (52 statt 18 ohne Sieger).
     // 1. Angriff. Ein aufgebrochenes Tor nützt nur, wer dort Gold klaut und behält: Durchs zweite Tor bringt der
     // Gegner weiter Gold hinein. Wer selbst ein Weltwunder hat, greift an, solange der Gegner mindestens gleich
     // weit ist. Wer keines hat, baut lieber sein eigenes und greift nur an, wenn der Gegner kurz vor dem Sieg
     // steht und er die Beute in einer Burg behalten kann. (Vorher griff er ohne eigenes Weltwunder immer an
     // und baute nie eins: Der Boomer, fast immer langsamer, gewann so keine Partie.)
-    const rivalBuildsTarget = rival.site !== null && RAID_TARGETS.includes(rival.site.building);
     const behind = rivalWonder !== undefined &&
       (ownWonder ? rivalWonder.value >= ownWonder.value : canKeep && rivalWonder.value >= RIVAL_CLOSE);
     // Zwei Diamant-Tore bricht keine Brechstange auf: Dann lohnt kein Angriff aufs Weltwunder
     const breakable = rivalWonder !== undefined && this.breakableGate(rivalWonder);
-    if (
-      (rivalWonder?.intact && breakable && behind) ||
-      (this.personality.raider && rivalBuildsTarget && world.time > this.raidAt)
-    ) {
-      return this.prepareAttack(rivalWonder);
-    }
+    // Fundamente zerstört die Brechstange seit 3.0 nicht mehr (wie im Original, nur Tore).
+    if (rivalWonder?.intact && breakable && behind) return this.prepareAttack(rivalWonder);
 
     // 2. Wald aufforsten
     if (me.forests && !me.points && (held === "Setzling" || trees() < WOOD_LOW)) {
@@ -435,17 +416,14 @@ export class ComputerBrain extends AiBrain {
 
   /**
    * Besorgt eine Brechstange (Schmiede und Werkstatt bauen, Eisen schürfen, Picke und
-   * Brechstange herstellen) und setzt sie dann gegen das Tor eines gegnerischen Weltwunders
-   * oder (als Räuber) gegen gegnerische Fundamente ein.
+   * Brechstange herstellen) und setzt sie dann gegen das Tor eines gegnerischen Weltwunders ein.
    */
   private prepareAttack(target: Wonder | undefined): void {
-    const { world, pathfinder, actions } = this.game;
+    const { pathfinder, actions } = this.game;
     const me = this.me;
     const held = me.item;
-    const rival = world.opponentOf(me);
 
     if (held === "Brechstange") {
-      const raidSite = rival.site && RAID_TARGETS.includes(rival.site.building) ? rival.site : null;
       if (target?.intact) {
         this.intent = "Angriff: Tor des Weltwunders aufbrechen";
         // Das nächste heile Tor (die Wegsuche nimmt von beiden das nähere, das erreichbar ist)
@@ -454,10 +432,6 @@ export class ComputerBrain extends AiBrain {
           (c, y, x) => c.ch === Glyph.GATE && !Tiles.isDiamondGate(c) && target.hasGateAt(y, x),
           () => actions.act(me),
         );
-        if (!hit) this.wander();
-      } else if (this.personality.raider && raidSite) {
-        this.intent = "Angriff: gegnerisches Fundament zerstören";
-        const hit = pathfinder.thenDo(me, (_c, y, x) => raidSite.contains(y, x), () => actions.act(me));
         if (!hit) this.wander();
       } else {
         this.intent = "Angriff: Brechstange bereit, wartet auf ein Ziel";

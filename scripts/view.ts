@@ -2,7 +2,7 @@
  * Zeigt eine Stelle einer Computer-gegen-Computer-Partie in der Konsole, damit Dani und Claude
  * dasselbe Bild vor sich haben.
  *
- *   pls view --state "v=1&type=demo&map=49&ai=390029&step=12092&chk=a6d6b391"
+ *   pls view --state "v=1&type=demo&map=49&ai=390029&step=12092&chk=528ab96a"
  *   pls view --map 49 [--ai 390029] [--step 12092]    (ohne --step: bis zum Ende der Partie)
  *   pls view --replay datei.json [--step 12092]       Aufzeichnung einer Partie mit Menschen (Debug-Ansicht,
  *                                                            "Aufzeichnung speichern"; ohne --step: bis zum Ende)

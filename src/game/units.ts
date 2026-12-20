@@ -15,8 +15,6 @@ export interface Brain {
   /** Was das Gehirn beim letzten Gedanken vorhatte, in Worten (für die Debug-Ansicht). */
   readonly intent?: string;
   think(): void;
-  /** Wird gemeldet, wenn ein Überfall mit der Brechstange gelungen ist. */
-  onRaid?(): void;
 }
 
 /**

@@ -173,15 +173,10 @@ export class Actions {
     if (!cell || unit.work || this.isBeingWorkedOn(unit, row, col)) return;
 
     const boss = unit.boss;
-    const foe = world.opponentOf(boss);
 
-    // Brechstange gegen ein gegnerisches Fundament (die Diamant-Brechstange bleibt ganz)
-    if (isCrowbar(unit.item) && foe.site?.contains(row, col)) {
-      this.builder.cancel(foe);
-      if (unit.item === "Brechstange") unit.item = null;
-      unit.brain?.onRaid?.();
-      return;
-    }
+    // Fundamente zerstört die Brechstange seit 3.0 nicht mehr, sie bricht nur Tore auf wie im Original
+    // (ECONOMY.BAS: CASE 8). Gegen den Räuber entstand sonst ein Kreislauf: Fundament zerstören, neu legen,
+    // bis das Eisen alle war und die Partie ohne Sieger blieb (docs/claudy.md).
 
     // Ein aufgebrochenes Tor des eigenen Weltwunders mit einem Eisen reparieren (derselbe Rohstoff wie
     // die Brechstange: Wer die bessere Eisenwirtschaft hat, gewinnt die Materialschlacht). Mit einem
