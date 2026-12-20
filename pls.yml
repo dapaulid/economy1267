@@ -33,7 +33,7 @@ tasks:
   simulate:
     desc: Computer gegen Computer ohne Browser (z.B. pls simulate --stats 100)
     run: 'node scripts/run-ts.mjs scripts/simulate.ts'
-    output: live
+    output: stream
 
   view:
     desc: eine Stelle in der Konsole ansehen (z.B. pls view --map 7 --step 9000)
@@ -43,4 +43,4 @@ tasks:
   bench:
     desc: Zeit je Spielschritt auf einem Kern
     run: 'node scripts/run-ts.mjs scripts/bench.ts'
-    output: live
+    output: stream
