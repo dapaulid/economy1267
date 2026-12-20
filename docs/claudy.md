@@ -184,6 +184,28 @@ Lernpunkten 1 bis 3 aus Partie 1 (Aufzeichnung gilt für diesen Stand).
 Dani baut das Haus fertig (die Mauer bleibt so für immer), dann Werkstatt und Weltwunder, wieder ohne Arbeiter.
 Erst übersehen und von Dani nachgereicht: Punkt 5 stand nicht in der ersten Auswertung.
 
+## Partie 3: Dani gewinnt nach 17,7 Minuten (20.12.2026)
+
+`recordings/dani_vs_claudy_3.json`, Dani ist Spieler 1, Claudy Spieler 2. Gespielt mit der veröffentlichten
+Version 2.0.1 (Brechstange zerstört noch Fundamente, Claudy baut ein Haus nach dem Weltwunder). Mit dem heutigen
+Stand weicht die Aufzeichnung ab Minute 5 ab, nachspielen also mit dem Tag v2.0.1 (`git worktree add
+scratchpad/v201 v2.0.1`, dann dort `node scripts/run-ts.mjs scripts/simulate.ts --replay
+../../recordings/dani_vs_claudy_3.json`).
+
+1. **Claudy wartet auf das letzte Eisen (ca. 3,5 bis 4,6 min).** Holz und Stein liegen auf dem Fundament
+   (oben links), es fehlt 1 Eisen. Bei ca. 4,6 min steht das Weltwunder.
+2. **Danis Sperre (ca. 4,9 min).** Dani legt direkt unter das Weltwunder ein Haus-Fundament. Dessen Mauern
+   stehen genau vor beiden Toren (7,6 und 7,10). Fundamente sind gesperrte Felder: Claudy kommt nie mehr
+   in sein Weltwunder. Dani baut das Haus später fertig, die Mauern bleiben.
+3. **12 Minuten Gold ohne Ziel (5 bis 17,7 min).** Claudy schürft und trägt Gold, findet kein erreichbares
+   Tor ("Gold hineinbringen → irrt umher") und versucht es mit dem Ausbruch. Er hätte das Fundament mit einer
+   Brechstange zerstören können (2.0.1), sein Angriffsteil kennt dieses Ziel aber nicht. Am Ende hat sein
+   Weltwunder 0 Gold. Dani baut drei Häuser, eine Försterei und sein Weltwunder (10 Gold, ohne Diamant).
+
+**Folge für 3.0 (wichtig):** Seit die Brechstange keine Fundamente mehr zerstört (20.12.2026), wäre diese Sperre
+endgültig, für jeden Spieler und ohne Gegenmittel. Das muss vor oder mit dem Iron Gates Update gelöst werden.
+Offene Frage in `docs/gates.md`.
+
 ## Lernliste
 
 1. ~~**Köder erkennen.**~~ Erledigt (18.12.2026): `ClaudyBrain.fetch` holt eine liegende Ware nur, wenn der Weg

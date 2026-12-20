@@ -64,6 +64,16 @@ Mit A schliesst ein Eisen beide Lücken. Mit B ginge das nicht, die Ernte bliebe
 4. **Ein Tor kostet 1 Eisen**, gleich wie die Reparatur am Weltwunder. Startwert zum Messen.
 5. **Name des Updates: "Iron Gates Update"** (Version 3.0; 2.0 hiess "Wonder & Diamonds Update"). Dazu gehört die Regel "Die Brechstange bricht nur Tore auf".
 
+## Neue offene Frage: Tore zubauen (aus Partie 3, 20.12.2026)
+
+In Partie 3 (`docs/claudy.md`) hat Dani ein Haus-Fundament direkt unter Claudys Weltwunder gelegt, die Mauern genau vor beiden Toren. Seit die Brechstange keine Fundamente mehr zerstört, lässt sich so jedes Weltwunder (und mit dem Iron Gates Update jedes Gebäude) für immer sperren. Möglichkeiten, noch nicht besprochen:
+
+* (a) Fundamente dürfen nicht direkt vor einem Tor oder einer Tür liegen (`World.beforeDoor` gibt es schon für das Ablegen). Einfach, aber das Einmauern mit Gegenständen bleibt erlaubt (gewollt, siehe "Einmauern bleibt ein Spielelement").
+* (b) Ein Mindestabstand zwischen allen Gebäuden, auch für Menschen (die KI hält schon einen, `gaps` in `place`).
+* (c) Die Brechstange zerstört wieder Fundamente, aber nur solche, die vor einem fremden Tor liegen.
+
+Erste Neigung von Claude: (a), weil es die Sperre verhindert, ohne den Kreislauf "Fundament zerstören, neu legen" zurückzubringen.
+
 ## Hinweise zur Umsetzung
 
 * **Der Türbuchstabe verschwindet.** Heute erkennt das Spiel ein Gebäude am unsichtbaren Buchstaben in der Türlücke (`Door`, `Actions.enterDoor`). Bei A steht dort das Tor ◘. Darum muss das Spiel sich den Buchstaben merken: Der Grundriss (`Plot`) bekommt Gebäudeart und Bauherrn (`world.plots`, reine Daten, in `game-state.ts` mitspeichern). Läuft der Besitzer gegen sein Tor, ruft `Actions.move` `enterDoor` mit dem Buchstaben aus dem Grundriss auf. Bricht die Brechstange das Tor auf, kommt der Buchstabe zurück, nicht Gras (anders als beim Weltwunder).
