@@ -1,19 +1,20 @@
 {
   // Strg+Umschalt+B startet "Build": baut einmal build/index.html und beendet sich.
   // "Watch" ist optional (baut und prüft Typen bei jeder Änderung im Hintergrund).
+  // Die Aufgaben rufen pls auf (pls.yml), damit VS Code und Terminal dasselbe tun.
   "version": "2.0.0",
   "tasks": [
     {
       "label": "Build",
-      "type": "npm",
-      "script": "build",
+      "type": "shell",
+      "command": "pls build",
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     },
     {
       "label": "Watch: Build",
-      "type": "npm",
-      "script": "dev",
+      "type": "shell",
+      "command": "pls dev",
       "isBackground": true,
       "problemMatcher": [],
       "presentation": { "group": "dev", "reveal": "silent" }
@@ -21,15 +22,15 @@
     {
       "label": "Watch: Typecheck",
       "type": "shell",
-      "command": "npx tsc --noEmit --watch --preserveWatchOutput",
+      "command": "node node_modules/typescript/bin/tsc --noEmit --watch --preserveWatchOutput",
       "isBackground": true,
       "problemMatcher": "$tsc-watch",
       "presentation": { "group": "dev", "reveal": "silent" }
     },
     {
       "label": "Check (Typecheck + Simulation)",
-      "type": "npm",
-      "script": "check",
+      "type": "shell",
+      "command": "pls check",
       "group": { "kind": "test", "isDefault": true },
       "problemMatcher": ["$tsc"]
     },

@@ -14,7 +14,7 @@
  * - claudy 1 oder 2: dieser Spieler ist Claudy (sonst weglassen, dann spielen zwei der üblichen Charaktere)
  *
  * Dasselbe Token ist der Suchteil eines Links (index.html?v=1&type=demo&...), die Zeile
- * "Zustand: ..." der Debug-Ansicht und das Argument von `npm run simulate -- --state "..."`.
+ * "Zustand: ..." der Debug-Ansicht und das Argument von `pls simulate --state "..."`.
  * Ein Spielstand (Datei, siehe später) ist bewusst kein Token, er wäre zu lang.
  */
 export interface StateToken {

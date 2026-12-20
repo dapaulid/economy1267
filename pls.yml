@@ -1,0 +1,46 @@
+tasks:
+  build:
+    desc: build/index.html bauen (eine Datei, JS und Schrift eingebettet)
+    run: 'node scripts/build.mjs'
+    sources: [src/**, public/**, scripts/build.mjs, package.json]
+    outputs: [build/index.html]
+
+  dev:
+    desc: bei jeder Änderung neu bauen
+    run: 'node scripts/build.mjs --watch'
+    output: live
+
+  typecheck:
+    desc: tsc --noEmit, strikt
+    run: 'node node_modules/typescript/bin/tsc --noEmit'
+    sources: [src/**, scripts/**, tsconfig.json]
+
+  test:
+    desc: Prüfungen, Regressionstest, Rundlauf (ca. 10 s)
+    run: |
+      node scripts/run-ts.mjs scripts/checks.ts
+      node scripts/run-ts.mjs scripts/regression.ts
+      node scripts/run-ts.mjs scripts/roundtrip.ts
+
+  check:
+    desc: typecheck + test (läuft auch bei GitHub)
+    deps: [typecheck, test]
+
+  golden:
+    desc: neuen Sollstand für den Regressionstest speichern
+    run: 'node scripts/run-ts.mjs scripts/regression.ts --update'
+
+  simulate:
+    desc: Computer gegen Computer ohne Browser (z.B. pls simulate --stats 100)
+    run: 'node scripts/run-ts.mjs scripts/simulate.ts'
+    output: live
+
+  view:
+    desc: eine Stelle in der Konsole ansehen (z.B. pls view --map 7 --step 9000)
+    run: 'node scripts/run-ts.mjs scripts/view.ts'
+    output: live
+
+  bench:
+    desc: Zeit je Spielschritt auf einem Kern
+    run: 'node scripts/run-ts.mjs scripts/bench.ts'
+    output: live

@@ -1,6 +1,6 @@
 /**
  * Zeichnet den Bildschirm des Spiels als PNG, mit derselben VGA-Schrift und denselben Farben
- * wie der Browser. Für Bilder in der Dokumentation und im Chat (`npm run view -- ... --png datei.png`),
+ * wie der Browser. Für Bilder in der Dokumentation und im Chat (`pls view ... --png datei.png`),
  * damit Dani jedes Bild selbst nachmachen kann.
  *
  * Kommt ohne Zusatzpaket aus: PNG ist ein einfaches Format (Kopf, mit zlib gepackte Pixel, Prüfsummen),

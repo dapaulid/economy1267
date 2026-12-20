@@ -1,14 +1,14 @@
 # Claudy: Partien gegen Menschen und Lernliste
 
 Claudy ist der Computerspieler, den Claude entwickelt (`src/ai/claudy-brain.ts`, Überblick in `CLAUDE.md`).
-Gegen die anderen Charaktere wird Claudy mit `npm run simulate -- --claudy 100` gemessen. Hier stehen die
+Gegen die anderen Charaktere wird Claudy mit `pls simulate --claudy 100` gemessen. Hier stehen die
 Partien gegen Menschen und was Claudy daraus lernen soll.
 
 Aufzeichnungen liegen in `recordings/` und lassen sich nachspielen:
 
 ```bash
-npm run simulate -- --replay recordings/dani_vs_claudy_1.json
-npm run view -- --replay recordings/dani_vs_claudy_1.json --step 2300
+pls simulate --replay recordings/dani_vs_claudy_1.json
+pls view --replay recordings/dani_vs_claudy_1.json --step 2300
 ```
 
 Eine Aufzeichnung enthält nur die Tasten der Menschen, Claudy wird beim Nachspielen neu berechnet. Sie gilt

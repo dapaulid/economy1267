@@ -1,6 +1,6 @@
 /**
  * Schnelle Prüfungen der Debug-Werkzeuge: Token-Format, Prüfsumme und Springen in der App.
- * Läuft vor dem Regressionstest (npm test), dauert wenige Sekunden.
+ * Läuft vor dem Regressionstest (pls test), dauert wenige Sekunden.
  */
 import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
@@ -513,7 +513,7 @@ check(`Aufzeichnung: ${recording.keys.length} Tasten, ${recording.checks.length}
   check("... und merkt, wenn Tasten fehlen", wrong.mismatch !== null || !wrong.endMatches);
 }
 
-console.log("\nBild (npm run view -- --png)");
+console.log("\nBild (pls view --png)");
 {
   const game = newMatch(1);
   const png = screenToPng(game.world.screen);

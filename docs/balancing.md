@@ -15,9 +15,9 @@ Aus dem "Wonder & Diamonds Update" (`docs/wonder-diamonds.md`):
 ## So messen wir
 
 ```bash
-npm run simulate -- --stats 100            # Statistik über 100 Spielfelder
-npm run simulate -- --stats 100 --details  # dazu je Partie ohne Sieger: Weltwunder und Absichten
-npm run view -- --map N                    # Ende einer Partie: liegende Waren, übrige Bergfelder je Metall, versteckte Diamanten
+pls simulate --stats 100            # Statistik über 100 Spielfelder
+pls simulate --stats 100 --details  # dazu je Partie ohne Sieger: Weltwunder und Absichten
+pls view --map N                    # Ende einer Partie: liegende Waren, übrige Bergfelder je Metall, versteckte Diamanten
 ```
 
 Wichtige Zahlen aus der Statistik:

@@ -59,7 +59,7 @@ export class App {
   /**
    * Startwert des KI-Zufalls der laufenden Partie. Er wird bei jedem Start neu gewürfelt, aber
    * gemerkt und in der Debug-Ansicht angezeigt: Spielfeld-Nummer plus dieser Wert ergeben
-   * dieselbe Partie in der Simulation (npm run simulate -- --map N --ai WERT).
+   * dieselbe Partie in der Simulation (pls simulate --map N --ai WERT).
    */
   aiSeed = 0;
   /** Zeitraffer: Wie viel schneller als in Echtzeit die Spielzeit läuft (1, 4, 16 ...). */

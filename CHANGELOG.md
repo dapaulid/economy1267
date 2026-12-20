@@ -1,0 +1,27 @@
+# Changelog
+
+Was sich für Spieler und Mitentwickler ändert. Die oberste Überschrift ist das nächste Release (`pls release` liest Version und Titel daraus), solange sie nicht feststeht, heisst sie `Unreleased`. Wann welche Stelle der Version hochgezählt wird: `docs/versioning.md`.
+
+## Unreleased
+
+- Befehle laufen über den Task-Runner `pls` statt über `npm run` (`pls check`, `pls simulate --map 7`, ohne `--`)
+- Das Spiel wird nach `build/` gebaut statt nach `dist/`
+- GitHub Pages veröffentlicht erst nach `pls release` (Branch `release`), jeder Push auf `main` wird geprüft
+
+## 2.0 – Wonder & Diamonds update
+
+- Sieg mit 10 Gold im eigenen Weltwunder statt Countdown
+- Gold durch ein aufgebrochenes Tor klauen; das Tor repariert man mit Eisen
+- Die Burg ist ein sicheres Lager und kostet 10 Stein
+- Arbeiter schürfen Gold fürs Weltwunder
+- Zwei versteckte Diamanten pro Karte: weisses Dach im Weltwunder, Diamant-Picke, Diamant-Brechstange, Diamant-Tor
+- Eisen-Picke aus der Werkstatt (rot, bricht bei jedem Schlag mit 1 zu 5)
+- Claudy spielt nach den neuen Regeln
+- `pls view --png` macht Bilder wie im Browser
+
+## 1.0 – Browser port
+
+- Das QBasic-Spiel von 1998 im Browser, im 80×25-Textmodus mit CP437-Zeichen
+- Weltwunder-Countdown: beide Tore 120 s halten
+- Computerspieler mit Charakteren (Boomer, Baumeister, Räuber) und Claudy, der Computerspieler von Claude
+- Debug-Ansicht mit Tokens, Zeitstrahl und Aufzeichnungen von Partien mit Menschen

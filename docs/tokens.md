@@ -1,10 +1,10 @@
 # Interessante Stellen (Tokens)
 
 Jedes Token ist eine Stelle in einer Demo-Partie. Ansehen mit
-`npm run view -- --state "<Token>"`, im Browser mit `index.html?<Token>`.
-`scripts/checks.ts` prüft bei `npm test`, dass `chk` noch stimmt. Ändert sich das
+`pls view --state "<Token>"`, im Browser mit `index.html?<Token>`.
+`scripts/checks.ts` prüft bei `pls test`, dass `chk` noch stimmt. Ändert sich das
 Spielverhalten, zeigt der Test, welche Zeile veraltet ist (neuen Wert holt man mit
-`npm run simulate -- --state "<Token>"`). Tokens mit `game=1.0` stammen aus Version 1.0 (Weltwunder mit Countdown) und lassen sich nur mit jenem Stand nachspielen (`docs/versioning.md`).
+`pls simulate --state "<Token>"`). Tokens mit `game=1.0` stammen aus Version 1.0 (Weltwunder mit Countdown) und lassen sich nur mit jenem Stand nachspielen (`docs/versioning.md`).
 
 ## Weltwunder: Materialschlacht
 

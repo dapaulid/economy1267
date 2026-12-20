@@ -1,5 +1,5 @@
 {
   // Das Terminal hellt sonst Farben auf, die einander zu ähnlich sind (Hellgrün auf Grün, Gelb auf Grün,
-  // Schwarz auf Schwarz). Für `npm run view -- --view game` müssen die Farben genau so bleiben wie im Spiel.
+  // Schwarz auf Schwarz). Für `pls view --view game` müssen die Farben genau so bleiben wie im Spiel.
   "terminal.integrated.minimumContrastRatio": 1
 }

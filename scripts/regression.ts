@@ -3,11 +3,11 @@
  * vergleicht Ergebnis und Bildschirm-Prüfsummen mit dem gespeicherten Stand in
  * test/golden.json. Jede Abweichung heisst: Das Spielverhalten hat sich geändert.
  *
- *   npm test                  vergleichen (Fehlercode 1 bei Abweichung)
- *   npm run golden            aktuellen Stand als neuen Sollstand speichern
+ *   pls test                  vergleichen (Fehlercode 1 bei Abweichung)
+ *   pls golden            aktuellen Stand als neuen Sollstand speichern
  *
  * Bei einem reinen Refactoring darf sich nichts ändern. Ändert man Spielregeln oder KI
- * bewusst, prüft man das Ergebnis (npm run simulate) und speichert es mit --update.
+ * bewusst, prüft man das Ergebnis (pls simulate) und speichert es mit --update.
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     try {
       expected = JSON.parse(readFileSync(GOLDEN, "utf8"));
     } catch {
-      console.error(`${GOLDEN} fehlt. Zuerst: npm run golden`);
+      console.error(`${GOLDEN} fehlt. Zuerst: pls golden`);
       process.exit(1);
     }
     let failures = 0;
@@ -56,7 +56,7 @@ async function main(): Promise<void> {
       }
     }
     if (failures) {
-      console.error(`${failures} von ${MAPS.length} Spielfeldern weichen ab. Gewollt? Dann: npm run golden`);
+      console.error(`${failures} von ${MAPS.length} Spielfeldern weichen ab. Gewollt? Dann: pls golden`);
       process.exit(1);
     }
     console.log(`Regressionstest bestanden (${MAPS.length} Spielfelder).`);

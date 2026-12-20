@@ -10,14 +10,21 @@ Wirtschaft auf und kämpfen um das Weltwunder. Das Spiel steht als eine einzige 
 
 ## Loslegen
 
+Die Befehle laufen über den Task-Runner [pls](https://github.com/dapaulid/pls-run) (Python 3.10 oder neuer):
+
 ```bash
-npm install
-npm run build       # erzeugt build/index.html (alles in einer Datei, kann direkt auf GitHub Pages)
-npm run dev         # baut bei jeder Änderung neu
-npm run typecheck   # strenge TypeScript-Prüfung
-npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall
-npm test            # Regressionstest gegen test/golden.json (8 Partien, ca. 15 s, parallel auf allen Kernen)
+uv tool install git+https://github.com/dapaulid/pls-run@release   # einmal, oder mit pipx install
+npm install     # Abhängigkeiten
+pls             # zeigt alle Aufgaben
+pls build       # erzeugt build/index.html (alles in einer Datei, kann direkt auf GitHub Pages)
+pls dev         # baut bei jeder Änderung neu
+pls typecheck   # strenge TypeScript-Prüfung
+pls simulate    # Computer gegen Computer ohne Browser, fester Zufall
+pls test        # Regressionstest gegen test/golden.json (8 Partien, ca. 15 s, parallel auf allen Kernen)
+pls check       # typecheck + test
 ```
+
+Änderungen stehen in [CHANGELOG.md](CHANGELOG.md).
 
 ## Aufbau
 
@@ -82,7 +89,7 @@ v=1&type=demo&map=19&ai=152459&step=9254&chk=3b42f8d2
 Spielfeld (`map`), KI-Startwert (`ai`) und Schritt (`step`, zu je 20 ms) bestimmen die Partie genau, `chk`
 ist eine Prüfsumme des Zustands. Das Token ist zugleich der Suchteil eines Links
 (`index.html?v=1&type=demo&...`), die Zeile "Zustand:" der Debug-Ansicht und das Argument
-`npm run simulate -- --state "<Token>"`. Wer ein Token einfügt ("Zu einer Stelle springen"), bekommt
+`pls simulate --state "<Token>"`. Wer ein Token einfügt ("Zu einer Stelle springen"), bekommt
 gemeldet, ob die Prüfsumme stimmt (✓ identische Partie) oder abweicht (⚠ das Spiel wurde verändert).
 Möglich ist das, weil die Spielzeit immer in festen 20-ms-Schritten läuft.
 
@@ -99,11 +106,11 @@ Im Menü spielt man "Gegen den PC" gegen einen zufälligen Computer-Charakter (B
 "Gegen Claudy" gegen den stärksten Computerspieler (`ai/claudy-brain.ts`). Der Mensch ist jeweils Spieler 1.
 
 Partien mit Menschen werden aufgezeichnet (nur die Tasten und der Schritt, zu dem sie kamen). "Aufzeichnung speichern"
-in der Debug-Ansicht lädt sie als Datei herunter, `npm run simulate -- --replay datei.json` spielt sie genau nach.
+in der Debug-Ansicht lädt sie als Datei herunter, `pls simulate --replay datei.json` spielt sie genau nach.
 
 ## Prüfung
 
-`npm test` spielt 8 Partien Computer gegen Computer mit festem Zufall und vergleicht Ergebnis und
+`pls test` spielt 8 Partien Computer gegen Computer mit festem Zufall und vergleicht Ergebnis und
 Bildschirm-Prüfsummen mit `test/golden.json`. Bei Refactorings darf sich nichts ändern.
 
 Die Portierung wurde gegen die vorherige Ein-Datei-Version Bild für Bild verglichen (gleiche

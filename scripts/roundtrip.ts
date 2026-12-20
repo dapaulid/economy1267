@@ -8,7 +8,7 @@
  * Alle 10 s eine neue Kopie, weil manches nur selten eine Rolle spielt (z.B. ob gerade jemand in einem
  * Gebäude steckt): Mit nur vier Stellen pro Partie fiel ein vergessenes `hideUntil` nicht auf.
  *
- *   npm test      (läuft dort mit, die Partien parallel)
+ *   pls test      (läuft dort mit, die Partien parallel)
  */
 import { NullSound } from "../src/audio/sound";
 import { loadGame, saveGame } from "../src/game/game-state";

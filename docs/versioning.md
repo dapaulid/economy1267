@@ -1,6 +1,6 @@
 # Versionen
 
-Die Version des Spiels hat die Form **MAJOR.MINOR** (z.B. `2.0`). Sie steht in `src/version.ts` (`GAME_VERSION`) und in `package.json` (dort mit `.0` am Ende, `npm test` prüft, dass beide passen). Das Spiel zeigt sie im Menü und in der Debug-Ansicht, Tokens (`game=2.0`) und Aufzeichnungen (`"game": "2.0"`) tragen sie mit.
+Die Version des Spiels hat die Form **MAJOR.MINOR** (z.B. `2.0`). Sie steht in `src/version.ts` (`GAME_VERSION`) und in `package.json` (dort mit `.0` am Ende, `pls test` prüft, dass beide passen). Das Spiel zeigt sie im Menü und in der Debug-Ansicht, Tokens (`game=2.0`) und Aufzeichnungen (`"game": "2.0"`) tragen sie mit.
 
 Wozu: Ändert sich das Spielverhalten, passen alte Tokens und Aufzeichnungen nicht mehr. Mit der Version weiss man, mit welchem Stand sie entstanden sind, und kann sie mit diesem Stand nachspielen.
 
@@ -30,8 +30,8 @@ Faustregel: **Braucht der Regressionstest einen neuen Sollstand (`test/golden.js
 ```bash
 git worktree add ../economy-v1.0 v1.0     # alter Stand in einem eigenen Ordner
 cd ../economy-v1.0 && npm install
-npm run simulate -- --stats 100           # z.B. alt gegen neu vergleichen
-npm run simulate -- --replay ../economy1267/recordings/dani_vs_claudy_1.json
+pls simulate --stats 100           # z.B. alt gegen neu vergleichen
+pls simulate --replay ../economy1267/recordings/dani_vs_claudy_1.json
 git worktree remove ../economy-v1.0       # danach wieder weg
 ```
 

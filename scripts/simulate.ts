@@ -2,18 +2,18 @@
  * Spielt Computer gegen Computer durch und zeigt das Ergebnis. Der Zufall ist fest
  * (siehe harness.ts), jede Partie lässt sich also nachspielen.
  *
- *   npm run simulate                       die Spielfelder 1 bis 3 als Tabelle, darunter die Statistik
- *   npm run simulate -- 20                 die Spielfelder 1 bis 20 (Tabelle und Statistik)
- *   npm run simulate -- --map 7            nur Spielfeld 7, mit allen Einzelheiten
- *   npm run simulate -- --map 7 --ai 4711  Spielfeld 7 mit dem KI-Startwert 4711 (steht in der Debug-Ansicht)
- *   npm run simulate -- --stats 100        wie oben, aber die Tabelle zeigt nur die Partien ohne Sieger
+ *   pls simulate                       die Spielfelder 1 bis 3 als Tabelle, darunter die Statistik
+ *   pls simulate 20                 die Spielfelder 1 bis 20 (Tabelle und Statistik)
+ *   pls simulate --map 7            nur Spielfeld 7, mit allen Einzelheiten
+ *   pls simulate --map 7 --ai 4711  Spielfeld 7 mit dem KI-Startwert 4711 (steht in der Debug-Ansicht)
+ *   pls simulate --stats 100        wie oben, aber die Tabelle zeigt nur die Partien ohne Sieger
  *                                          (`--details`: dazu Weltwunder und Absichten)
- *   npm run simulate -- --claudy 100       Turnier: Claudy auf den Spielfeldern 1 bis 100, je einmal als Spieler 1 und 2
+ *   pls simulate --claudy 100       Turnier: Claudy auf den Spielfeldern 1 bis 100, je einmal als Spieler 1 und 2
  *                                          (`--details`: jede Partie, die Claudy nicht gewinnt, mit Weltwunder und Absichten)
- *   npm run simulate -- --map 7 --claudy-as 1   Spielfeld 7 mit Claudy als Spieler 1 (oder 2), mit Token am Ende
- *   npm run simulate -- --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=..."
+ *   pls simulate --map 7 --claudy-as 1   Spielfeld 7 mit Claudy als Spieler 1 (oder 2), mit Token am Ende
+ *   pls simulate --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=..."
  *                                          bis zur Stelle des Tokens (aus der Debug-Ansicht), prüft die Prüfsumme
- *   npm run simulate -- --replay datei.json   Aufzeichnung einer Partie mit Menschen nachspielen ("Aufzeichnung speichern"
+ *   pls simulate --replay datei.json   Aufzeichnung einer Partie mit Menschen nachspielen ("Aufzeichnung speichern"
  *                                          in der Debug-Ansicht), prüft die Prüfsummen und zeigt den Stand am Ende
  */
 import { readFileSync } from "node:fs";

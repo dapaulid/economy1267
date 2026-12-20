@@ -4,8 +4,8 @@
 // Vorlage public/index.html eingesetzt wird. Die Datei läuft per Doppelklick
 // (file://) und lässt sich 1:1 auf GitHub Pages legen.
 //
-//   npm run build   einmal bauen (minimiert)
-//   npm run dev     bei jeder Änderung in src/ oder public/ neu bauen
+//   pls build   einmal bauen (minimiert)
+//   pls dev     bei jeder Änderung in src/ oder public/ neu bauen
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { watch } from "node:fs";

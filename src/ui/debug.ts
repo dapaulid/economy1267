@@ -38,7 +38,7 @@ export function debugText(app: App): string {
   );
   const token = app.token;
   if (token) {
-    lines.push(`Zustand: ${formatToken(token)}`, `Nachspielen: npm run simulate -- --state "${formatToken(token)}"`);
+    lines.push(`Zustand: ${formatToken(token)}`, `Nachspielen: pls simulate --state "${formatToken(token)}"`);
   } else {
     lines.push("Zustand: (ein Token gibt es nur für Demo-Partien)");
   }
