@@ -88,6 +88,7 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 
 * **Balancing** (Ziele, Messweise, Stand, Ideen im Hinterkopf, Verworfenes): `docs/balancing.md`. Neue Messungen und geparkte Ideen dort eintragen.
 * In der Simulation bleiben 5 von 100 Partien nach 30 Minuten ohne Sieger, 3 davon festgefahren (Stand 2.0, Teil 5 des Updates; `pls simulate --stats 100 --details` zeigt je Partie das Weltwunder und die Absichten, die Statistik zeigt je Charakter, wann sein Weltwunder steht). Version 1.0: 6. Ist kein Eisen mehr zu holen, bleibt ein kaputtes Tor offen; die KI bringt dann Gold durchs andere Tor. Der Diamant entscheidet sehr oft (beim Sieger in 64 von 95 Partien).
+* **Tore für alle Gebäude** ("Iron Gates Update", 3.0, Danis Idee vom 20.12.2026, noch nicht umgesetzt): Entwurf und Entscheidungen in `docs/gates.md`.
 * Ideen, die Dani früher gut fand, aber noch nicht umgesetzt sind: Streik der Arbeiter ohne neue Wurst, Geologe, Trampelpfade, Watchdog gegen festgefahrene KI.
 * Handy (19.12.2026, im Hinterkopf): Tastatur fehlt. Steuerkreuz neben dem Feld passt nur, wenn das Feld samt Statuszeilen eingepasst wird, dann ist es zu klein. Realistischer: Steuerung auf höherer Ebene (hintippen = hingehen und Aktion, Popup fürs Baumenü), beisst sich aber mit der DOS-Optik.
 
