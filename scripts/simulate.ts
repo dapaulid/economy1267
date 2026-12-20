@@ -10,7 +10,9 @@
  *                                          (`--details`: dazu Weltwunder und Absichten)
  *   pls simulate --claudy 100       Turnier: Claudy auf den Spielfeldern 1 bis 100, je einmal als Spieler 1 und 2
  *                                          (`--details`: jede Partie, die Claudy nicht gewinnt, mit Weltwunder und Absichten)
+ *                                          (`--sites`: dazu Claudys Weltwunder-Fundamente in diesen Partien)
  *   pls simulate --map 7 --claudy-as 1   Spielfeld 7 mit Claudy als Spieler 1 (oder 2), mit Token am Ende
+ *   pls simulate --map 7 --timeline [10] dazu die Absichten jedes Spielers als Phasen (kürzere als 10 s weggelassen)
  *   pls simulate --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=..."
  *                                          bis zur Stelle des Tokens (aus der Debug-Ansicht), prüft die Prüfsumme
  *   pls simulate --replay datei.json   Aufzeichnung einer Partie mit Menschen nachspielen ("Aufzeichnung speichern"
@@ -58,14 +60,32 @@ interface SiteLife {
 }
 const siteLives = new WeakMap<Game, SiteLife[]>();
 
+/** Eine Phase, in der ein Spieler dieselbe Absicht hatte (Zahlen wie "fehlt 2" weggelassen). */
+interface Phase {
+  player: number;
+  start: number;
+  intent: string;
+}
+const phasesOf = new WeakMap<Game, Phase[]>();
+/** Absicht ohne wechselnde Zahlen, damit "Eisen schürfen (fehlt 2)" und "(fehlt 1)" eine Phase bleiben. */
+const plainIntent = (intent: string): string => intent.replace(/ \(fehlt \d+\)/g, "");
+
 function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
   const game = newMatch(map, ai, false, claudy);
   const built: (number | null)[] = [null, null];
   const lives: SiteLife[] = [];
   const open: (SiteLife | null)[] = [null, null];
   const seen: (ConstructionSite | null)[] = [null, null];
+  const phases: Phase[] = [];
+  const current: (Phase | null)[] = [null, null];
   while (!game.winner && game.world.time < MAX_MINUTES * 60_000) {
     game.update(STEP_MS);
+    // Absichten der Spieler als Phasen (für `--timeline`)
+    for (const player of game.world.players) {
+      const intent = plainIntent(player.brain?.intent ?? "-");
+      const i = player.index as 0 | 1;
+      if (current[i]?.intent !== intent) phases.push((current[i] = { player: i, start: game.world.time, intent }));
+    }
     for (const wonder of game.world.wonders) built[wonder.owner.index] ??= game.world.time / 60_000;
     // Weltwunder-Fundamente beobachten (für `--map`)
     for (const player of game.world.players) {
@@ -84,6 +104,7 @@ function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
   }
   wonderTimes.set(game, built);
   siteLives.set(game, lives);
+  phasesOf.set(game, phases);
   return game;
 }
 
@@ -106,6 +127,38 @@ function siteReport(game: Game): void {
   const widths = header.map((h, c) => Math.max(h.length, ...rows.map((r) => r[c]!.length)));
   console.log("Weltwunder-Fundamente:");
   for (const row of [header, ...rows]) console.log("  " + row.map((cell, c) => cell.padEnd(widths[c]!)).join("  ").trimEnd());
+}
+
+/**
+ * Die Absichten jedes Spielers über die ganze Partie: Phasen ab `minSeconds` Dauer, kürzere weggelassen (gleiche
+ * Absichten davor und danach werden dann eine Phase). Zeigt, womit ein Spieler seine Zeit verbringt.
+ */
+function timelineReport(game: Game, minSeconds: number): void {
+  const all = phasesOf.get(game) ?? [];
+  for (const player of game.world.players) {
+    const own = all.filter((p) => p.player === player.index);
+    const ends = own.map((_p, k) => own[k + 1]?.start ?? game.world.time);
+    const shown: { start: number; end: number; intent: string }[] = [];
+    own.forEach((p, k) => {
+      if ((ends[k]! - p.start) / 1000 < minSeconds) return;
+      const last = shown.at(-1);
+      if (last?.intent === p.intent) last.end = ends[k]!;
+      else shown.push({ start: p.start, end: ends[k]!, intent: p.intent });
+    });
+    const who = player.brain?.label?.replace("COMPUTER: ", "") ?? "Mensch";
+    console.log(`Absichten Spieler ${player.index + 1} (${who}), Phasen ab ${minSeconds} s:`);
+    console.log("    min  Dauer s  Absicht");
+    for (const p of shown) console.log(`  ${minutes(p.start).padStart(5)}  ${((p.end - p.start) / 1000).toFixed(0).padStart(7)}  ${p.intent}`);
+  }
+}
+
+/**
+ * Claudys Weltwunder-Fundamente in Kurzform: "gelegt min:gelieferte Waren/22" oder "gelegt min:fertig" (die letzte
+ * Lieferung macht das Fundament im selben Schritt zum Gebäude, `play` sieht sie nicht mehr).
+ */
+function sitesShort(game: Game, side: number): string {
+  const lives = (siteLives.get(game) ?? []).filter((l) => l.player === side);
+  return lives.map((l) => (l.end?.built ? `${minutes(l.laid)}:fertig` : `${minutes(l.laid)}:${l.deliveries.length}/22`)).join("  ") || "keins";
 }
 
 function summary(game: Game, map: number): string {
@@ -175,6 +228,10 @@ interface Duel {
   outcome: "win" | "loss" | "draw";
   minutes: number;
   note: string;
+  /** Claudys Weltwunder-Fundamente (`sitesShort`), für `--sites`. */
+  sites: string;
+  /** Waren auf Claudys erstem Fundament, bevor es endete (null: keins gelegt). */
+  firstSite: number | null;
 }
 
 const jobs = {
@@ -185,7 +242,8 @@ const jobs = {
     const game = play(map, undefined, side);
     const opponent = (game.world.players[1 - side].brain?.label ?? "?").replace("COMPUTER: ", "");
     const outcome = !game.winner ? "draw" : game.winner.index === side ? "win" : "loss";
-    return { map, side, opponent, outcome, minutes: game.world.time / 60_000, note: note(game) };
+    const first = (siteLives.get(game) ?? []).find((l) => l.player === side);
+    return { map, side, opponent, outcome, minutes: game.world.time / 60_000, note: note(game), sites: sitesShort(game, side), firstSite: first ? first.deliveries.length : null };
   },
   result: (map: number): Result => {
     const game = play(map);
@@ -269,6 +327,7 @@ async function main(): Promise<void> {
     console.log(summary(game, single));
     details(game);
     siteReport(game);
+    if (args.includes("--timeline")) timelineReport(game, option("timeline") || 10);
     // Zum Anschauen im Browser oder mit --state: dieselbe Stelle als Token (Ende der Partie)
     const claudyPart = claudy === null ? {} : { claudy: (claudy + 1) as 1 | 2 };
     console.log(`Token: ${formatToken({ game: GAME_VERSION, map: single, ai, step: game.ticks, chk: stateHash(game), ...claudyPart })}`);
@@ -351,6 +410,20 @@ function duelReport(duels: Duel[]): void {
   if (args.includes("--details")) {
     for (const d of duels.filter((d) => d.outcome !== "win")) {
       console.log(`  Feld ${String(d.map).padStart(3)}, Claudy = Spieler ${d.side + 1} gegen ${d.opponent}: ${d.outcome === "loss" ? "verloren" : "kein Sieger"} nach ${d.minutes.toFixed(1)} min | ${d.note}`);
+    }
+    console.log("");
+  }
+  if (args.includes("--sites")) {
+    // Claudys Weltwunder-Fundamente in jeder Partie, die er nicht gewinnt: Wann gelegt, wie weit gefüllt
+    console.log("Claudys Weltwunder-Fundamente in den Partien ohne Sieg (gelegt min:gelieferte Waren/22):");
+    const lost = duels.filter((d) => d.outcome !== "win");
+    for (const d of lost) {
+      const result = d.outcome === "loss" ? "verloren   " : "kein Sieger";
+      console.log(`  Feld ${String(d.map).padStart(3)}  Sp ${d.side + 1}  ${d.opponent.padEnd(10)}  ${result}  ${d.sites}`);
+    }
+    for (const opponent of [...new Set(lost.map((d) => d.opponent))].sort()) {
+      const firsts = lost.filter((d) => d.opponent === opponent && d.firstSite !== null).map((d) => d.firstSite!);
+      if (firsts.length) console.log(`  gegen ${opponent}: erstes Fundament im Mittel ${(firsts.reduce((a, b) => a + b, 0) / firsts.length).toFixed(1)} von 22 Waren (${firsts.length} Partien)`);
     }
     console.log("");
   }

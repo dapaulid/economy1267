@@ -153,6 +153,8 @@ Ideen:
   Baustelle zur Zeit), darum nicht ohne Messung.
 - Eine Werkstatt gar nicht erst in eine Ecke bauen, deren Vorplatz eine Falle ist.
 
+Werkzeuge zum Verstehen einer Partie: `pls simulate --map N --claudy-as S --timeline` (Absichten als Phasen), dieselbe Zeile ohne `--timeline` zeigt die Fundament-Tabelle, `pls simulate --claudy 100 --sites` (Claudys Fundamente in allen Partien ohne Sieg).
+
 Messen: Unterschiede von wenigen Partien sind meist Zufall (jede Änderung verschiebt jede Partie, gegen den
 Räuber kippen dann einige). Vor einer Entscheidung mit `--claudy 300` messen und die eingecheckte Version
 (`git show HEAD:src/ai/claudy-brain.ts`) auf denselben Spielfeldern danebenstellen.

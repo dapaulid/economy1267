@@ -5,6 +5,7 @@ Was sich für Spieler und Mitentwickler ändert. Die oberste Überschrift ist da
 ## Unreleased
 
 - Claudy macht beim Eisen-Schürfen fürs Weltwunder aus dem ersten Eisen eine Eisen-Picke (hält im Mittel 5 Schläge statt einen): gegen den Räuber mehr Siege (300 Spielfelder: 82 statt 72 von 195)
+- `pls simulate --map N --timeline` zeigt die Absichten jedes Spielers als Phasen, `pls simulate --claudy N --sites` Claudys Weltwunder-Fundamente in den Partien, die er nicht gewinnt
 - `pls simulate --map N` zeigt eine Tabelle der Weltwunder-Fundamente (gelegt, gelieferte Waren, Sekunden je Ware, Ende)
 
 ## 2.0.1 – Task-Runner pls
