@@ -4,7 +4,8 @@
  *
  *   pls simulate                       die Spielfelder 1 bis 3 als Tabelle, darunter die Statistik
  *   pls simulate 20                 die Spielfelder 1 bis 20 (Tabelle und Statistik)
- *   pls simulate --map 7            nur Spielfeld 7, mit allen Einzelheiten
+ *   pls simulate --map 7            nur Spielfeld 7, mit allen Einzelheiten (auch Weltwunder-Fundamente und
+ *                                          Schürfen je Minute: Schläge, Gold, Eisen, Diamant, Wert des Weltwunders)
  *   pls simulate --map 7 --ai 4711  Spielfeld 7 mit dem KI-Startwert 4711 (steht in der Debug-Ansicht)
  *   pls simulate --stats 100        wie oben, aber die Tabelle zeigt nur die Partien ohne Sieger
  *                                          (`--details`: dazu Weltwunder und Absichten)
@@ -24,6 +25,8 @@ import { Replay, parseRecording } from "../src/ui/recording";
 import { MAX_MINUTES, STEP_MS, defaultAiSeed, newMatch } from "./harness";
 import type { Game } from "../src/game/game";
 import { Tiles } from "../src/game/tiles";
+import type { Unit, Work } from "../src/game/units";
+import { Color } from "../src/core/charset";
 import type { ConstructionSite } from "../src/game/construction-site";
 import { B } from "../src/game/buildings";
 import { DIAMONDS } from "../src/game/world-generator";
@@ -67,6 +70,19 @@ interface Phase {
   intent: string;
 }
 const phasesOf = new WeakMap<Game, Phase[]>();
+
+/**
+ * Ein Schlag auf einen braunen Berg und was er brachte, dem Spieler zugerechnet, dessen Figur schlug (Arbeiter
+ * zählen für ihren Chef). Für `--map`: zeigt, wie schnell ein Spieler Gold fördert.
+ */
+interface Strike {
+  player: number;
+  at: number;
+  item: string;
+}
+const strikesOf = new WeakMap<Game, Strike[]>();
+/** Wert des Weltwunders (Gold, Diamant zählt 6) jedes Spielers am Ende jeder Spielminute, null ohne. */
+const wonderValuesOf = new WeakMap<Game, (number | null)[][]>();
 /** Absicht ohne wechselnde Zahlen, damit "Eisen schürfen (fehlt 2)" und "(fehlt 1)" eine Phase bleiben. */
 const plainIntent = (intent: string): string => intent.replace(/ \(fehlt \d+\)/g, "");
 
@@ -78,8 +94,25 @@ function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
   const seen: (ConstructionSite | null)[] = [null, null];
   const phases: Phase[] = [];
   const current: (Phase | null)[] = [null, null];
+  const strikes: Strike[] = [];
+  const values: (number | null)[][] = [];
+  const valueNow = () => game.world.players.map((p) => game.world.wonderOf(p)?.value ?? null);
   while (!game.winner && game.world.time < MAX_MINUTES * 60_000) {
+    // Laufende Schläge auf Berge merken: Endet die Arbeit, liegt das Ergebnis auf dem Bergfeld (`Actions.mine`)
+    const mining = new Map<Unit, { work: Work; item: string | null }>();
+    for (const unit of game.world.units) if (unit.work?.outcome.kind === "mine") mining.set(unit, { work: unit.work, item: unit.item });
+    const minute = Math.floor(game.world.time / 60_000);
     game.update(STEP_MS);
+    for (const [unit, { work, item }] of mining) {
+      if (unit.work === work) continue;
+      const cell = game.world.screen.get(work.row, work.col);
+      const lying = cell && Tiles.itemAt(cell);
+      // Schon aufgehoben (im selben Schritt): dann hält die Figur es in der Hand
+      const result = lying ?? (unit.item !== item ? unit.item : null);
+      if (cell && Tiles.isRock(cell, Color.BROWN)) continue; // abgebrochen, der Berg steht noch
+      strikes.push({ player: unit.boss.index, at: game.world.time, item: result ?? "?" });
+    }
+    if (Math.floor(game.world.time / 60_000) > minute) values.push(valueNow());
     // Absichten der Spieler als Phasen (für `--timeline`)
     for (const player of game.world.players) {
       const intent = plainIntent(player.brain?.intent ?? "-");
@@ -105,7 +138,45 @@ function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
   wonderTimes.set(game, built);
   siteLives.set(game, lives);
   phasesOf.set(game, phases);
+  if (game.world.time % 60_000 !== 0) values.push(valueNow()); // angefangene letzte Minute
+  strikesOf.set(game, strikes);
+  wonderValuesOf.set(game, values);
   return game;
+}
+
+/**
+ * Schürfen je Spielminute und Spieler (mit seinen Arbeitern): Schläge auf braune Berge, was sie brachten, und der
+ * Wert des Weltwunders am Ende der Minute. Zeigt, wer wann wie schnell Gold fördert.
+ */
+function goldReport(game: Game): void {
+  const strikes = strikesOf.get(game) ?? [];
+  const values = wonderValuesOf.get(game) ?? [];
+  const players = game.world.players;
+  const count = (player: number, minute: number | null, item?: string) =>
+    strikes.filter((s) => s.player === player && (minute === null || Math.floor(s.at / 60_000) === minute) && (!item || s.item === item)).length;
+  const cells = (player: number, minute: number | null): string[] => {
+    const value = minute === null ? values.at(-1)?.[player] : values[minute]?.[player];
+    const zero = (n: number) => (n ? String(n) : ".");
+    return [zero(count(player, minute)), zero(count(player, minute, "Gold")), zero(count(player, minute, "Eisen")),
+      zero(count(player, minute, "Diamant")), value === null || value === undefined ? "-" : String(value)];
+  };
+  const columns = ["Schläge", "Gold", "Eisen", "Dia.", "Wunder"];
+  const widths = columns.map((c) => Math.max(c.length, 2));
+  const group = (row: string[]) => row.map((cell, c) => cell.padStart(widths[c]!)).join("  ");
+  const groupWidth = group(columns).length;
+  const names = players.map((p) => `Sp. ${p.index + 1} ${(p.brain?.label ?? "Mensch").replace("COMPUTER: ", "")}`.padEnd(groupWidth).slice(0, groupWidth));
+  const header = () => {
+    console.log(`  ${"".padStart(3)}  │ ${names.join(" │ ")}`);
+    console.log(`  ${"min".padStart(3)}  │ ${players.map(() => group(columns)).join(" │ ")}`);
+    console.log(`  ${"─".repeat(5)}┼${players.map(() => "─".repeat(groupWidth + 2)).join("┼")}`);
+  };
+  console.log("Schürfen je Minute (Schläge auf braune Berge, Spieler mit Arbeitern; Wunder = Gold, Diamant zählt 6):");
+  values.forEach((_v, minute) => {
+    if (minute % 10 === 0) header();
+    console.log(`  ${String(minute + 1).padStart(3)}  │ ${players.map((p) => group(cells(p.index, minute))).join(" │ ")}`);
+  });
+  console.log(`  ${"─".repeat(5)}┼${players.map(() => "─".repeat(groupWidth + 2)).join("┼")}`);
+  console.log(`  ${"alle".padStart(3)} │ ${players.map((p) => group(cells(p.index, null))).join(" │ ")}`);
 }
 
 /** Zeigt für jedes Weltwunder-Fundament, wie viele Waren in welcher Zeit ankamen und wie es endete. */
@@ -327,6 +398,7 @@ async function main(): Promise<void> {
     console.log(summary(game, single));
     details(game);
     siteReport(game);
+    goldReport(game);
     if (args.includes("--timeline")) timelineReport(game, option("timeline") || 10);
     // Zum Anschauen im Browser oder mit --state: dieselbe Stelle als Token (Ende der Partie)
     const claudyPart = claudy === null ? {} : { claudy: (claudy + 1) as 1 | 2 };
