@@ -3,7 +3,7 @@ import type { Unit } from "../game/units";
 import { formatToken } from "../game/state-token";
 import { WONDER_GOLD } from "../game/wonder";
 import type { App } from "./app";
-import { GAME_VERSION, versionHint } from "../version";
+import { APP_VERSION, versionHint } from "../version";
 
 /** So lange (Spielzeit) ohne Fortschritt gilt eine Figur als festgefahren. */
 const IDLE_WARNING_MS = 180_000;
@@ -24,7 +24,7 @@ function clock(ms: number): string {
  */
 export function debugText(app: App): string {
   const game = app.game;
-  const lines = [`Version: ${GAME_VERSION}   Modus: ${app.mode}   Spielart: ${app.kind}`];
+  const lines = [`Version: ${APP_VERSION}   Modus: ${app.mode}   Spielart: ${app.kind}`];
   if (!game) return [...lines, "Kein Spiel gestartet."].join("\n");
 
   const { world } = game;

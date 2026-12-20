@@ -23,7 +23,7 @@ import * as P from "../src/ai/predicates";
 import { newMatch } from "./harness";
 import { VGA, screenToPng } from "./png";
 import { isTrap } from "../src/ai/traps";
-import { GAME_VERSION, versionHint } from "../src/version";
+import { APP_VERSION, GAME_VERSION, versionHint } from "../src/version";
 
 let failures = 0;
 function check(name: string, ok: boolean): void {
@@ -383,7 +383,12 @@ check("Rundreise mit game", readGame.ok && readGame.token.game === GAME_VERSION 
 check("Ablehnung: game ist keine Versionsnummer", parsed("v=1&game=abc&map=1&ai=2&step=3").ok === false);
 check("versionHint: andere Version nennt den Stand, gleiche und fehlende nicht", versionHint("0.9").includes("v0.9") && !versionHint(GAME_VERSION).includes("v" + GAME_VERSION) && versionHint(undefined) === "");
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
-check(`Version: package.json ${pkg.version} passt zu GAME_VERSION ${GAME_VERSION}`, pkg.version === GAME_VERSION || pkg.version.startsWith(GAME_VERSION + "."));
+check(`Version: package.json ${pkg.version} passt zu APP_VERSION ${APP_VERSION}`, pkg.version === APP_VERSION);
+check(`Version: GAME_VERSION ${GAME_VERSION} ist MAJOR.MINOR von APP_VERSION`, APP_VERSION.startsWith(GAME_VERSION + ".") && GAME_VERSION.split(".").length === 2);
+// Die oberste Überschrift im CHANGELOG ist das nächste Release (pls release liest sie). Steht dort
+// eine Version, muss sie zu APP_VERSION passen, sonst taggt pls eine andere Version als die im Spiel.
+const nextRelease = /^## +(\S+)/m.exec(readFileSync("CHANGELOG.md", "utf8"))?.[1] ?? "";
+check(`Version: CHANGELOG.md beginnt mit Unreleased oder ${APP_VERSION} (ist ${nextRelease})`, nextRelease === "Unreleased" || nextRelease === APP_VERSION);
 check("Ablehnung: Version 2", parsed("v=2&map=1&ai=2&step=3").ok === false);
 check("Ablehnung: type=save", parsed("v=1&type=save&map=1&ai=2&step=3").ok === false);
 check("Ablehnung: Feld fehlt", parsed("v=1&map=1&ai=2").ok === false);

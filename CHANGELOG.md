@@ -2,8 +2,9 @@
 
 Was sich für Spieler und Mitentwickler ändert. Die oberste Überschrift ist das nächste Release (`pls release` liest Version und Titel daraus), solange sie nicht feststeht, heisst sie `Unreleased`. Wann welche Stelle der Version hochgezählt wird: `docs/versioning.md`.
 
-## Unreleased
+## 2.0.1 – Task-Runner pls
 
+- Die Version hat jetzt drei Stellen: PATCH für Änderungen ohne Einfluss auf den Spielablauf (Tokens und Aufzeichnungen tragen weiter nur `2.0`)
 - Befehle laufen über den Task-Runner `pls` statt über `npm run` (`pls check`, `pls simulate --map 7`, ohne `--`)
 - Das Spiel wird nach `build/` gebaut statt nach `dist/`
 - GitHub Pages veröffentlicht erst nach `pls release` (Branch `release`), jeder Push auf `main` wird geprüft

@@ -1,12 +1,17 @@
 /**
- * Version des Spiels, z.B. "1.0". Sie steht in Tokens (`game=`) und Aufzeichnungen (`game`), damit man
- * weiss, mit welchem Stand eine Partie entstanden ist: Ändert sich das Spielverhalten, passen alte Tokens
- * und Aufzeichnungen nicht mehr, lassen sich aber mit diesem Stand nachspielen (`git worktree add ../alt v1.0`).
+ * Version des Spiels, MAJOR.MINOR.PATCH (z.B. "2.0.1"). Steht im Menü und in der Debug-Ansicht, und
+ * `pls release` taggt sie (`v2.0.1`). Wann welche Stelle hochgezählt wird: docs/versioning.md.
  *
- * Bei einem neuen Stand hier und in package.json erhöhen und den Commit mit `v<Version>` taggen.
- * `scripts/checks.ts` prüft, dass package.json dazu passt.
+ * Bei einem neuen Stand hier, in package.json und als oberste Überschrift in CHANGELOG.md setzen.
+ * `scripts/checks.ts` prüft, dass die drei zusammenpassen.
  */
-export const GAME_VERSION = "2.0";
+export const APP_VERSION = "2.0.1";
+
+/**
+ * Version des Spielverhaltens: MAJOR.MINOR von APP_VERSION. Nur sie steht in Tokens und Aufzeichnungen,
+ * denn PATCH ändert nichts am Spielablauf (Anzeige, Debug-Ansicht, Werkzeuge), alte Tokens bleiben gültig.
+ */
+export const GAME_VERSION = APP_VERSION.split(".").slice(0, 2).join(".");
 
 /**
  * Hinweis für eine abweichende Prüfsumme: Stammt das Token oder die Aufzeichnung aus einer anderen
