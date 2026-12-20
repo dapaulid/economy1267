@@ -44,6 +44,8 @@ const SURPLUS_FOR_CASTLE = 8;
 const WATER_STOCK = 4;
 /** Mit so viel Holz oder Stein am Boden ist der Computer zufrieden und sammelt nicht weiter. */
 const STOCK_LIMIT = 6;
+/** So viele Häuser baut Claudy, wenn sein Weltwunder steht (für Arbeiter, die Gold schürfen). */
+const HOUSES_AFTER_WONDER = 1;
 
 /**
  * Ein Vorhaben, an dem die KI festhält, statt in jedem Gedanken neu zu entscheiden.
@@ -69,7 +71,10 @@ export interface ClaudyBrainState extends AiBrainState {
   escaping: boolean;
 }
 
-/** Claudys Charakter: so viele Häuser wie der Baumeister, kein Räuber (Ausgangslage, wird weiterentwickelt). */
+/**
+ * Claudys Charakter, kein Räuber. `houses` bleibt 0: Claudy baut sein Haus erst, wenn sein Weltwunder steht
+ * (`HOUSES_AFTER_WONDER`, `booming` in `decide`).
+ */
 const CLAUDY: Personality = { name: "Claudy", houses: 0, wonderAfter: 0, raider: false };
 
 /**
@@ -88,9 +93,9 @@ const CLAUDY: Personality = { name: "Claudy", houses: 0, wonderAfter: 0, raider:
  * 1. Angreifen (Brechstange besorgen und Tore aufbrechen), falls nötig.
  * 2. Försterei: ist das Holz knapp, wieder aufforsten.
  * 3. Eine angefangene Baustelle beliefern.
- * 4. Das eigene Weltwunder pflegen.
- * 5. Die Produktionskette aufbauen und mit Waren versorgen, bis genug Häuser stehen.
- * 6. Danach Burg, Werkstatt und Weltwunder.
+ * 4. Das eigene Weltwunder pflegen (Gold schürfen), sobald ein Haus versorgt ist.
+ * 5. Steht das Weltwunder, die Produktionskette bis zu einem versorgten Haus aufbauen (Arbeiter schürft Gold mit).
+ * 6. Vorher Werkstatt und Weltwunder.
  * 7. Hat er nichts zu tun, Rohstoffe vorrätig halten.
  */
 export class ClaudyBrain extends AiBrain {
@@ -172,7 +177,9 @@ export class ClaudyBrain extends AiBrain {
     const rival = world.opponentOf(me);
     const ownWonder = world.wonderOf(me);
     const rivalWonder = world.wonderOf(rival);
-    const booming = me.points < this.personality.houses;
+    // Erst das Weltwunder, dann ein Haus: Der Arbeiter schürft danach Gold mit. Vor dem Weltwunder kostete ein Haus
+    // zu viel Tempo ("ein Haus wie der Baumeister", docs/claudy.md), danach ist der Vorsprung da und Gold zählt.
+    const booming = ownWonder !== undefined && me.points < HOUSES_AFTER_WONDER;
     const trees = () => world.tally().trees;
     const lying = (item: ItemName) => world.tally().items[item];
     this.intent = "nichts zu tun";
@@ -252,7 +259,7 @@ export class ClaudyBrain extends AiBrain {
     }
 
     // 4. Eigenes Weltwunder: Gold schürfen und hineinbringen (kaputte Tore hat Punkt 0 schon repariert)
-    if (ownWonder) return this.fillWonder(ownWonder);
+    if (ownWonder && !booming) return this.fillWonder(ownWonder);
 
     // Räuber legt sich schon vorher eine Brechstange bereit
     if (

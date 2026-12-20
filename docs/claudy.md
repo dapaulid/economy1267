@@ -39,6 +39,27 @@ Gegen den Räuber (Stand 20.12.2026, `--claudy 100 --details`): 38 von 61 Partie
 * Verworfen, Holz und Eisen fürs Weltwunder im Burghof lagern (Burg bauen, Eisen und 10 Holz in den Hof, dann Fundament neben der Burg legen und in unter 90 s füllen): 119 / 24 / 57, kein Unterschied. Der Plan greift nie: In keiner der offenen Räuber-Partien lagen je mehr als 1 Holz im Hof, weil das Eisen davor nie vollständig war. Unterwegs gefunden: Ablegen im Hof kann den einzigen Eingang (direkt hinter dem Tor) versperren, und steht Claudy im Tor, sieht er die Burg nicht (der Bildschirm zeigt dort die Figur, das Tor steht in `unit.under`; dieselbe Falle wie bei der Platzwahl).
 * **Wichtigster Befund (20.12.2026):** In den offenen Räuber-Partien hat Claudys erstes Fundament (gelegt bei ca. 0,4 min) fast immer 20 oder 21 von 22 Waren, Holz und Stein sind nach ca. 2 min da. Es fehlen die 2 Eisen, und dann kommt der erste Überfall (ca. 2,2 bis 3 min). Das Eisen entscheidet, nicht das Holz.
 * Übernommen, Eisen-Picke fürs Eisen (`gatherIronFirst`): Trägt Claudy ein Eisen und fehlt danach noch mehr, macht er in der Werkstatt eine Eisen-Picke daraus (im Mittel 5 Schläge, 2½ Eisen statt ½); liegende Picken nimmt er in der Reihenfolge Diamant, Eisen, Holz; mit Picke hört er auf, wenn genug Eisen daliegt. 300 Spielfelder gegen den Räuber 82 / 5 / 108 statt 72 / 3 / 120, gegen Baumeister und Boomer identisch.
+* Zeitfenster gemessen (`--timeline`, Felder 4, 8, 19, 29): Der Räuber beginnt bei ca. 1,0 min mit der Schmiede, *weil* er Claudys Fundament sieht (er überfällt Fundamente von Haus und Weltwunder), und überfällt bei 1,6 bis 2,9 min. Claudys Holz und Stein sind erst bei 1,8 bis 3,0 min fertig. Auch mit Eisen in der Hand wäre das erste Fundament also nie rechtzeitig voll: Eisen-Timing allein hilft nicht.
+* Verworfen, Burghof mit frühem Räuber-Signal (gegnerisches Burg-Fundament oder Burg in den ersten 3 min, dann Burg, 2 Eisen und 10 Holz in den Hof, ohne sichtbares Fundament): 108 / 24 / 68, gegen den Räuber 12 statt 26 Siege. Sobald der Räuber selbst Fundamente legt (Feld 8: ab 8,5 min laufend), zerstört Claudy sie, und jedes geschürfte Eisen geht in eine Brechstange: Der Hof füllt sich nie. Der Räuber füllt mit Arbeiter und Vorrat in 1 bis 2,5 s je Ware, Claudy darf ihn nicht bauen lassen. Das Signal muss am Anfang von `decide` geprüft werden (beim Beliefern kommt er sonst nie hin), und es ist das Burg-*Fundament*: Der Räuber bricht seine erste Burg oft für die Schmiede ab.
+
+Gegen Baumeister und Boomer (ab 20.12.2026, `--claudy 100 --details --sites`): Claudys Weltwunder steht in den Niederlagen fast immer früh (oft Minuten vor dem des Gegners), am Ende hat er aber 0 bis 3 Gold, der Gegner 10 (oft mit Diamant). Das Gold-Tempo entscheidet. Dazu kommt: Legt der Gegner ein Fundament, sucht Claudy oft minutenlang Eisen für die Brechstange (Feld 3: 8 Holz-Picken, kein Eisen, 259 s; Feld 6: 153 s, Niederlage bei 7,5 min mit 0 Gold).
+
+* Verworfen, mit eigenem Weltwunder gegnerische Fundamente nicht angreifen: 120 / 44 / 36 (Baumeister 20 statt 13 Niederlagen, Boomer 22 statt 10). Die offenen Partien bleiben offen, *weil* Claudy die Fundamente zerstört.
+* Verworfen, dasselbe nur ohne schnelle Brechstange (`crowbarSoon`: in der Hand, am Boden, oder Eisen und erreichbare Schmiede): 122 / 42 / 36, genauso schlecht.
+* Verworfen, beim Eisen für die Brechstange liegendes Gold mitnehmen, wenn das eigene Weltwunder steht: 300 Spielfelder 360 / 91 / 149 statt 356 / 81 / 163.
+* Verworfen, Eisen-Picke auch beim Beliefern des Fundaments (`supply`): 300 Spielfelder 358 / 92 / 150 statt 356 / 81 / 163. Claudys Siege werden kürzer (12,9 min), aber er verliert öfter.
+* Muster aller Versuche bisher: Was eine offene Partie entscheidet, entscheidet sie oft gegen Claudy. Die Niederlagen steigen schneller als die Siege.
+* **Übernommen, erst Weltwunder, dann ein Haus** (`HOUSES_AFTER_WONDER`, `booming` in `decide`): Steht Claudys Weltwunder, baut er die Produktionskette bis zu einem versorgten Haus, statt allein Gold zu schürfen. Der Arbeiter schürft danach mit (`WorkerBrain`). 300 Spielfelder, Siege / Niederlagen / offen:
+
+  | Gegner | vorher | erst Weltwunder, dann Haus |
+  |---|---|---|
+  | Baumeister | 135 / 39 / 31 (78 %) | 177 / 24 / 4 (88 %) |
+  | Boomer | 139 / 37 / 24 (79 %) | 163 / 30 / 7 (84 %) |
+  | Räuber | 82 / 5 / 108 (94 %) | 83 / 3 / 109 (97 %) |
+  | alle | 356 / 81 / 163 | 423 / 57 / 120 |
+
+  Mit zwei Häusern kaum anders (418 / 57 / 125, Siege dauern länger). Früher verworfen war ein Haus *vor* dem Weltwunder (zu langsam).
+
 * Offen, Feld 28 (Claudy = Spieler 1, auch vor diesen Änderungen): Vor der Werkstatt-Tür steht der Räuber mit Holz in der Hand, daneben liegt ein Holz im einzigen Zugang. Beide wollen hinein, keiner kommt durch, über 20 Minuten.
 
 Offen: Gegen den Räuber bleiben fast zwei Drittel der Partien offen. Beide zerstören sich gegenseitig die Fundamente, das Eisen geht aus, und Claudy verliert viel Zeit mit "Platz räumen für Weltwunder". Gegen Baumeister und Boomer verliert Claudy vor allem gegen schnelle Diamanten (10 Gold mit Diamant nach 8 bis 13 min). Ziel bleibt 90 % der entschiedenen Partien gegen jeden Charakter.
