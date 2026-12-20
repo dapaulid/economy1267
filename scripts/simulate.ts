@@ -22,6 +22,8 @@ import { Replay, parseRecording } from "../src/ui/recording";
 import { MAX_MINUTES, STEP_MS, defaultAiSeed, newMatch } from "./harness";
 import type { Game } from "../src/game/game";
 import { Tiles } from "../src/game/tiles";
+import type { ConstructionSite } from "../src/game/construction-site";
+import { B } from "../src/game/buildings";
 import { DIAMONDS } from "../src/game/world-generator";
 import { stateHash } from "../src/game/state-hash";
 import { formatToken, parseToken } from "../src/game/state-token";
@@ -45,15 +47,65 @@ const minutes = (ms: number): string => (ms / 60_000).toFixed(1);
 /** Wann (Spielminute) jeder Spieler sein Weltwunder fertig hatte, null ohne. Gemerkt von `play`, für die Statistik. */
 const wonderTimes = new WeakMap<Game, (number | null)[]>();
 
+/** Lebenslauf eines Weltwunder-Fundaments: wann gelegt, wann welche Ware ankam, wie es endete. */
+interface SiteLife {
+  player: number;
+  laid: number;
+  /** Zeitpunkt jeder Lieferung (Spielzeit in ms) mit der Ware. */
+  deliveries: { at: number; item: string }[];
+  /** Ende (Spielzeit in ms) und ob das Weltwunder dabei fertig wurde, sonst zerstört oder abgebrochen. */
+  end?: { at: number; built: boolean };
+}
+const siteLives = new WeakMap<Game, SiteLife[]>();
+
 function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
   const game = newMatch(map, ai, false, claudy);
   const built: (number | null)[] = [null, null];
+  const lives: SiteLife[] = [];
+  const open: (SiteLife | null)[] = [null, null];
+  const seen: (ConstructionSite | null)[] = [null, null];
   while (!game.winner && game.world.time < MAX_MINUTES * 60_000) {
     game.update(STEP_MS);
     for (const wonder of game.world.wonders) built[wonder.owner.index] ??= game.world.time / 60_000;
+    // Weltwunder-Fundamente beobachten (für `--map`)
+    for (const player of game.world.players) {
+      const site = player.site?.building === B.WONDER ? player.site : null;
+      const i = player.index as 0 | 1;
+      if (seen[i] !== site) {
+        const life = open[i];
+        if (life) life.end = { at: game.world.time, built: game.world.wonders.some((w) => w.owner === player) };
+        open[i] = null;
+        seen[i] = site;
+        if (site) lives.push((open[i] = { player: i, laid: game.world.time, deliveries: [] }));
+      }
+      const life = open[i];
+      if (site && life) for (let n = life.deliveries.length; n < site.delivered.length; n++) life.deliveries.push({ at: game.world.time, item: site.delivered[n]! });
+    }
   }
   wonderTimes.set(game, built);
+  siteLives.set(game, lives);
   return game;
+}
+
+/** Zeigt für jedes Weltwunder-Fundament, wie viele Waren in welcher Zeit ankamen und wie es endete. */
+function siteReport(game: Game): void {
+  const lives = siteLives.get(game) ?? [];
+  if (lives.length === 0) return;
+  const rows = lives.map((life, i) => {
+    const who = game.world.players[life.player]?.brain?.label?.replace("COMPUTER: ", "") ?? "Mensch";
+    const end = life.end ? `${minutes(life.end.at)}  ${life.end.built ? "fertig" : "zerstört"}` : "-  offen";
+    const count = (item: string) => life.deliveries.filter((d) => d.item === item).length;
+    const last = life.deliveries.at(-1);
+    const seconds = last ? (last.at - life.laid) / 1000 : 0;
+    // Zeit seit dem Ende des vorigen Fundaments desselben Spielers (zeigt, wie schnell er danach wieder legt)
+    const before = lives.slice(0, i).reverse().find((l) => l.player === life.player)?.end;
+    const gap = before ? ((life.laid - before.at) / 1000).toFixed(0) : "-";
+    return [who, String(life.player + 1), minutes(life.laid), gap, `${count("Holz")}/${count("Stein")}/${count("Eisen")}`, last ? `${seconds.toFixed(0)}` : "-", last ? (seconds / life.deliveries.length).toFixed(1) : "-", end];
+  });
+  const header = ["Wer", "Sp.", "gelegt min", "nach Ende s", "Holz/Stein/Eisen", "s bis letzte", "s je Ware", "Ende min"];
+  const widths = header.map((h, c) => Math.max(h.length, ...rows.map((r) => r[c]!.length)));
+  console.log("Weltwunder-Fundamente:");
+  for (const row of [header, ...rows]) console.log("  " + row.map((cell, c) => cell.padEnd(widths[c]!)).join("  ").trimEnd());
 }
 
 function summary(game: Game, map: number): string {
@@ -216,6 +268,7 @@ async function main(): Promise<void> {
     const game = play(single, ai, claudy);
     console.log(summary(game, single));
     details(game);
+    siteReport(game);
     // Zum Anschauen im Browser oder mit --state: dieselbe Stelle als Token (Ende der Partie)
     const claudyPart = claudy === null ? {} : { claudy: (claudy + 1) as 1 | 2 };
     console.log(`Token: ${formatToken({ game: GAME_VERSION, map: single, ai, step: game.ticks, chk: stateHash(game), ...claudyPart })}`);
