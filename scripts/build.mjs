@@ -1,4 +1,4 @@
-// Baut das Spiel zu EINER einzelnen Datei: dist/index.html.
+// Baut das Spiel zu EINER einzelnen Datei: build/index.html.
 //
 // esbuild bündelt src/main.ts samt allen Modulen zu einem Skript, das in die
 // Vorlage public/index.html eingesetzt wird. Die Datei läuft per Doppelklick
@@ -27,9 +27,9 @@ async function bundle(minify) {
   const template = await readFile("public/index.html", "utf8");
   if (!template.includes(MARKER)) throw new Error(`Marker ${MARKER} fehlt in public/index.html`);
   const html = template.replace(MARKER, () => `<script>\n${js}</script>`);
-  await mkdir("dist", { recursive: true });
-  await writeFile("dist/index.html", html);
-  console.log(`dist/index.html geschrieben (${(html.length / 1024).toFixed(1)} KB)`);
+  await mkdir("build", { recursive: true });
+  await writeFile("build/index.html", html);
+  console.log(`build/index.html geschrieben (${(html.length / 1024).toFixed(1)} KB)`);
 }
 
 const watching = process.argv.includes("--watch");

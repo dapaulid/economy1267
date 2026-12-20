@@ -1,5 +1,5 @@
 {
-  // Strg+Umschalt+B startet "Build": baut einmal dist/index.html und beendet sich.
+  // Strg+Umschalt+B startet "Build": baut einmal build/index.html und beendet sich.
   // "Watch" ist optional (baut und prüft Typen bei jeder Änderung im Hintergrund).
   "version": "2.0.0",
   "tasks": [

@@ -1,4 +1,4 @@
-# Baut das Spiel bei jedem Push auf main und veröffentlicht dist/index.html auf GitHub Pages.
+# Baut das Spiel bei jedem Push auf main und veröffentlicht build/index.html auf GitHub Pages.
 # Einmalig nötig: im Repository unter Settings -> Pages die Quelle "GitHub Actions" wählen.
 name: Pages
 
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: build
 
   deploy:
     needs: build

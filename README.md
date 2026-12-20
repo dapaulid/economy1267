@@ -12,7 +12,7 @@ Wirtschaft auf und kämpfen um das Weltwunder. Das Spiel steht als eine einzige 
 
 ```bash
 npm install
-npm run build       # erzeugt dist/index.html (alles in einer Datei, kann direkt auf GitHub Pages)
+npm run build       # erzeugt build/index.html (alles in einer Datei, kann direkt auf GitHub Pages)
 npm run dev         # baut bei jeder Änderung neu
 npm run typecheck   # strenge TypeScript-Prüfung
 npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall

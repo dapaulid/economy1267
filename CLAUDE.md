@@ -16,8 +16,8 @@ Wie Dani und Claude allgemein zusammenarbeiten (Sprache, Arbeitsweise, Git, Noti
 
 ```bash
 npm install
-npm run dev         # baut bei jeder Änderung neu nach dist/index.html
-npm run build       # dist/index.html (eine Datei, JS und Schrift eingebettet)
+npm run dev         # baut bei jeder Änderung neu nach build/index.html
+npm run build       # build/index.html (eine Datei, JS und Schrift eingebettet)
 npm run typecheck   # tsc --noEmit, strikt (noUnusedLocals/Parameters sind an)
 npm run simulate    # Computer gegen Computer ohne Browser, fester Zufall: Tabelle je Spielfeld (Charaktere, Sieger, Dauer, Arbeiter, Hänger) und Statistik (npm run simulate -- 5 = fünf Spielfelder)
 npm run simulate -- --stats 100 [--details]   # 100 Spielfelder, Tabelle nur der Partien ohne Sieger, dazu Statistik (Siege je Spieler und Charakter, Dauer) (`--details`: je Partie ohne Sieger eine Zeile mit Weltwunder und Absichten) (ca. 18 s; so wird bei uns gemessen, weniger schwankt zu stark, mehr dauert zu lange): wie viele ohne Sieger, wie viele davon festgefahren (über 3 min ohne Fortschritt)
