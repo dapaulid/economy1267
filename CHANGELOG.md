@@ -2,6 +2,11 @@
 
 Was sich für Spieler und Mitentwickler ändert. Die oberste Überschrift ist das nächste Release (`pls release` liest Version und Titel daraus), solange sie nicht feststeht, heisst sie `Unreleased`. Wann welche Stelle der Version hochgezählt wird: `docs/versioning.md`.
 
+## Unreleased
+
+- Claudy macht beim Eisen-Schürfen fürs Weltwunder aus dem ersten Eisen eine Eisen-Picke (hält im Mittel 5 Schläge statt einen): gegen den Räuber mehr Siege (300 Spielfelder: 82 statt 72 von 195)
+- `pls simulate --map N` zeigt eine Tabelle der Weltwunder-Fundamente (gelegt, gelieferte Waren, Sekunden je Ware, Ende)
+
 ## 2.0.1 – Task-Runner pls
 
 - Die Version hat jetzt drei Stellen: PATCH für Änderungen ohne Einfluss auf den Spielablauf (Tokens und Aufzeichnungen tragen weiter nur `2.0`)

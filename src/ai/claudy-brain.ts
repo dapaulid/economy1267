@@ -393,6 +393,12 @@ export class ClaudyBrain extends AiBrain {
     const missing = BUILDINGS[B.WONDER].iron - stored - (held === "Eisen" ? 1 : 0);
     if (missing <= 0 || !this.has(Door.WORKSHOP)) return false;
     this.intent = `Eisen fürs Weltwunder schürfen (fehlt ${missing})`;
+    // Fehlt danach noch mehr, wird aus dem Eisen eine Eisen-Picke: Sie bricht nur mit 1 zu 5 (`IRON_PICK_BREAK`),
+    // gibt also im Mittel 5 Schläge und 2½ Eisen. Eine Holz-Picke hält einen Schlag (½ Eisen).
+    if (held === "Eisen" && world.tally().items["Eisen-Picke"] === 0 && this.usable(Door.WORKSHOP)) {
+      this.intent += ", erst eine Eisen-Picke";
+      return pathfinder.approachClearing(me, isDoor(Door.WORKSHOP));
+    }
     if (held === "Eisen" && castle && this.stash()) return true;
     // Liegendes Eisen (nicht schon im Hof) aufheben, um es in die Burg zu bringen
     if (!held && castle) {
@@ -400,13 +406,15 @@ export class ClaudyBrain extends AiBrain {
       const loose: CellMatch = (cell, row, col) => this.safeItem("Eisen")(cell, row, col) && !yard.has(row * 100 + col);
       if (pathfinder.approach(me, Object.assign(loose, { looks: isItem("Eisen").looks }))) return true;
     }
-    if (isPick(held)) return pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
+    // Mit Picke nur, solange nicht genug Eisen daliegt (die Eisen-Picke hält oft noch, wenn es reicht)
+    const enough = world.tally().items.Eisen >= BUILDINGS[B.WONDER].iron;
+    if (isPick(held) && !enough) return pathfinder.work(me, isKnownVein(world, "Eisen")) || pathfinder.work(me, isUnknownVein(world));
     if (held === "Holz" && world.tally().items.Picke === 0) return pathfinder.approachClearing(me, isDoor(Door.WORKSHOP));
     if (held) {
       chores.dumpLoad(me);
       return true;
     }
-    return pathfinder.approach(me, this.safeItem("Picke")) || this.fetch("Holz");
+    return PICKS.some((pick) => pathfinder.approach(me, this.safeItem(pick))) || this.fetch("Holz");
   }
 
   /**
