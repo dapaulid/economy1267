@@ -14,11 +14,6 @@ import { AiBrain, type AiBrainState } from "./ai-brain";
 import type { BuildStep, Personality } from "./personality";
 import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
 
-/** Gebäude, auf die der Räuber es abgesehen hat: Häuser (Arbeiter) und das Weltwunder. */
-/**
- * Was Fällen oder Hauen kostet, in Schritten gerechnet (20 Schläge à 150 ms = 3 s, ein Schritt 220 ms):
- * So viel weiter darf ein liegendes Holz oder ein Stein sein und ist trotzdem schneller geholt.
- */
 /**
  * So nah (Felder, waagrecht plus senkrecht) muss der Gegner sein, damit Claudy Fallen meidet: Er muss ja
  * hinkommen, um den Ausgang zu verschliessen. Weiter weg wäre die Vorsicht nur ein Umweg.
@@ -30,6 +25,10 @@ const RIVAL_NEAR = 10;
  * weiter Gold hinein, und seine Arbeiter schürfen, während Claudy schmiedet).
  */
 const RIVAL_CLOSE = 0;
+/**
+ * Was Fällen oder Hauen kostet, in Schritten gerechnet (20 Schläge à 150 ms = 3 s, ein Schritt 220 ms):
+ * So viel weiter darf ein liegendes Holz oder ein Stein sein und ist trotzdem schneller geholt.
+ */
 const HARVEST_STEPS = Math.round((WORK_TICKS.HEAVY * TIMING.WORK_TICK) / TIMING.COMPUTER_STEP);
 /** Unter so vielen Bäumen auf der Karte kümmert sich der Computer zuerst um die Försterei. */
 const WOOD_PANIC = 15;
@@ -43,8 +42,11 @@ const SURPLUS_FOR_CASTLE = 8;
 const WATER_STOCK = 4;
 /** Mit so viel Holz oder Stein am Boden ist der Computer zufrieden und sammelt nicht weiter. */
 const STOCK_LIMIT = 6;
-/** So viele Häuser baut Claudy, wenn sein Weltwunder steht (für Arbeiter, die Gold schürfen). */
-const HOUSES_AFTER_WONDER = 1;
+/**
+ * So viele Häuser baut Claudy, wenn sein Weltwunder steht (für Arbeiter, die Gold schürfen). Seit die
+ * Brechstange keine Fundamente mehr zerstört, sind 2 am besten (1 und 3 schlechter, docs/claudy.md).
+ */
+const HOUSES_AFTER_WONDER = 2;
 
 /**
  * Ein Vorhaben, an dem die KI festhält, statt in jedem Gedanken neu zu entscheiden.

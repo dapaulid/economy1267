@@ -12,7 +12,6 @@ import { AiBrain, type AiBrainState } from "./ai-brain";
 import type { BuildStep, Personality } from "./personality";
 import { isDoor, isItem, isKnownVein, isPond, isRipeWheat, isStoneRock, isTree, isUnknownVein } from "./predicates";
 
-/** Gebäude, auf die der Räuber es abgesehen hat: Häuser (Arbeiter) und das Weltwunder. */
 /** Unter so vielen Bäumen auf der Karte kümmert sich der Computer zuerst um die Försterei. */
 const WOOD_PANIC = 15;
 /** Unter so vielen Bäumen pflanzt ein vorhandener Förster-Computer statt zu bauen. */

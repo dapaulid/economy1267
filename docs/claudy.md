@@ -28,6 +28,24 @@ Neue Regel (Entscheid Dani, Teil von 3.0, Begründung in `docs/balancing.md`): D
 
 Das Patt ist weg, dafür verliert Claudy öfter: Das Zerstören war seine Verteidigung gegen schnelle Baumeister und Boomer. Jetzt entscheidet das Tempo. Die Abschnitte darunter gelten für die alten Regeln.
 
+### Anpassung an die neue Regel (20.12.2026)
+
+Die 37 Niederlagen in `--claudy 100 --details` hatten zwei Muster: Claudy sucht Material für die Brechstange, während der Gegner sein Weltwunder füllt (etwa 17), oder Claudys Tor ist kaputt und er sucht Eisen für die Reparatur (etwa 14). Fast immer hatte der Gegner den Diamanten. Gemessen mit `--claudy 300`, Siege / Niederlagen / offen und Siegquote je Gegner:
+
+| Variante | alle | Baumeister | Boomer | Räuber |
+|---|---|---|---|---|
+| Ausgangslage | 467 / 117 / 16 | 76 % | 76 % | 88 % |
+| keine eigene Brechstange (nur angreifen, wenn er eine trägt) | 440 / 147 / 13 | 69 % | 72 % | 84 % |
+| angreifen schon, wenn der Gegner bis 2 Gold zurückliegt | 473 / 113 / 14 | 75 % | 78 % | 89 % |
+| dazu reparieren erst, wenn beide Tore kaputt sind | 473 / 113 / 14 | 76 % | 78 % | 88 % |
+| dazu 2 Häuser nach dem Weltwunder | 479 / 103 / 18 | 77 % | 81 % | 89 % |
+| dazu 3 Häuser | 456 / 127 / 17 | 69 % | 79 % | 87 % |
+| **übernommen: nur 2 Häuser** (`HOUSES_AFTER_WONDER`) | 477 / 107 / 16 | 76 % | 80 % | 90 % |
+
+Der Angriff aufs Tor nützt also weiterhin (ohne ihn 27 Siege weniger), die Schwelle und die Reparatur ändern nichts Messbares. Zwei Häuser statt einem sind etwa 10 Siege besser, nahe an der Zufallsgrenze. Verworfen: die Schwelle "bis 2 Gold zurück" und "reparieren erst bei zwei kaputten Toren" (kein Unterschied, also die einfachere alte Regel), 3 Häuser (schlechter).
+
+Wo die Zeit hingeht, am Beispiel Feld 4 als Spieler 2 gegen den Baumeister (`pls simulate --map 4 --claudy-as 2 --timeline 3`): Claudys Weltwunder steht nach 3,2 min, das zehnte Gold ist erst bei 10,1 min drin. Bis 5,9 min baut und versorgt er die Häuser, danach schürft er. Der Engpass ist also das Gold, nicht mehr das Weltwunder.
+
 ## Claudy unter den Regeln von Version 2.0 (Gold ins Weltwunder)
 
 Die Aufzeichnungen der Partien 1 und 2 stammen aus Version 1.0 und lassen sich mit 2.0 nicht mehr nachspielen.
