@@ -79,6 +79,10 @@ interface Strike {
   player: number;
   at: number;
   item: string;
+  /** Womit geschlagen wurde (was die Figur vor dem Schlag trug). */
+  pick: string;
+  /** Was die Figur vor dem Schlag über die Ader wusste: "Gold", "Eisen" oder "unbekannt". */
+  target: string;
 }
 const strikesOf = new WeakMap<Game, Strike[]>();
 /** Wert des Weltwunders (Gold, Diamant zählt 6) jedes Spielers am Ende jeder Spielminute, null ohne. */
@@ -97,10 +101,23 @@ function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
   const strikes: Strike[] = [];
   const values: (number | null)[][] = [];
   const valueNow = () => game.world.players.map((p) => game.world.wonderOf(p)?.value ?? null);
+  // Vor jedem Schritt: was jede Figur trägt (die Holz-Picke ist mit dem Schlag weg, `Actions.act`), und was
+  // man beim Beginn eines Schlags über die Ader wusste
+  const heldBefore = new Map<Unit, string | null>();
+  const started = new Map<Work, { pick: string; target: string }>();
   while (!game.winner && game.world.time < MAX_MINUTES * 60_000) {
     // Laufende Schläge auf Berge merken: Endet die Arbeit, liegt das Ergebnis auf dem Bergfeld (`Actions.mine`)
     const mining = new Map<Unit, { work: Work; item: string | null }>();
-    for (const unit of game.world.units) if (unit.work?.outcome.kind === "mine") mining.set(unit, { work: unit.work, item: unit.item });
+    for (const unit of game.world.units) {
+      const work = unit.work;
+      if (work?.outcome.kind !== "mine") continue;
+      mining.set(unit, { work, item: unit.item });
+      if (!started.has(work)) {
+        // Der Schlag begann im letzten Schritt: `heldBefore` ist von davor
+        started.set(work, { pick: heldBefore.get(unit) ?? "?", target: game.world.knownMetalAt(work.row, work.col) ?? "unbekannt" });
+      }
+    }
+    for (const unit of game.world.units) heldBefore.set(unit, unit.item);
     const minute = Math.floor(game.world.time / 60_000);
     game.update(STEP_MS);
     for (const [unit, { work, item }] of mining) {
@@ -110,7 +127,9 @@ function play(map: number, ai?: number, claudy: 0 | 1 | null = null): Game {
       // Schon aufgehoben (im selben Schritt): dann hält die Figur es in der Hand
       const result = lying ?? (unit.item !== item ? unit.item : null);
       if (cell && Tiles.isRock(cell, Color.BROWN)) continue; // abgebrochen, der Berg steht noch
-      strikes.push({ player: unit.boss.index, at: game.world.time, item: result ?? "?" });
+      const start = started.get(work) ?? { pick: "?", target: "?" };
+      started.delete(work);
+      strikes.push({ player: unit.boss.index, at: game.world.time, item: result ?? "?", ...start });
     }
     if (Math.floor(game.world.time / 60_000) > minute) values.push(valueNow());
     // Absichten der Spieler als Phasen (für `--timeline`)
@@ -177,6 +196,25 @@ function goldReport(game: Game): void {
   });
   console.log(`  ${"─".repeat(5)}┼${players.map(() => "─".repeat(groupWidth + 2)).join("┼")}`);
   console.log(`  ${"alle".padStart(3)} │ ${players.map((p) => group(cells(p.index, null))).join(" │ ")}`);
+
+  // Dieselben Schläge nach Picke und dem, was man vorher über die Ader wusste: zeigt, wo Schläge verloren gehen
+  const kinds = new Map<string, Strike[]>();
+  for (const s of strikes) {
+    const key = `${s.player}|${s.pick}|${s.target}`;
+    kinds.set(key, [...(kinds.get(key) ?? []), s]);
+  }
+  const rows = [...kinds].sort(([a], [b]) => a.localeCompare(b)).map(([key, list]) => {
+    const [player, pick, target] = key.split("|");
+    const n = (item: string) => String(list.filter((s) => s.item === item).length);
+    const who = (players[Number(player)]?.brain?.label ?? "Mensch").replace("COMPUTER: ", "");
+    return [`${Number(player) + 1} ${who}`, pick!, target!, String(list.length), n("Gold"), n("Eisen"), n("Stein"), n("Diamant")];
+  });
+  const head = ["Spieler", "Picke", "Ader vorher", "Schläge", "Gold", "Eisen", "Stein", "Dia."];
+  const w = head.map((h, c) => Math.max(h.length, ...rows.map((r) => r[c]!.length)));
+  const line = (r: string[]) => "  " + r.map((cell, c) => (c < 3 ? cell.padEnd(w[c]!) : cell.padStart(w[c]!))).join("  ");
+  console.log("Schläge nach Picke und Ader:");
+  console.log(line(head));
+  for (const r of rows) console.log(line(r));
 }
 
 /** Zeigt für jedes Weltwunder-Fundament, wie viele Waren in welcher Zeit ankamen und wie es endete. */

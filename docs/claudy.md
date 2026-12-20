@@ -58,6 +58,10 @@ Verworfen (20.12.2026): erst selbst Gold schürfen, bis das Weltwunder einen bes
 
 Vermutung (nicht gemessen): Die Häuser lohnen nur, wenn die Arbeiter früh genug kommen, um lange mitzuschürfen. Spät gebaut kosten sie Claudys Zeit, ohne dass die Arbeiter noch viel bringen. Die Zeit nach dem Weltwunder lässt sich also nicht durch eine andere Reihenfolge gewinnen, sondern höchstens durch schnelleres Schürfen oder schnellere Häuser.
 
+Schürfen untersucht (20.12.2026, `pls simulate --map N`, Tabelle "Schläge nach Picke und Ader"): Die Logik in `Chores.fetchMetal` ist vernünftig, mit der Holz-Picke erst Eisen, mit der Eisen-Picke die bekannte Goldader (Feld 2 und 4: 18 und 20 Schläge auf Gold, 13 und 12 Gold). Verloren geht Zeit beim Laufen (rund 30 Schläge in 7 Minuten von drei Figuren, ein Schlag dauert 3 s) und Eisen an Brechstange, Torreparatur und Weltwunder (Feld 7: 6 Eisen geschürft, nur 9 Schläge mit der Eisen-Picke auf Gold).
+
+Verworfen: das Weltwunder nah an braune Berge stellen (Bewertung Weg + k × Abstand zum nächsten braunen Berg). 300 Spielfelder, k = 1, 2, 4: 477 / 108 / 15, 481 / 103 / 16, 481 / 103 / 16 statt 477 / 107 / 16, also Zufall. Grund: Für das grosse Weltwunder gibt es auf der Karte kaum freie Plätze (Feld 7: 4, alle nebeneinander), zu wählen gibt es fast nichts.
+
 ## Claudy unter den Regeln von Version 2.0 (Gold ins Weltwunder)
 
 Die Aufzeichnungen der Partien 1 und 2 stammen aus Version 1.0 und lassen sich mit 2.0 nicht mehr nachspielen.
