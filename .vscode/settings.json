@@ -1,5 +1,20 @@
 {
   // Das Terminal hellt sonst Farben auf, die einander zu ähnlich sind (Hellgrün auf Grün, Gelb auf Grün,
   // Schwarz auf Schwarz). Für `pls view --view game` müssen die Farben genau so bleiben wie im Spiel.
-  "terminal.integrated.minimumContrastRatio": 1
+  "terminal.integrated.minimumContrastRatio": 1,
+  // Rechtschreibprüfung (cSpell) auch für Deutsch, sonst ist jedes deutsche Wort blau
+  // unterstrichen und Claude bekommt bei jeder Änderung seitenweise Meldungen (21.12.2026).
+  // Braucht die Erweiterung streetsidesoftware.code-spell-checker-german.
+  // Das Wörterbuch kennt nur Hochdeutsch (de-DE), darum stehen Wörter mit "ss" statt "ß" unten.
+  "cSpell.language": "en,de",
+  "cSpell.words": [
+    // Namen
+    "Dani", "Danis", "Claudy", "Claudes",
+    // Schweizer Schreibweise
+    "ausser", "äusserst", "bloss", "Fuss", "gross", "grosse", "grossen", "grosser", "grösser",
+    "grössere", "grösseren", "grösseres", "grösste", "grössten", "Grösse", "heisst", "heissen",
+    "Masse", "massgebend", "Mass", "regelmässig", "Schweiss", "Spass", "Strasse", "weiss",
+    "Gruss", "Grüsse", "schliessen", "schliesslich", "beschliessen", "abschliessen", "fliessen",
+    "geniessen", "giessen", "Giessen", "reissen", "stossen", "Anstoss", "Fussnote", "massiv"
+  ]
 }
