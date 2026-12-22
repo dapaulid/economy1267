@@ -25,6 +25,7 @@ import { VGA, screenToPng } from "./png";
 import { isTrap } from "../src/ai/traps";
 import { MOVE_TICKS, PlaySession, branch, newRecording } from "./play-session";
 import { textView } from "./text-view";
+import { FilmPlayer, FilmWriter, parseFilm, type Film } from "../src/ui/film";
 import { APP_VERSION, GAME_VERSION, versionHint } from "../src/version";
 
 let failures = 0;
@@ -573,6 +574,56 @@ console.log("\nClaude spielt selber (pls play)");
   world.diamonds.clear();
   for (const vein of world.veins.values()) if (!world.discovered.has(vein.id)) (vein as { metal: string }).metal = "Gold";
   check("Ausgabe verrät weder Diamanten noch unbekannte Adern noch Claudys Absicht", output === seen() && intent !== "" && !output.includes(intent));
+}
+
+// ---- Filme (pls film, src/ui/film.ts) -------------------------------------------------------------
+console.log("\nFilm");
+{
+  const snapshot = (screen: Screen): string => {
+    const cells: string[] = [];
+    for (let row = 1; row <= 25; row++) for (let col = 1; col <= 80; col++) cells.push(`${screen.get(row, col)!.ch}/${screen.get(row, col)!.fg}/${screen.get(row, col)!.bg}`);
+    return cells.join();
+  };
+  const game = newMatch(3);
+  const writer = new FilmWriter();
+  const truth: string[] = [];
+  writer.capture(0, game.world.screen);
+  truth.push(snapshot(game.world.screen));
+  while (game.ticks < 6000) {
+    game.update(20);
+    writer.capture(game.ticks, game.world.screen);
+    truth.push(snapshot(game.world.screen));
+  }
+  const film: Film = { v: 1, type: "film", map: 3, ai: 1, names: ["A", "B"], winner: 0, steps: 6000, notes: [{ step: 100, input: "wait 1", result: "Zeit um" }], frames: writer.frames };
+  const read = parseFilm(JSON.stringify(film));
+  const player = new FilmPlayer(film);
+  const matches = (step: number): boolean => {
+    player.seek(step * 20);
+    player.draw(false);
+    return snapshot(player.screen) === truth[step];
+  };
+  check("Film zeigt vorwärts, rückwärts und beim Springen dasselbe Bild wie die Partie", read.ok && [0, 1, 500, 499, 5999, 3, 2500, 0, 4000].every(matches));
+  check("Notizen erscheinen erst ab ihrer Stelle", player.recentNotes(4).length === 1 && (player.seek(1980), player.recentNotes(4).length === 0));
+  check("abgeschnittener Film und Aufzeichnung werden abgelehnt", !parseFilm(JSON.stringify({ ...film, frames: film.frames.slice(0, -1) })).ok && !parseFilm('{"type":"recording"}').ok);
+
+  const app = mkApp();
+  app.playFilm(film);
+  app.advance(1000);
+  app.seek(app.timeMs + 10_000);
+  app.advance(0);
+  check("App: abspielen und springen", app.timeMs === 11_000 && app.endMs === 120_000 && app.seekable && snapshot(app.screen) === truth[550]);
+  app.handleKey("KeyP");
+  app.advance(1000);
+  check("App: Pause hält den Film an", app.mode === "pause" && app.timeMs === 11_000);
+  app.handleKey("KeyP");
+  app.advance(0);
+  check("App: nach der Pause ist der Hinweis weg", snapshot(app.screen) === truth[550]);
+  app.seek(1e9);
+  app.advance(1000);
+  check("App: am Ende bleibt der Film stehen und zeigt den Sieger", app.timeMs === 120_000 && app.mode === "game" && String.fromCharCode(...Array.from({ length: 17 }, (_, i) => app.screen.get(10, 26 + i)!.ch)) === "Spieler 1 gewinnt");
+  app.handleKey("KeyP");
+  app.handleKey("KeyQ");
+  check("App: Q führt zum Menü", app.film === null && (app.mode as string) === "menu");
 }
 
 console.log("\nBild (pls view --png)");

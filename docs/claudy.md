@@ -15,6 +15,15 @@ Eine Aufzeichnung enthält nur die Tasten der Menschen, Claudy wird beim Nachspi
 darum nur für den Stand des Spiels, in dem sie entstand. Ändert sich Claudy, weicht das
 Nachspielen ab (`⚠ weicht ab ab Minute N`). Darum vor einer Änderung an Claudy ansehen.
 
+Zu jeder Partie gibt es darum auch einen **Film** (`.film`, Bilder statt Tasten), der immer läuft: im Browser
+in der Debug-Ansicht "Film laden". So wurden sie gemacht, mit dem Spiel von damals:
+
+| Partie | Befehl | Aufzeichnung | Film |
+|---|---|---|---|
+| 1 | `pls film recordings/dani_vs_claudy_1.json --at 101097a` | 45 KB | 9 KB |
+| 2 | `pls film recordings/dani_vs_claudy_2.json --at dd22a92` | 45 KB | 18 KB |
+| 3 | `pls film recordings/dani_vs_claudy_3.json --at 9016583` | 86 KB | 46 KB |
+
 ## Claudy, seit die Brechstange keine Fundamente mehr zerstört (20.12.2026)
 
 Neue Regel (Entscheid Dani, Teil von 3.0, Begründung in `docs/balancing.md`): Die Brechstange bricht nur noch Tore auf. Damit fällt Claudys Lernpunkt (3) weg, das Zerstören gegnerischer Weltwunder-Fundamente. Turnier `--claudy 300`, ohne Anpassung an Claudy:

@@ -45,6 +45,11 @@ tasks:
     run: 'node scripts/run-ts.mjs scripts/play.ts'
     output: live
 
+  film:
+    desc: aus einer Aufzeichnung einen Film für den Browser machen (pls film recordings/x.json)
+    run: 'node scripts/run-ts.mjs scripts/film.ts'
+    output: live
+
   bench:
     desc: Zeit je Spielschritt auf einem Kern
     run: 'node scripts/run-ts.mjs scripts/bench.ts'

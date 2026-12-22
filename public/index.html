@@ -85,9 +85,9 @@ th{background:#00a;color:#fff}
 </div>
 <div id=panel-debug role=tabpanel hidden>
 <div class=bar>
-<button id=debug-back class=icon title="10 Sekunden zurück (nur Demo)" aria-label="10 Sekunden zurück">⏪&#xFE0E;</button>
+<button id=debug-back class=icon title="10 Sekunden zurück (Demo und Film)" aria-label="10 Sekunden zurück">⏪&#xFE0E;</button>
 <button id=debug-pause class=icon title="Pause oder Weiter (wie die Taste P)" aria-label="Pause oder Weiter">⏸&#xFE0E;</button>
-<button id=debug-forward class=icon title="10 Sekunden vor (nur Demo)" aria-label="10 Sekunden vor">⏩&#xFE0E;</button>
+<button id=debug-forward class=icon title="10 Sekunden vor (Demo und Film)" aria-label="10 Sekunden vor">⏩&#xFE0E;</button>
 <span class=seek>
 <input id=timeline type=range min=0 max=0 value=0 step=1 disabled aria-label="Spielzeit">
 <span id=timeline-label>0:00 / 0:00</span>
@@ -105,6 +105,8 @@ th{background:#00a;color:#fff}
 <button id=debug-token type=button title="Das Token dieser Stelle kopieren (nur Demo)">⧉ Token</button>
 <button id=debug-link type=button title="Link kopieren: öffnet dieselbe Partie an derselben Stelle wieder, auch auf einem anderen Gerät (nur Demo)">⧉ Link</button>
 <button id=debug-record type=button title="Lädt die Aufzeichnung der laufenden oder letzten Partie mit Menschen als Datei herunter. Damit lässt sie sich genau nachspielen (pls view --replay datei.json)">⤓ Aufzeichnung</button>
+<button id=debug-film type=button title="Spielt einen Film ab (Datei .film, z.B. aus recordings/, entsteht mit pls film)">▶&#xFE0E; Film laden</button>
+<input id=film-file type=file accept=".film" hidden>
 </form>
 <p id=jump-message></p>
 <div class=output>

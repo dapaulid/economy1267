@@ -4,6 +4,7 @@ import { App } from "./ui/app";
 import { debugText } from "./ui/debug";
 import { formatToken, parseToken, tokenLink } from "./game/state-token";
 import { parseRecording, type Recording } from "./ui/recording";
+import { parseFilm } from "./ui/film";
 import { versionHint } from "./version";
 
 /**
@@ -95,6 +96,29 @@ document.getElementById("debug-record")?.addEventListener("click", (event) => {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000); // erst wenn der Download sicher begonnen hat
 });
 
+// Einen Film laden (pls film, siehe ui/film.ts). Der Knopf öffnet die Dateiauswahl des versteckten Felds.
+const filmInput = document.getElementById("film-file") as HTMLInputElement;
+document.getElementById("debug-film")?.addEventListener("click", (event) => {
+  (event.currentTarget as HTMLElement).blur();
+  filmInput.click();
+});
+filmInput.addEventListener("change", () => {
+  const file = filmInput.files?.[0];
+  if (file) void loadFilm(file);
+});
+async function loadFilm(file: File): Promise<void> {
+  let text: string;
+  try {
+    text = await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  } catch {
+    text = await file.text(); // nicht gepackt: dann erklärt parseFilm, was es ist
+  }
+  filmInput.value = ""; // damit dieselbe Datei nochmals gewählt werden kann
+  const parsed = parseFilm(text);
+  if (parsed.ok) app.playFilm(parsed.film);
+  jumpMessage.textContent = parsed.ok ? "" : `${file.name}: ${parsed.error}`;
+}
+
 // ---- Zeitstrahl, Pause, Schritt, Springen -----------------------------------------------
 const timeline = document.getElementById("timeline") as HTMLInputElement;
 const timelineLabel = document.getElementById("timeline-label")!;
@@ -125,7 +149,7 @@ document.getElementById("debug-pause")?.addEventListener("click", (event) => {
 // Zehn Sekunden zurück oder vor, wie bei einem Player. Pause bleibt Pause (App.seek).
 for (const [id, delta] of [["debug-back", -10_000], ["debug-forward", 10_000]] as const) {
   document.getElementById(id)?.addEventListener("click", (event) => {
-    if (app.game) app.seek(app.game.world.time + delta);
+    app.seek(app.timeMs + delta);
     (event.currentTarget as HTMLElement).blur();
   });
 }
@@ -159,14 +183,12 @@ function refreshPauseButton(): void {
 
 /** Schiebt den Zeitstrahl auf die aktuelle Spielzeit, ausser man hält ihn gerade fest. */
 function refreshTimeline(): void {
-  const game = app.game;
-  const usable = !!game && app.kind === "demo";
-  timeline.disabled = !usable;
-  if (!game || dragging) return;
-  const end = Math.max(Math.floor(app.furthestMs / 1000), Math.floor(game.world.time / 1000));
+  timeline.disabled = !app.seekable;
+  if ((!app.game && !app.film) || dragging) return;
+  const end = Math.floor(app.endMs / 1000);
   timeline.max = String(end);
-  timeline.value = String(Math.floor(game.world.time / 1000));
-  timelineLabel.textContent = `${mmss(game.world.time / 1000)} / ${mmss(end)}`;
+  timeline.value = String(Math.floor(app.timeMs / 1000));
+  timelineLabel.textContent = `${mmss(app.timeMs / 1000)} / ${mmss(end)}`;
 }
 
 /** Zeigt unter dem Sprungfeld, ob die Prüfsumme des Tokens gestimmt hat. */

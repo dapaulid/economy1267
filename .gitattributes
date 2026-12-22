@@ -1,2 +1,4 @@
 # Einheitliche Zeilenenden (LF), egal ob unter Windows oder Linux gearbeitet wird.
 * text=auto eol=lf
+# Filme sind gepackt
+*.film binary

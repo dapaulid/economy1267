@@ -9,6 +9,7 @@ import type { StateToken } from "../game/state-token";
 import type { Player } from "../game/units";
 import type { ScreenView } from "../render/renderer";
 import { Rng } from "../util/rng";
+import { FilmPlayer, type Film } from "./film";
 import { HumanController } from "./human-controller";
 import { Hud } from "./hud";
 import { PLAYER_ONE_KEYS, PLAYER_TWO_KEYS, isGameKey } from "./key-bindings";
@@ -27,6 +28,7 @@ export const KEYFRAME_EVERY = 10_000;
  *     |           v
  *     +--------  win   (Demo: startet nach ein paar Sekunden von selbst neu)
  *
+ * Ein Film (`App.film`) läuft in denselben Betriebsarten, nur ohne Spiel (`game` ist dann null).
  * Die Eingabe der Spielfeld-Nummer ist Teil des Menüs (siehe Menu).
  */
 export type Mode = "menu" | "game" | "pause" | "win";
@@ -47,6 +49,8 @@ export interface AppHooks {
 export class App {
   mode: Mode = "menu";
   game: Game | null = null;
+  /** Der Film, der gerade läuft (Bilder statt Spiel), sonst null. */
+  film: FilmPlayer | null = null;
 
   private readonly menu: Menu;
   /** Schaltet den Ton beim Vorspulen und im Zeitraffer ab. */
@@ -112,7 +116,22 @@ export class App {
 
   /** Der Bildschirm, der gerade angezeigt wird. */
   get screen(): Screen {
-    return this.game?.world.screen ?? this.menuScreen;
+    return this.film?.screen ?? this.game?.world.screen ?? this.menuScreen;
+  }
+
+  /** Die Stelle, an der Partie oder Film gerade sind (Millisekunden Spielzeit). */
+  get timeMs(): number {
+    return this.film?.time ?? this.game?.world.time ?? 0;
+  }
+
+  /** Das Ende des Zeitstrahls: beim Film seine Länge, sonst die späteste bisher erreichte Zeit. */
+  get endMs(): number {
+    return this.film?.length ?? Math.max(this.furthestMs, this.timeMs);
+  }
+
+  /** Kann man auf dem Zeitstrahl springen? */
+  get seekable(): boolean {
+    return this.film !== null || (this.game !== null && this.kind === "demo");
   }
 
   // ---- Zeittakt -----------------------------------------------------------
@@ -127,6 +146,11 @@ export class App {
 
   /** Lässt `dt` Millisekunden vergehen und zeichnet die Statusanzeige. */
   advance(dt: number): void {
+    if (this.film) {
+      if (this.mode === "game" && !this.holding) this.film.advance(dt * this.speed);
+      this.film.draw(this.mode === "pause");
+      return;
+    }
     if (this.game && this.seekTarget !== null) {
       this.runSeek();
       return;
@@ -213,6 +237,7 @@ export class App {
    * nachgerechnet, in Portionen pro Bild (`runSeek`). Pause bleibt Pause.
    */
   seek(ms: number): void {
+    if (this.film) return this.film.seek(ms);
     const game = this.game;
     if (!game || this.kind !== "demo") return;
     const target = Math.max(0, Math.floor(ms / TIMING.STEP) * TIMING.STEP);
@@ -335,6 +360,16 @@ export class App {
     this.seekTarget = skipMs > 0 ? Math.floor(skipMs / TIMING.STEP) * TIMING.STEP : null;
   }
 
+  /** Spielt einen Film ab. Eine laufende Partie ist damit beendet (ihre Aufzeichnung bleibt). */
+  playFilm(film: Film): void {
+    this.backToMenu();
+    this.seekTarget = null;
+    this.expected = null;
+    this.lastCheck = null;
+    this.film = new FilmPlayer(film);
+    this.mode = "game";
+  }
+
   /** Stellt den Zeitraffer ein (1 = Echtzeit). */
   setSpeed(speed: number): void {
     this.speed = speed;
@@ -356,6 +391,7 @@ export class App {
     const random = new Rng(this.aiSeed).asRandom();
     const game = new Game({ seed, computerControlled, cheat1998: fixed?.cheat1998 ?? this.menu.cheat1998, random, claudy }, this.gate);
     this.game = game;
+    this.film = null;
     this.keyframes = [];
     this.keep(game); // Zwischenstand bei 0: von dort aus ist jede Stelle erreichbar
     this.recorder = this.kind === "demo" ? null : new Recorder(game, this.kind, this.aiSeed);
@@ -371,7 +407,7 @@ export class App {
   }
 
   private pause(): void {
-    if (this.mode !== "game" || !this.game) return;
+    if (this.mode !== "game") return;
     this.mode = "pause";
     this.drawPauseBanner();
   }
@@ -386,6 +422,7 @@ export class App {
   private backToMenu(): void {
     this.menu.cancel();
     this.game = null;
+    this.film = null;
     this.controllers = [];
     this.mode = "menu";
   }

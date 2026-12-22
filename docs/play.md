@@ -100,5 +100,6 @@ Das Protokoll zeigt nachher, was Claude vorhatte, nicht nur, welche Tasten kamen
 ## Danach
 
 1. **Erste Partie** gegen Claudy.
-2. **Auswertung** in `docs/claudy.md`, wie bei Danis Partien: was wirkte, was Claudy lernen soll.
-3. **Tasten gegen Befehle** im Labor: gleiches Spielfeld, gleiches Ziel (Werkstatt fertig), einmal so, einmal so. Vergleichen: Spielzeit, Anzahl Aufrufe, Fehlgriffe.
+2. **Film** machen (`pls film DATEI`), damit Dani zuschauen kann, mit Claudes Gedanken darunter.
+3. **Auswertung** in `docs/claudy.md`, wie bei Danis Partien: was wirkte, was Claudy lernen soll.
+4. **Tasten gegen Befehle** im Labor: gleiches Spielfeld, gleiches Ziel (Werkstatt fertig), einmal so, einmal so. Vergleichen: Spielzeit, Anzahl Aufrufe, Fehlgriffe.

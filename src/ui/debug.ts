@@ -1,8 +1,10 @@
 import { isItem, isTree } from "../ai/predicates";
+import { TIMING } from "../config";
 import type { Unit } from "../game/units";
 import { formatToken } from "../game/state-token";
 import { WONDER_GOLD } from "../game/wonder";
 import type { App } from "./app";
+import type { FilmPlayer } from "./film";
 import { APP_VERSION, versionHint } from "../version";
 
 /** So lange (Spielzeit) ohne Fortschritt gilt eine Figur als festgefahren. */
@@ -18,11 +20,29 @@ function clock(ms: number): string {
   return `${Math.floor(tenths / 600)}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
 }
 
+/** So viele der letzten Gedanken stehen unter einem Film. */
+const FILM_NOTES = 4;
+
+/** Zu einem Film: wer spielt, und bei Partien von `pls play`, was Claude dabei dachte. */
+function filmText(player: FilmPlayer, speed: number): string {
+  const { film } = player;
+  const lines = [
+    `Film: ${film.names[0]} (blau) gegen ${film.names[1]} (rot)   Spielfeld: ${film.map}   Version: ${film.game ?? "vor 1.0"}`,
+    `Spielzeit: ${clock(player.time)} von ${clock(player.length)}   Tempo: ×${speed}`,
+  ];
+  if (film.notes.length) lines.push("", "Gedanken (neueste zuoberst):");
+  for (const { step, input, result, note } of player.recentNotes(FILM_NOTES)) {
+    lines.push(`${clock(step * TIMING.STEP).padStart(7)}  ${note ?? "-"}`, `         ${input}`, `         → ${result}`);
+  }
+  return lines.join("\n");
+}
+
 /**
  * Der Text der Debug-Ansicht: Zustand der laufenden Partie in Worten. Er enthält alles, was man
  * braucht, um eine Beobachtung im Browser in der Simulation nachzuspielen (Spielfeld und KI-Startwert).
  */
 export function debugText(app: App): string {
+  if (app.film) return filmText(app.film, app.speed);
   const game = app.game;
   const lines = [`Version: ${APP_VERSION}   Modus: ${app.mode}   Spielart: ${app.kind}`];
   if (!game) return [...lines, "Kein Spiel gestartet."].join("\n");
