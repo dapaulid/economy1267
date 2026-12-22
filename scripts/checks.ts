@@ -23,6 +23,8 @@ import * as P from "../src/ai/predicates";
 import { newMatch } from "./harness";
 import { VGA, screenToPng } from "./png";
 import { isTrap } from "../src/ai/traps";
+import { MOVE_TICKS, PlaySession, branch, newRecording } from "./play-session";
+import { textView } from "./text-view";
 import { APP_VERSION, GAME_VERSION, versionHint } from "../src/version";
 
 let failures = 0;
@@ -516,6 +518,61 @@ check(`Aufzeichnung: ${recording.keys.length} Tasten, ${recording.checks.length}
   const wrong = new Replay(broken, new NullSound());
   wrong.runToEnd();
   check("... und merkt, wenn Tasten fehlen", wrong.mismatch !== null || !wrong.endMatches);
+}
+
+// ---- Claude spielt selber (pls play, docs/play.md) ------------------------------------------------
+console.log("\nClaude spielt selber (pls play)");
+{
+  // Spielfeld 7: zum Baum 4,12 laufen, fällen, aufheben, tragen, ablegen, Fundament legen, Tasten, warten
+  const inputs = ["work 4,12", "go 4,12", "go 10,10", "drop", "go 17,28", "build Werkstatt", "go 2,10", "keys RRDLU0", "wait 200"];
+  const start = (): Recording => newRecording(7, 5, "match");
+  const reload = (r: Recording): Recording => JSON.parse(JSON.stringify(r)) as Recording;
+
+  const whole = new PlaySession(start());
+  const results = whole.run(inputs, 10_000);
+  check("alle Befehle gelingen", results.length === inputs.length && whole.play.queue.length === 0);
+  check("Holz gefällt und abgelegt, Fundament liegt", results[1].includes("nichts → Holz") && results[3].includes("Holz abgelegt") && results[5].includes("Fundament liegt"));
+
+  // Dasselbe in kleinen Stücken, jedes Mal frisch aus der Datei geladen
+  let file = start();
+  let calls = 0;
+  for (let more = true; more; calls++) {
+    const session = new PlaySession(reload(file));
+    session.run(calls ? ["continue"] : inputs, 3);
+    file = session.recording;
+    more = session.play.queue.length > 0;
+  }
+  check(`in ${calls} Aufrufen dieselbe Partie wie in einem`, calls > 50 && file.end.chk === whole.recording.end.chk && file.keys.join() === whole.recording.keys.join());
+
+  const replay = new Replay(reload(file), new NullSound());
+  replay.runToEnd();
+  check("die Datei ist eine normale Aufzeichnung", parseRecording(JSON.stringify(file)).ok && file.checks.length > 0 && replay.mismatch === null && replay.endMatches);
+  check("nie schneller als Claudy", file.keys.every(([step], i) => i === 0 || step - file.keys[i - 1][0] >= MOVE_TICKS));
+
+  const throws = (run: () => unknown): boolean => {
+    try {
+      run();
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  check("kein Labor aus einer laufenden Partie, nach dem Aufgeben schon", throws(() => branch(file, "x", 100)) && ((): boolean => {
+    const session = new PlaySession(reload(file));
+    session.resign();
+    const lab = new PlaySession(branch(session.recording, "x", 1000));
+    return lab.game.ticks === 1000 && lab.run(["wait 1"], 5).length === 1;
+  })());
+
+  // Nichts Verstecktes: Mit anderen Diamanten, Adern und ohne Claudys Absicht sieht die Ausgabe gleich aus
+  const session = new PlaySession(reload(file));
+  const seen = (): string => [...session.status(), ...session.changes(), ...textView(session.game, [1, 1, 20, 80])].join("\n");
+  const output = seen();
+  const { world } = session.game;
+  const intent = world.players[1].brain?.intent ?? "";
+  world.diamonds.clear();
+  for (const vein of world.veins.values()) if (!world.discovered.has(vein.id)) (vein as { metal: string }).metal = "Gold";
+  check("Ausgabe verrät weder Diamanten noch unbekannte Adern noch Claudys Absicht", output === seen() && intent !== "" && !output.includes(intent));
 }
 
 console.log("\nBild (pls view --png)");

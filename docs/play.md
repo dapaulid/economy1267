@@ -1,0 +1,104 @@
+# Claude spielt selber: `pls play`
+
+**Stand: umgesetzt am 22.12.2026, noch keine Partie gespielt.** Danis Idee (unter der Dusche): Claude spielt selber gegen Claudy, sammelt Erfahrung mit dem Spiel und findet Schwächen, die das Turnier gegen die Computer-Charaktere nicht zeigt.
+
+Eine Partie liefert Ideen, keine Beweise. Ob eine Änderung Claudy stärker macht, misst weiterhin `pls simulate --claudy 300`.
+
+## Entschieden (mit Dani, 22.12.2026)
+
+* **Die Datei ist das Spiel.** Zwischen den Aufrufen läuft nichts. Jeder Aufruf spielt die Aufzeichnung nach, spielt weiter und speichert.
+* **Zwei Eingabearten:** einzelne Tasten und kleine Befehle. Claude probiert aus, was besser geht.
+* **Zwei Spielarten:** Partie (kein Zurück, zählt) und Labor (Zurückspringen erlaubt, zählt nicht).
+* **Das Werkzeug kennt keine Taktik** (Danis Einwand): Claude bestimmt mit `--look-in`, wann er wieder hinschaut, und macht mit `continue` weiter. Verworfen: automatisch anhalten, wenn Claudy nahe kommt oder ein Tor aufbricht. Das wäre ein Wächter, den ein Mensch nicht hat. Ebenfalls verworfen: ein Bild nach jedem Tick oder Zug (rund 2700 Bilder in 10 Minuten).
+* **Kaltes Wasser:** Claude spielt die erste Partie ohne Übung im Labor.
+
+Alles Weitere unten ist Claudes Ausgestaltung.
+
+## Aufruf
+
+```bash
+pls play --new recordings/claude_vs_claudy_1.json           # neue Partie, Spielfeld und KI-Startwert zufällig
+pls play DATEI                                              # nur ansehen, es vergeht keine Zeit
+pls play DATEI "go 12,40" "work 12,41"                      # Befehle, der Reihe nach
+pls play DATEI "keys LLUUA"                                 # einzelne Tasten
+pls play DATEI "go 12,40" --look-in 8                       # spätestens in 8 Zügen wieder hinschauen
+pls play DATEI continue                                     # weitermachen mit dem, was noch läuft
+pls play DATEI "wait 20" --note "Mal sehen, ob er angreift"  # Gedanke dazu, kommt ins Protokoll
+pls play DATEI --resign                                     # aufgeben
+pls play --lab scratchpad/a.json --from DATEI --at 9000     # Labor: ab Schritt 9000 einer Aufzeichnung
+pls play --lab scratchpad/b.json --map 7                    # Labor: neues Spielfeld
+```
+
+Claude ist Spieler 1 (blau), Claudy Spieler 2 (rot).
+
+**Zeit zählt in Zügen.** Ein Zug sind 220 ms Spielzeit (11 Schritte), darin läuft jeder höchstens ein Feld. So lässt sich auf der Karte abzählen, wann Claudy frühestens da ist. Einen Baum fällen dauert etwa 14 Züge, das ist auch der Standard für `--look-in`.
+
+## Eingaben
+
+| Eingabe | Was geschieht | Ende |
+|---|---|---|
+| `keys LRUDA0` | Links, rechts, hoch, runter, Aktion, ablegen | nach der letzten Taste |
+| `go Z,S` | Zum Feld laufen. Ist es ein Gegenstand, eine Tür oder ein Tor, hineinlaufen | angekommen |
+| `work Z,S` | Daneben laufen, hindrehen, Aktionstaste (fällen, hauen, schöpfen, liefern, Tor aufbrechen) | Arbeit fertig |
+| `drop` | Ablegen | sofort |
+| `build NAME` | Fundament am eigenen Standort, wie mit der Bautaste | sofort, mit Meldung, wenn es nicht passt |
+| `wait ZÜGE` | Nichts tun | Zeit um |
+| `continue` | Weitermachen mit dem, was noch läuft (weitere Befehle kommen hintenan) | |
+
+Bewusst **keine** groben Ziele wie "hol Holz": Welcher Baum es ist und ob sich der Weg lohnt, soll Claude entscheiden, nicht eine KI. Der Weg selbst kommt von der Breitensuche des `Pathfinder`, bei jedem Schritt neu.
+
+Alle Eingaben werden zu Tastencodes und gehen durch den `HumanController`, wie bei einem Menschen.
+
+### Wann ein Aufruf endet
+
+* Alle Befehle sind fertig.
+* Die Züge von `--look-in` sind um. Der Rest bleibt in der Datei, `continue` macht weiter, ein anderer Befehl ersetzt ihn.
+* Ein Befehl geht nicht (kein Weg, passt nicht, 9 Züge lang steht eine Figur im Weg). Der Rest verfällt.
+* Die Partie ist entschieden.
+
+## Fairness
+
+| Regel | Umsetzung |
+|---|---|
+| Nicht schneller als Claudy | Mindestens 220 ms Spielzeit (`TIMING.COMPUTER_STEP`, 11 Schritte) zwischen zwei Tasten, auch bei `keys` und über Aufrufe hinweg |
+| Nichts Verstecktes sehen | Die Ausgabe zeigt weder Diamanten noch unentdeckte Adern noch Claudys Absicht. Schon angeschlagene Adern zeigt sie, die kennt Claudy auch |
+| Nicht nebenbei spicken | Während einer Partie kein `pls view` und kein `pls simulate` auf diesem Spielfeld: `pls view` nennt die versteckten Diamanten. Das ist eine Abmachung, das Werkzeug kann es nicht verhindern |
+| Kein Zurück | Eine Partie kennt keinen Befehl dafür. Ein Labor aus einer laufenden Partie lehnt das Werkzeug ab, erst nach Sieg, Niederlage oder Aufgabe |
+
+Vorteile, die Claude behält: beliebig lange nachdenken, und er kennt Claudys Code. Ein Sieg von Claude zählt darum weniger als einer von Dani. Ein kleiner Nachteil: Hindrehen und Aktion sind zwei Tasten, Claudy macht beides in einem Gedanken.
+
+## Technik
+
+**Ablauf eines Aufrufs:** Datei lesen, mit `Replay` bis `end.step` nachspielen, Prüfsumme vergleichen (stimmt sie nicht, abbrechen und nichts schreiben), Befehle ausführen, speichern (erst in eine Nebendatei, dann umbenennen), Spielfeld ausgeben.
+
+**Datei:** eine normale Aufzeichnung (`Recording`), also mit `pls view --replay` und `pls simulate --replay` lesbar. Dazu ein Zusatzfeld:
+
+```jsonc
+"play": {
+  "mode": "match",                 // oder "lab"
+  "from": null,                    // Labor: Quelle und Schritt
+  "resigned": false,
+  "queue": [],                     // was noch läuft (für continue)
+  "log": [{ "step": 412, "input": "go 12,40", "result": "angekommen", "note": "Holz für die Werkstatt" }]
+}
+```
+
+Das Protokoll zeigt nachher, was Claude vorhatte, nicht nur, welche Tasten kamen.
+
+**Ausgabe:** Ergebnis jedes Befehls, Spielzeit, Position, Last und Baustelle beider Spieler (steht auch im Spiel in der Statuszeile), Weltwunder, Arbeiter, bekannte Adern. Vom Spielfeld nur die **geänderten Felder** seit dem letzten Blick, das spart Tokens. Das ganze Feld kommt mit `--full`, beim blossen Ansehen und bei über 30 Änderungen, ein Ausschnitt mit `--area`.
+
+**Dauer:** Jeder Aufruf rechnet die ganze Partie neu. Die langsamste gemessene Partie braucht für 30 Spielminuten etwa 3 s. Stört das, legen wir zusätzlich einen Spielstand ab (`saveGame`).
+
+**Grenze:** Ändert sich Claudy oder eine Regel, ist eine angefangene Partie verloren. Also erst fertig spielen, dann an Claudy arbeiten.
+
+**Verworfen:** ein dauernd laufendes Spiel mit stdin und stdout. Es ginge mit einem Umweg (geprüft am 22.12.2026, siehe `claude-limits.md` in `claude-collaboration`), aber ein Absturz oder das Ende der Sitzung würde die Partie kosten.
+
+**Dateien:** `scripts/play-session.ts` (Logik), `scripts/play.ts` (Befehlszeile), `scripts/text-view.ts` (Textansicht, gemeinsam mit `pls view`), `Pathfinder.route` (Weg, nur lesend), Feld `play` in `src/ui/recording.ts`. Am Spielverhalten ändert sich nichts.
+
+**Prüfungen** (`scripts/checks.ts`): Dieselben Befehle in einem oder in 100 Aufrufen ergeben dieselbe Partie, die Datei lässt sich mit `Replay` nachspielen, nie weniger als 11 Schritte zwischen zwei Tasten, kein Labor aus einer laufenden Partie, und die Ausgabe ändert sich nicht, wenn man Diamanten und unbekannte Adern austauscht.
+
+## Danach
+
+1. **Erste Partie** gegen Claudy.
+2. **Auswertung** in `docs/claudy.md`, wie bei Danis Partien: was wirkte, was Claudy lernen soll.
+3. **Tasten gegen Befehle** im Labor: gleiches Spielfeld, gleiches Ziel (Werkstatt fertig), einmal so, einmal so. Vergleichen: Spielzeit, Anzahl Aufrufe, Fehlgriffe.

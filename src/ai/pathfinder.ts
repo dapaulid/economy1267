@@ -139,6 +139,16 @@ export class Pathfinder {
     return this.find(unit, match, false)?.steps ?? null;
   }
 
+  /**
+   * Der Weg zu genau diesem Feld, ohne etwas zu tun: die Richtung des nächsten Schritts und wie viele Schritte
+   * es sind (1 = es liegt direkt daneben). Null, wenn es nicht erreichbar ist. Für `pls play`, das selbst läuft.
+   * Mit `throughFigures` zählen andere Figuren nicht als Hindernis.
+   */
+  route(unit: Unit, row: number, col: number, throughFigures = false): { dir: readonly [number, number]; steps: number } | null {
+    const hit = this.find(unit, (_cell, y, x) => y === row && x === col, throughFigures);
+    return hit && { dir: hit.first ?? hit.dir, steps: hit.steps };
+  }
+
   /** Gibt es einen freien Weg zu einem passenden Feld (ohne etwas wegzuräumen)? */
   reachable(unit: Unit, match: CellMatch): boolean {
     return this.find(unit, match, false) !== null;

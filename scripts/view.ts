@@ -26,13 +26,13 @@ import { NullSound } from "../src/audio/sound";
 import type { Game } from "../src/game/game";
 import { stateHash } from "../src/game/state-hash";
 import { formatToken, parseToken } from "../src/game/state-token";
-import { Tiles, type ItemName } from "../src/game/tiles";
-import type { Unit } from "../src/game/units";
+import { Tiles } from "../src/game/tiles";
 import { Hud } from "../src/ui/hud";
 import { Replay, parseRecording } from "../src/ui/recording";
 import { cp437ToUnicode } from "../src/util/cp437";
 import { MAX_MINUTES, STEP_MS, defaultAiSeed, newMatch } from "./harness";
 import { VGA, screenToPng } from "./png";
+import { LEGEND, textView } from "./text-view";
 
 const args = process.argv.slice(2);
 const text = (name: string): string | undefined => {
@@ -133,85 +133,6 @@ function gameView(): string[] {
   return lines;
 }
 
-// ---- Ansicht "text": eindeutige Zeichen -------------------------------------------------
-
-/** Zeichen für Gegenstände, die auf dem Boden liegen. Wo das Spielzeichen eindeutig ist, bleibt es. */
-const ITEM_SYMBOL: Readonly<Record<ItemName, string>> = {
-  Holz: "‼", Stein: "▪", Wasser: "¡", Picke: "┬", Brechstange: "ƒ", Weizen: "#",
-  Schwein: "§", Wurst: "c", Eisen: "♦", Gold: "◊",
-  Diamant: "◆", "Diamant-Picke": "⊤", "Diamant-Brechstange": "ℱ", "Eisen-Picke": "╤",
-};
-
-/** Fels in drei Formen (voll, oben, unten), je nach Farbe: grau = Stein, braun = Berg, blau = Teich. */
-const ROCK_SYMBOL: Readonly<Record<number, readonly [string, string, string]>> = {
-  [Color.DARK_GRAY]: ["█", "▀", "▄"],
-  [Color.BROWN]: ["▲", "▴", "▴"],
-  [Color.BLUE]: ["≈", "~", "~"],
-};
-
-const FUNDAMENT = "▣";
-/** Gebäudeteile sind im Spiel ebenfalls █▀▄, nur auf anderem Grund: eigene Zeichen, damit sie nicht wie Fels aussehen. */
-const WALL_SYMBOL: readonly [string, string, string] = ["▓", "▔", "▁"];
-/** Acker: frisch gegossen, wächst, erntereif (▓ gehört den Gebäuden). */
-const FIELD_SYMBOL: Readonly<Record<number, string>> = { [Glyph.FIELD_SOWN]: "░", [Glyph.FIELD_GROWING]: "▒", [Glyph.FIELD_RIPE]: "▥" };
-const BLOCKS: readonly number[] = [Glyph.BLOCK_FULL, Glyph.BLOCK_UPPER, Glyph.BLOCK_LOWER];
-
-/** Spieler heissen 1 und 2, ihre Arbeiter a und b. */
-function unitSymbol(unit: Unit): string {
-  const isPlayer = unit === unit.boss;
-  return isPlayer ? String(unit.boss.index + 1) : "ab"[unit.boss.index];
-}
-
-function textSymbol(cell: Cell, units: ReadonlyMap<number, Unit>, row: number, col: number): string {
-  const unit = units.get(row * 100 + col);
-  if (unit) return unitSymbol(unit);
-  if (cell.lock) return FUNDAMENT;
-  if (cell.ch === Glyph.GATE && cell.fg === Color.WHITE) return "◙"; // Diamant-Tor
-  if (Tiles.isDoorCell(cell) && cell.ch !== Glyph.SPACE) return String.fromCharCode(cell.ch);
-  if (cell.bg === Color.GREEN) {
-    if (cell.ch === Glyph.SPACE) return " ";
-    const shape = BLOCKS.indexOf(cell.ch);
-    const rock = shape >= 0 ? ROCK_SYMBOL[cell.fg] : undefined;
-    if (rock) return rock[shape];
-    const item = Tiles.itemAt(cell);
-    if (item) return ITEM_SYMBOL[item];
-    if (FIELD_SYMBOL[cell.ch]) return FIELD_SYMBOL[cell.ch];
-  } else if (BLOCKS.includes(cell.ch)) {
-    return WALL_SYMBOL[BLOCKS.indexOf(cell.ch)];
-  } else if (cell.ch === Glyph.ORE || cell.ch === Glyph.SUN) {
-    // Goldplatz im Weltwunder: Gold, Diamant oder leer
-    return cell.fg === Color.YELLOW ? "◊" : cell.fg === Color.WHITE ? "◆" : "○";
-  }
-  return cp437ToUnicode(cell.ch);
-}
-
-function textView(): string[] {
-  const { screen } = game.world;
-  const units = new Map<number, Unit>(game.world.units.map((u) => [u.row * 100 + u.col, u]));
-  const width = right - left + 1;
-  // Spaltennummern: erst die Zehner, dann die Einer
-  const tens = Array.from({ length: width }, (_, i) => ((left + i) % 10 === 0 ? String(Math.floor((left + i) / 10) % 10) : " ")).join("");
-  const ones = Array.from({ length: width }, (_, i) => String((left + i) % 10)).join("");
-  const lines = [`   ${tens}`, `   ${ones}`];
-  for (let row = top; row <= Math.max(bottom, top); row++) {
-    let line = "";
-    for (let col = left; col <= right; col++) {
-      const cell = screen.get(row, col);
-      line += cell ? textSymbol(cell, units, row, col) : " ";
-    }
-    lines.push(`${String(row).padStart(2)}|${line}|`);
-  }
-  return lines;
-}
-
-const LEGEND = [
-  "Legende:  1 2 Spieler (blau, rot)   a b Arbeiter von 1, 2   ♠ Baum   τ Setzling   ░▒▥ Acker (frisch, wächst, reif)   ◘ Tor   ▣ Fundament",
-  "          █▀▄ Fels (Stein)   ▲▴ Berg (Erz, Gold)   ≈~ Teich   ‼ Holz   ▪ Stein   ¡ Wasser   ┬ Picke   ╤ Eisen-Picke   ƒ Brechstange   ♦ Eisen   ◊ Gold",
-  "          ◆ Diamant   ⊤ Diamant-Picke   ℱ Diamant-Brechstange   ◙ Diamant-Tor",
-  "          # Weizen   § Schwein   c Wurst   Buchstaben = Türen: S Schmiede, f Acker, s Stall, m Metzgerei, w Haus, v Försterei, p Werkstatt",
-  "          Leer = Gras. Gebäude: ▓▔▁ Wand, ╔═╗║ Rahmen; Zäune wie im Spiel (+ - |). ☻ im Gehege = Schwein. Weltwunder: ◊ Gold, ◆ Diamant (ganzes Dach), ○ leerer Goldplatz.",
-];
-
 // ---- Figuren und Zustand -----------------------------------------------------------------
 
 function describe(game: Game): string[] {
@@ -274,7 +195,7 @@ if (view === "game" || view === "both") {
   console.log("");
 }
 if (view === "text" || view === "both") {
-  console.log(textView().join("\n"));
+  console.log(textView(game, [top, left, bottom, right]).join("\n"));
   console.log("");
   console.log(LEGEND.join("\n"));
   console.log("");

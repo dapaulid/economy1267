@@ -39,6 +39,30 @@ export interface Recording {
   checks: string[];
   /** Stand beim Speichern: Schritt, Prüfsumme (nach den Tasten dieses Schritts), Sieger. */
   end: { step: number; chk: string; winner: number | null };
+  /** Nur bei Partien, die Claude mit `pls play` spielt (docs/play.md). Zum Nachspielen nicht nötig. */
+  play?: PlayInfo;
+}
+
+/** Ein Befehl von `pls play`, als Daten: Was noch läuft, steht zwischen zwei Aufrufen in der Datei. */
+export type PlayCommand =
+  | { kind: "keys"; codes: string[] }
+  | { kind: "go"; row: number; col: number; blockedSince: number | null }
+  | { kind: "work"; row: number; col: number; blockedSince: number | null; acted: boolean }
+  | { kind: "drop" }
+  | { kind: "build"; building: number }
+  | { kind: "wait"; ticks: number };
+
+/** Zusatzangaben einer mit `pls play` gespielten Partie. */
+export interface PlayInfo {
+  /** Partie (zählt, kein Zurück) oder Labor (Ausprobieren ab einer beliebigen Stelle). */
+  mode: "match" | "lab";
+  /** Labor: woraus es entstand. */
+  from: { file: string; step: number } | null;
+  resigned: boolean;
+  /** Angefangene und noch wartende Befehle. `continue` macht damit weiter. */
+  queue: PlayCommand[];
+  /** Pro Aufruf: ab welchem Schritt, welche Eingabe, was daraus wurde und was Claude dabei dachte. */
+  log: { step: number; input: string; result: string; note?: string }[];
 }
 
 /** Zeichnet eine Partie auf, solange sie läuft. Die App meldet jeden Schritt und jede Taste. */
