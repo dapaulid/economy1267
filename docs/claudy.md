@@ -23,6 +23,7 @@ in der Debug-Ansicht "Film laden". So wurden sie gemacht, mit dem Spiel von dama
 | 1 | `pls film recordings/dani_vs_claudy_1.json --at 101097a` | 45 KB | 9 KB |
 | 2 | `pls film recordings/dani_vs_claudy_2.json --at dd22a92` | 45 KB | 18 KB |
 | 3 | `pls film recordings/dani_vs_claudy_3.json --at 9016583` | 86 KB | 46 KB |
+| 4 | `pls film recordings/claude_vs_claudy_1.json --at 4e952b4` | 44 KB | 22 KB |
 
 ## Claudy, seit die Brechstange keine Fundamente mehr zerstört (20.12.2026)
 
@@ -70,6 +71,32 @@ Vermutung (nicht gemessen): Die Häuser lohnen nur, wenn die Arbeiter früh genu
 Schürfen untersucht (20.12.2026, `pls simulate --map N`, Tabelle "Schläge nach Picke und Ader"): Die Logik in `Chores.fetchMetal` ist vernünftig, mit der Holz-Picke erst Eisen, mit der Eisen-Picke die bekannte Goldader (Feld 2 und 4: 18 und 20 Schläge auf Gold, 13 und 12 Gold). Verloren geht Zeit beim Laufen (rund 30 Schläge in 7 Minuten von drei Figuren, ein Schlag dauert 3 s) und Eisen an Brechstange, Torreparatur und Weltwunder (Feld 7: 6 Eisen geschürft, nur 9 Schläge mit der Eisen-Picke auf Gold).
 
 Verworfen: das Weltwunder nah an braune Berge stellen (Bewertung Weg + k × Abstand zum nächsten braunen Berg). 300 Spielfelder, k = 1, 2, 4: 477 / 108 / 15, 481 / 103 / 16, 481 / 103 / 16 statt 477 / 107 / 16, also Zufall. Grund: Für das grosse Weltwunder gibt es auf der Karte kaum freie Plätze (Feld 7: 4, alle nebeneinander), zu wählen gibt es fast nichts.
+
+### Liegendes Gold (23.12.2026)
+
+Aus Partie 4: Claudy lief mit 8 von 10 Gold an zwei liegenden vorbei und baute einen Schweinestall. Jetzt holt er
+liegendes Gold sofort, sobald sein Weltwunder steht, gleich nach der Diamant-Regel. Siege / Niederlagen / offen:
+
+| Variante | Felder 1 bis 300 | Felder 301 bis 600 (Gegenprobe) |
+|---|---|---|
+| Ausgangslage | 477 / 107 / 16 | 473 / 110 / 17 |
+| **A, übernommen: immer** (Danis Tipp) | 492 / 97 / 11 | 472 / 113 / 15 |
+| B: erst ab Wert 6 (Claudes Tipp) | 484 / 100 / 16 | |
+| B: erst ab Wert 8 | 478 / 106 / 16 | |
+| C: ab Wert 6, und ab dann keine Häuser mehr | 485 / 98 / 17 | |
+| nur ab Wert 6 keine Häuser mehr | 483 / 101 / 16 | |
+| A, dazu ab Wert 6 keine Häuser mehr | 491 / 99 / 10 | 469 / 113 / 18 |
+
+**Gegen die anderen Charaktere ist das kein messbarer Gewinn.** Die 15 Siege mehr auf den ersten 300 Feldern waren
+Zufall, auf frischen Feldern blieb nichts davon übrig. Lehre: Eine Verbesserung, die man aus mehreren Varianten
+ausgewählt hat, mit `--after 300` auf frischen Spielfeldern gegenprüfen.
+
+Übernommen ist es trotzdem, weil es einen groben Fehler behebt und nichts kostet. In Partie 4, mit denselben Tasten von
+Claude nachgespielt und der Regel erst ab Wert 8 (so bleibt die Partie bis zu dieser Stelle gleich), gewinnt Claudy
+nach 7,7 Minuten 10 zu 6, statt nach 9,0 Minuten 8 zu 10 zu verlieren. Claude hätte allerdings vielleicht noch
+reagiert. Von den Varianten ist A die einfachste, ohne Schwelle.
+
+Die Aufzeichnung von Partie 4 weicht damit ab Minute 5 ab, sie gehört zum Stand `4e952b4`. Der Film läuft weiter.
 
 ## Claudy unter den Regeln von Version 2.0 (Gold ins Weltwunder)
 
@@ -290,11 +317,10 @@ Aus Partie 2, offen:
    der Tasche etwas Sinnvolles tun statt zu warten. Ebenfalls offen: Waren, die der Gegner vor Claudys Tür legt
    (Schmiede in Partie 2), räumt Claudy erst weg, wenn er die Tür braucht.
 
-Aus Partie 4, offen (noch nichts gemessen):
+Aus Partie 4:
 
-8. **Liegendes Gold holen, wenn der Sieg nahe ist**, auch während des Häuserbaus. Zu messen: immer, erst ab einem
-   bestimmten Goldstand, oder das Häuserbauen ab dort ganz lassen.
-9. **Verstopftes Tor:** den Gegenstand aus dem offenen Tor nehmen (dann ist es frei) oder das andere Tor angreifen.
+8. ~~Liegendes Gold holen, auch während des Häuserbaus~~ (erledigt, 23.12.2026, Messung oben unter "Liegendes Gold").
+9. Offen, noch nichts gemessen: **Verstopftes Tor:** den Gegenstand aus dem offenen Tor nehmen (dann ist es frei) oder das andere Tor angreifen.
 
 Ideen:
 

@@ -206,6 +206,13 @@ export class ClaudyBrain extends AiBrain {
       if (pathfinder.approach(me, isItem("Diamant"))) return;
     }
 
+    // Liegendes Gold ebenso, auch mitten im Hausbau. Gegen die anderen Charaktere bringt das nichts Messbares, aber
+    // gegen Claude lief er mit 8 von 10 Gold an zwei liegenden vorbei und baute einen Schweinestall (Partie 4)
+    if (ownWonder && !held && lying("Gold") > 0) {
+      this.intent = "Weltwunder: liegendes Gold holen";
+      if (pathfinder.approach(me, isItem("Gold"))) return;
+    }
+
     // Ein Tor des gegnerischen Weltwunders ist offen: Gold herausholen, aber nur, wenn er es behalten kann
     // (eigenes Weltwunder). Ohne das legte die KI die Beute vor dem Tor ab und sperrte den Besitzer aus.
     if (rivalWonder && !rivalWonder.intact && rivalWonder.gold > 0 && !held && ownWonder) {

@@ -12,6 +12,8 @@
  *   pls simulate --claudy 100       Turnier: Claudy auf den Spielfeldern 1 bis 100, je einmal als Spieler 1 und 2
  *                                          (`--details`: jede Partie, die Claudy nicht gewinnt, mit Weltwunder und Absichten)
  *                                          (`--sites`: dazu Claudys Weltwunder-Fundamente in diesen Partien)
+ *                                          (`--after 300`: erst nach Spielfeld 300 anfangen, für die Gegenprobe
+ *                                          einer Verbesserung auf frischen Spielfeldern)
  *   pls simulate --map 7 --claudy-as 1   Spielfeld 7 mit Claudy als Spieler 1 (oder 2), mit Token am Ende
  *   pls simulate --map 7 --timeline [10] dazu die Absichten jedes Spielers als Phasen (kürzere als 10 s weggelassen)
  *   pls simulate --state "v=1&type=demo&map=19&ai=152459&step=9254&chk=..."
@@ -40,6 +42,9 @@ const option = (name: string): number | undefined => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? Number(args[i + 1]) : undefined;
 };
+
+/** Turnier erst nach diesem Spielfeld anfangen (`--after`). */
+const after = option("after") ?? 0;
 
 const text = (name: string): string | undefined => {
   const i = args.indexOf(`--${name}`);
@@ -424,7 +429,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
     }
   } else if (tournament !== undefined) {
-    const args = range(tournament).flatMap((map) => [map * 2, map * 2 + 1]);
+    const args = range(tournament).map((n) => n + after).flatMap((map) => [map * 2, map * 2 + 1]);
     duelReport(await runParallel<Duel>("duel", args));
   } else if (stats !== undefined) {
     report(await runParallel<Result>("result", range(stats)), false);
@@ -537,7 +542,7 @@ function duelReport(duels: Duel[]): void {
     }
     console.log("");
   }
-  console.log(`Turnier: Claudy auf ${duels.length / 2} Spielfeldern, je als Spieler 1 und 2 (${duels.length} Partien)`);
+  console.log(`Turnier: Claudy auf ${duels.length / 2} Spielfeldern${after ? ` nach Spielfeld ${after}` : ""}, je als Spieler 1 und 2 (${duels.length} Partien)`);
   console.log(`  ${"Gegner".padEnd(16)} Partien  Siege  Niederl.  offen   Siegquote (ohne offene)`);
   const opponents = [...new Set(duels.map((d) => d.opponent))].sort();
   for (const opponent of opponents) line(opponent, duels.filter((d) => d.opponent === opponent));
