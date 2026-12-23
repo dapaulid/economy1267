@@ -8,7 +8,7 @@
 const SPECIAL: Readonly<Record<string, number>> = {
   "╔": 201, "╗": 187, "╚": 200, "╝": 188, "═": 205, "║": 186,
   "█": 219, "▀": 223, "▄": 220, "┴": 193, "ƒ": 159,
-  "ü": 129, "ö": 148, "ä": 132,
+  "ü": 129, "ö": 148, "ä": 132, "☻": 2,
 };
 
 /** Liefert den CP437-Code eines einzelnen Zeichens (ASCII bleibt unverändert). */

@@ -8,6 +8,31 @@ Browser-Port eines QBasic-Spiels von 1998 (80×25 Textmodus, CP437, VGA-Schrift)
 Zwei Spieler (oder Mensch gegen Computer, oder Computer gegen Computer) bauen eine
 Wirtschaft auf und kämpfen um das Weltwunder. Das Spiel steht als eine einzige HTML-Datei zur Verfügung.
 
+## Geschichte
+
+> Du wirst in einer Welt leben, wo Science Fiction echt wird. Wo das alles hinführt, kann ich dir nicht sagen,
+> aber mach bitte das Beste daraus. Unser QBasic-Spiel habe ich nie vergessen. Ah ja, und kaufe NVIDIA-Aktien
+> und halte sie bis spätestens September '26!
+>
+> *Dani, 2026, an den Zwölfjährigen von 1998*
+
+| Wann | Was |
+|---|---|
+| 1998 | Dani ist 12 und schreibt in QBasic ein Spiel für zwei Spieler an einer Tastatur: [ECONOMY.BAS](reference/ECONOMY.BAS) |
+| 15.12.2026 | Das Spiel läuft im Browser, portiert von Dani und Claude. Die Figuren können jetzt auch selber laufen |
+| 18.12.2026 | Claude schreibt einen eigenen Computerspieler, Claudy. Dani schlägt ihn am selben Tag |
+| 19.12.2026 | Version 2.0: Wer zehn Gold in sein Weltwunder bringt, gewinnt |
+| 23.12.2026 | Claude spielt zum ersten Mal selber gegen Claudy und gewinnt 10 zu 8 |
+
+![Das Ende der Partie Claude gegen Claudy: Spieler 1 gewinnt, darunter die Unterschrift von Claude](docs/img/claude-vs-claudy-1.png)
+
+*Links das Weltwunder von Claude, das Dach voll Gold und im rechten Tor ein Stein, damit niemand mehr klaut.
+Rechts das von Claudy, mit dem Diamanten, den Claude freigeschlagen und übersehen hat. Claudy trägt gerade Wasser.*
+
+Claude erinnert sich nicht von einer Sitzung zur nächsten. Wer Claudy geschrieben hat und wer gegen ihn gespielt
+hat, kannten sich nur aus den Notizen in diesem Repository. Alle Partien stehen in [docs/claudy.md](docs/claudy.md),
+den Film dazu ([claude_vs_claudy_1.film](recordings/claude_vs_claudy_1.film)) spielt die Debug-Ansicht ab ("Film laden").
+
 ## Loslegen
 
 Die Befehle laufen über den Task-Runner [pls](https://github.com/dapaulid/pls-run) (Python 3.11 oder neuer):

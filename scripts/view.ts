@@ -12,13 +12,14 @@
  *                           ohne Farben (für Menschen ohne Farbe und für Claude). Standard: text.
  *   --area zeile,spalte,zeile,spalte   nur einen Ausschnitt zeigen (Zeilen 1 bis 20, Spalten 1 bis 80)
  *   --png datei.png         zusätzlich ein Bild des ganzen Bildschirms wie im Browser (VGA-Schrift, mit
- *                           Statuszeilen), z.B. für docs/img/ oder den Chat
+ *                           Statuszeilen und Siegesmeldung), z.B. für docs/img/ oder den Chat
+ *   --sign "☻ Claude"       Unterschrift unter Spieler 1 auf dem Bild (nur mit --png)
  *
  * In der Textansicht steht fast jedes Zeichen für genau eine Sache (Legende am Ende). Die Farbe
  * trägt im Spiel Bedeutung (grauer Fels, brauner Berg und blauer Teich sind dasselbe Zeichen),
  * deshalb bekommen sie hier verschiedene Zeichen derselben Form.
  */
-import { COLS, FIELD } from "../src/config";
+import { COLS, FIELD, HUD_ROWS } from "../src/config";
 import { Color, Glyph } from "../src/core/charset";
 import type { Cell } from "../src/core/screen";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -209,7 +210,11 @@ const pngFile = text("png");
 if (pngFile !== undefined) {
   // Die Statuszeilen zeichnet sonst nur die App. Erst ganz am Schluss, damit Prüfsumme und
   // Beschreibung oben genau dem Spielstand entsprechen (die Statuszeilen gehören nicht dazu).
-  new Hud().draw(game.world.screen, game);
-  writeFileSync(pngFile, screenToPng(game.world.screen));
+  const { screen } = game.world;
+  new Hud().draw(screen, game);
+  if (game.winner) screen.text(10, 24, `  Spieler ${game.winner.index + 1} gewinnt!  `, Color.WHITE, game.winner.color);
+  const sign = text("sign");
+  if (sign !== undefined) screen.text(HUD_ROWS.last, 3, sign, Color.WHITE);
+  writeFileSync(pngFile, screenToPng(screen));
   console.log(`Bild: ${pngFile}`);
 }
