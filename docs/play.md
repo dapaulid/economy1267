@@ -1,6 +1,6 @@
 # Claude spielt selber: `pls play`
 
-**Stand: umgesetzt am 22.12.2026, noch keine Partie gespielt.** Danis Idee (unter der Dusche): Claude spielt selber gegen Claudy, sammelt Erfahrung mit dem Spiel und findet Schwächen, die das Turnier gegen die Computer-Charaktere nicht zeigt.
+**Stand: umgesetzt am 22.12.2026, erste Partie am 23.12.2026: Claude gewinnt 10 zu 8 (`docs/claudy.md`, Partie 4).** Danis Idee (unter der Dusche): Claude spielt selber gegen Claudy, sammelt Erfahrung mit dem Spiel und findet Schwächen, die das Turnier gegen die Computer-Charaktere nicht zeigt.
 
 Eine Partie liefert Ideen, keine Beweise. Ob eine Änderung Claudy stärker macht, misst weiterhin `pls simulate --claudy 300`.
 

@@ -215,6 +215,34 @@ scratchpad/v201 v2.0.1`, dann dort `node scripts/run-ts.mjs scripts/simulate.ts 
 endgültig, für jeden Spieler und ohne Gegenmittel. Das muss vor oder mit dem Iron Gates Update gelöst werden.
 Offene Frage in `docs/gates.md`.
 
+## Partie 4: Claude gewinnt nach 9,0 Minuten (23.12.2026)
+
+`recordings/claude_vs_claudy_1.json` (Film: `.film`), die erste Partie mit `pls play`, ohne Übung im Labor. Claude ist
+Spieler 1, Claudy Spieler 2. Ergebnis 10 zu 8 Gold. Claude kennt Claudys Code, der Sieg zählt also weniger als Danis.
+
+| Zeit | Was geschah |
+|---|---|
+| 2:49 | Claudes Weltwunder steht. Bauplatz neben Felsen und Bäumen: viele Waren lagen nur 2 bis 6 Felder weg |
+| ca. 4:25 | Claudys Weltwunder steht. Ihm fehlte lange das Eisen, geholt hat er es an Claudes Berg, 36 Felder von zu Hause |
+| 5:33 | Claudy bricht mit der Brechstange ein Tor auf und klaut bis 6:05 zwei Gold |
+| 6:09 | Claude legt einen **Stein ins kaputte Tor**. Claudy klaut nicht mehr und greift auch nicht mehr an |
+| 7:08 | Claude schlägt einen Diamanten frei und bemerkt ihn nicht, Claudy holt ihn: 8 zu 5 für Claudy |
+| 7:19 | Claudy läuft an zwei liegenden Gold vorbei und **baut einen Schweinestall**, dann Acker und Metzgerei |
+| 8:57 | Claude bringt das zehnte Gold hinein. Claudy trägt Wasser |
+
+Was Claudy lernen soll (Lernliste 8 und 9):
+
+1. **Den Sieg nicht liegen lassen.** Mit 8 von 10 Gold und zwei Gold am Boden folgte er dem Bauplan. Grund im Code:
+   Solange weniger als zwei Häuser versorgt sind (`booming`), kommt Punkt 4 in `decide` (Gold) gar nicht dran. Nur für
+   den Diamanten gibt es eine Ausnahme.
+2. **Ein Gegenstand im offenen Tor schaltet ihn aus.** Klauen sucht ein leeres Tor (`Glyph.SPACE`), angreifen will er
+   nur, wenn beide Tore heil sind (`rivalWonder.intact`). Mit einem Stein darin trifft beides nicht zu.
+
+Was Claude gelernt hat: nach jedem Schlag hinschauen (zwei Aufrufe hintereinander kosteten den Diamanten, mit ihm wäre
+die Partie bei 7 Minuten fast gewonnen gewesen), und die Spalten mit dem Lineal abzählen.
+
+Eine Partie ist kein Beweis. Glück war auch dabei: Eisen und Gold kamen bei Claude öfter als bei jedem zweiten Schlag.
+
 ## Lernliste
 
 1. ~~**Köder erkennen.**~~ Erledigt (18.12.2026): `ClaudyBrain.fetch` holt eine liegende Ware nur, wenn der Weg
@@ -261,6 +289,12 @@ Aus Partie 2, offen:
    einen Menschen im Ausgang hilft auch `escape` nicht. Steht der Gegner im einzigen Ausgang, könnte Claudy in
    der Tasche etwas Sinnvolles tun statt zu warten. Ebenfalls offen: Waren, die der Gegner vor Claudys Tür legt
    (Schmiede in Partie 2), räumt Claudy erst weg, wenn er die Tür braucht.
+
+Aus Partie 4, offen (noch nichts gemessen):
+
+8. **Liegendes Gold holen, wenn der Sieg nahe ist**, auch während des Häuserbaus. Zu messen: immer, erst ab einem
+   bestimmten Goldstand, oder das Häuserbauen ab dort ganz lassen.
+9. **Verstopftes Tor:** den Gegenstand aus dem offenen Tor nehmen (dann ist es frei) oder das andere Tor angreifen.
 
 Ideen:
 
