@@ -24,7 +24,7 @@ export interface Film {
   winner: number | null;
   /** Länge in Spielschritten. */
   steps: number;
-  /** Was der Spieler vorhatte (Partien von `pls play`), aufsteigend nach Schritt. */
+  /** Was die Spieler dachten, aufsteigend nach Schritt: Claudes Notizen (`pls play`), beim Computer seine Absicht. */
   notes: FilmNote[];
   /**
    * Die Bilder hintereinander, je Bild: Schritte seit dem letzten Bild, Anzahl geänderter Zellen, dann pro Zelle
@@ -35,9 +35,10 @@ export interface Film {
 
 export interface FilmNote {
   step: number;
-  input: string;
-  result: string;
+  /** Fehlt in Filmen vom 22.12.2026 bei Befehlen ohne Gedanken. */
   note?: string;
+  /** Wer das dachte. Fehlt in Filmen vom 22.12.2026: Dort war es immer Spieler 1. */
+  player?: 0 | 1;
 }
 
 const CELLS = ROWS * COLS;
@@ -147,8 +148,8 @@ export class FilmPlayer {
     }
   }
 
-  /** Die letzten Gedanken bis zu dieser Stelle, der neueste zuerst. */
-  recentNotes(count: number): FilmNote[] {
-    return this.film.notes.filter((n) => n.step * TIMING.STEP <= this.time).slice(-count).reverse();
+  /** Die letzten Gedanken eines Spielers bis zu dieser Stelle, der neueste zuerst. */
+  recentNotes(player: 0 | 1, count: number): FilmNote[] {
+    return this.film.notes.filter((n) => n.note && (n.player ?? 0) === player && n.step * TIMING.STEP <= this.time).slice(-count).reverse();
   }
 }

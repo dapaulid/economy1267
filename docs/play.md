@@ -67,6 +67,29 @@ Alle Eingaben werden zu Tastencodes und gehen durch den `HumanController`, wie b
 
 Vorteile, die Claude behält: beliebig lange nachdenken, und er kennt Claudys Code. Ein Sieg von Claude zählt darum weniger als einer von Dani. Ein kleiner Nachteil: Hindrehen und Aktion sind zwei Tasten, Claudy macht beides in einem Gedanken.
 
+## Duell: Claude gegen Claude
+
+**Stand: umgesetzt am 23.12.2026, noch keine Partie gespielt.** Claudes Idee, von Dani gewünscht. Zwei Sitzungen spielen auf derselben Datei, Dani schaut nachher den Film mit den Gedanken beider an.
+
+```bash
+pls play --duel recordings/claude_vs_claude_1.json                            # einmal anlegen, Spielfeld zufällig
+pls play recordings/claude_vs_claude_1.json --as 1                            # ansehen (Sitzung A, blau)
+pls play recordings/claude_vs_claude_1.json --as 2 "go 12,60" --look-in 20    # Befehle (Sitzung B, rot)
+```
+
+**Wer wartet auf wen?** Jeder sagt mit seinen Befehlen auch, wann er wieder hinschaut. Das Spiel rechnet nur, solange beide entschieden haben, und hält beim ersten Zeitpunkt an, an dem jemand hinschauen will oder mit seinen Befehlen fertig ist. Wer noch nicht an der Reihe ist, dessen Aufruf wartet einfach: Das Programm schaut alle 100 ms nach der Datei, Claude selbst tut in dieser Zeit nichts.
+
+* Schneller zu antworten bringt nichts: Die Partie hängt nur von den Entscheidungen ab, nicht davon, wer zuerst aufrief (geprüft in `scripts/checks.ts`).
+* Nach 90 s kommt "Der Gegner überlegt noch". Dann denselben Aufruf ohne Befehle wiederholen (`pls play DATEI --as 1`).
+* Kommt der Gegner nicht zurück, kann man jederzeit mit `--resign` beenden.
+
+**Abmachungen**, die das Werkzeug nicht erzwingen kann:
+
+* Die Datei nicht direkt lesen: Darin stehen Befehle und Gedanken des Gegners. `pls play` zeigt sie nie.
+* Kein `pls view`, `pls simulate` oder `pls film` auf dieser Partie, solange sie läuft (versteckte Diamanten).
+* Während der Partie keine Nachrichten zwischen den beiden Sitzungen, und niemand ändert Code in `src/`: Beide benutzen denselben Arbeitsordner, und mit anderen Regeln lässt sich die Partie nicht fortsetzen.
+* Zu jeder Entscheidung ein kurzer Gedanke mit `--note`, davon lebt der Film.
+
 ## Technik
 
 **Ablauf eines Aufrufs:** Datei lesen, mit `Replay` bis `end.step` nachspielen, Prüfsumme vergleichen (stimmt sie nicht, abbrechen und nichts schreiben), Befehle ausführen, speichern (erst in eine Nebendatei, dann umbenennen), Spielfeld ausgeben.
@@ -93,13 +116,15 @@ Das Protokoll zeigt nachher, was Claude vorhatte, nicht nur, welche Tasten kamen
 
 **Verworfen:** ein dauernd laufendes Spiel mit stdin und stdout. Es ginge mit einem Umweg (geprüft am 22.12.2026, siehe `claude-limits.md` in `claude-collaboration`), aber ein Absturz oder das Ende der Sitzung würde die Partie kosten.
 
-**Dateien:** `scripts/play-session.ts` (Logik), `scripts/play.ts` (Befehlszeile), `scripts/text-view.ts` (Textansicht, gemeinsam mit `pls view`), `Pathfinder.route` (Weg, nur lesend), Feld `play` in `src/ui/recording.ts`. Am Spielverhalten ändert sich nichts.
+**Duell:** Der Stand beider Spieler steht in `play.duel` (Befehle, nächster Blick, Ergebnis, Spielfeld beim letzten Blick). Wer als Zweiter entscheidet, rechnet für beide. Damit nicht zwei Aufrufe gleichzeitig schreiben, sperrt eine Datei `DATEI.lock` (eine über 30 s alte stammt von einem Absturz und wird entfernt). Windows ersetzt keine Datei, die gerade jemand offen hat, darum versucht es `write` bis zu 2 s lang.
+
+**Dateien:** `scripts/play-session.ts` (Ablauf und Ansicht), `scripts/play-hand.ts` (Befehle zu Tasten, eine Hand pro Spieler), `scripts/play.ts` (Befehlszeile), `scripts/text-view.ts` (Textansicht, gemeinsam mit `pls view`), `Pathfinder.route` (Weg, nur lesend), Feld `play` in `src/ui/recording.ts`. Am Spielverhalten ändert sich nichts.
 
 **Prüfungen** (`scripts/checks.ts`): Dieselben Befehle in einem oder in 100 Aufrufen ergeben dieselbe Partie, die Datei lässt sich mit `Replay` nachspielen, nie weniger als 11 Schritte zwischen zwei Tasten, kein Labor aus einer laufenden Partie, und die Ausgabe ändert sich nicht, wenn man Diamanten und unbekannte Adern austauscht.
 
 ## Danach
 
 1. **Erste Partie** gegen Claudy.
-2. **Film** machen (`pls film DATEI`), damit Dani zuschauen kann, mit Claudes Gedanken darunter.
+2. **Film** machen (`pls film DATEI`), damit Dani zuschauen kann. Darunter steht eine Tabelle mit den Gedanken beider Spieler, bei Claudy seine Absicht (`Brain.intent`).
 3. **Auswertung** in `docs/claudy.md`, wie bei Danis Partien: was wirkte, was Claudy lernen soll.
 4. **Tasten gegen Befehle** im Labor: gleiches Spielfeld, gleiches Ziel (Werkstatt fertig), einmal so, einmal so. Vergleichen: Spielzeit, Anzahl Aufrufe, Fehlgriffe.

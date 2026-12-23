@@ -14,7 +14,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { NullSound } from "../src/audio/sound";
-import { FilmWriter, type Film } from "../src/ui/film";
+import { FilmWriter, type Film, type FilmNote } from "../src/ui/film";
 import { Hud } from "../src/ui/hud";
 import { Replay, parseRecording, type Recording } from "../src/ui/recording";
 
@@ -23,23 +23,51 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+/** Kürzere Absichten eines Computerspielers lässt der Film weg (100 Schritte = 2 s): Das könnte niemand lesen. */
+const SHORTEST_THOUGHT = 100;
+
+/** Schreibt mit, was ein Computerspieler gerade vorhat (`Brain.intent`, steht auch in der Debug-Ansicht). */
+class ThoughtWriter {
+  readonly notes: FilmNote[] = [];
+  private current = "";
+  private since = 0;
+
+  constructor(private readonly player: 0 | 1) {}
+
+  capture(step: number, intent: string): void {
+    if (intent === this.current) return;
+    const isLongEnough = step - this.since >= SHORTEST_THOUGHT;
+    // Nach einer kurzen Ablenkung derselbe Gedanke wie vorher: nicht nochmals aufschreiben
+    if (this.current && isLongEnough && this.notes.at(-1)?.note !== this.current) {
+      this.notes.push({ step: this.since, player: this.player, note: this.current });
+    }
+    this.current = intent;
+    this.since = step;
+  }
+}
+
 /** Spielt die Aufzeichnung nach und filmt jeden Schritt samt Statuszeilen. */
 function makeFilm(recording: Recording): Film | null {
   const replay = new Replay(recording, new NullSound());
   const { game } = replay;
   const hud = new Hud();
   const writer = new FilmWriter();
+  const thoughts = ([0, 1] as const).map((player) => new ThoughtWriter(player));
   for (let step = 0; step <= recording.end.step; step++) {
     replay.runTo(step);
     hud.draw(game.world.screen, game);
     writer.capture(step, game.world.screen);
+    game.world.players.forEach((player, i) => thoughts[i].capture(step, player.brain?.intent ?? ""));
   }
+  for (const writer of thoughts) writer.capture(recording.end.step, ""); // den letzten Gedanken abschliessen
   if (replay.mismatch || !replay.endMatches) return null;
   const human = recording.play ? "Claude" : "Mensch";
   const name = (i: 0 | 1): string => (recording.humans[i] ? human : (game.world.players[i].brain?.label ?? "Computer"));
+  const claudes = (recording.play?.log ?? []).filter(({ note }) => note).map(({ step, note, player }): FilmNote => ({ step, player: player ?? 0, note }));
+  const notes = [...claudes, ...thoughts.flatMap((writer) => writer.notes)].sort((a, b) => a.step - b.step);
   return {
     v: 1, type: "film", game: recording.game, map: recording.map, ai: recording.ai, names: [name(0), name(1)],
-    winner: recording.end.winner, steps: recording.end.step, notes: recording.play?.log ?? [], frames: writer.frames,
+    winner: recording.end.winner, steps: recording.end.step, notes, frames: writer.frames,
   };
 }
 

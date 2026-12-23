@@ -1,5 +1,5 @@
 /**
- * Claude spielt selber gegen Claudy, Aufruf für Aufruf (Regeln und Begründungen: docs/play.md).
+ * Claude spielt selber gegen Claudy oder einen anderen Claude, Aufruf für Aufruf (Regeln und Begründungen: docs/play.md).
  *
  *   pls play --new DATEI [--map N] [--ai A]          neue Partie (ohne Angabe: zufällig)
  *   pls play DATEI                                   nur ansehen, es vergeht keine Zeit
@@ -8,6 +8,8 @@
  *   pls play DATEI --resign                          aufgeben
  *   pls play --lab DATEI --from DATEI --at SCHRITT   Labor ab einer Stelle einer beendeten Partie
  *   pls play --lab DATEI --map N                     Labor auf einem neuen Spielfeld
+ *   pls play --duel DATEI [--map N]                  Duell Claude gegen Claude, in zwei Sitzungen
+ *   pls play DATEI --as 1 "go 12,40"                 im Duell: als Spieler 1. Kommt zurück, wenn er wieder am Zug ist
  *
  * Befehle: keys LRUDA0, go Z,S, work Z,S, drop, build NAME, wait ZÜGE, continue
  * Optionen:
@@ -17,18 +19,30 @@
  *   --area z,s,z,s einen Ausschnitt zeigen
  *   --legend       die Zeichen erklären
  */
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
 import { COLS, FIELD } from "../src/config";
 import { parseRecording, type Recording } from "../src/ui/recording";
-import { InputError, PlaySession, branch, newRecording } from "./play-session";
+import { InputError } from "./play-hand";
+import { PlaySession, branch, newDuel, newRecording } from "./play-session";
 import { LEGEND, textView, type Area } from "./text-view";
 
 /** Ein Zug sind 220 ms. 14 Züge sind etwa 3 s, so lange dauert auch ein Baum. */
 const DEFAULT_LOOK_IN = 14;
 /** Bei so vielen geänderten Feldern ist das ganze Bild übersichtlicher als eine Liste. */
 const MANY_CHANGES = 30;
+/** So lange wartet ein Aufruf im Duell auf den Gegner. Claudes Shell bricht nach 120 s ab, dazu etwas Reserve. */
+const WAIT_MS = 90_000;
+/** So oft schaut ein wartender Aufruf nach der Datei. */
+const POLL_MS = 100;
+/** Eine so alte Sperre stammt von einem abgestürzten Aufruf: Gehalten wird sie höchstens einige Sekunden. */
+const STALE_LOCK_MS = 30_000;
+/** So oft und in diesem Abstand versucht es ein Aufruf nochmals, wenn Windows die Datei gerade festhält (zusammen 2 s). */
+const WRITE_ATTEMPTS = 100;
+const WRITE_RETRY_MS = 20;
+const LOCK_RETRY_MS = 20;
 
-const WITH_VALUE = ["new", "lab", "from", "at", "map", "ai", "look-in", "note", "area"];
+const WITH_VALUE = ["new", "lab", "from", "at", "map", "ai", "look-in", "note", "area", "duel", "as"];
 const FLAGS = ["full", "legend", "resign"];
 
 function parseArgs(args: readonly string[]): { words: string[]; options: Map<string, string> } {
@@ -57,7 +71,30 @@ function read(file: string): Recording {
 /** Erst daneben schreiben, dann umbenennen: Ein Absturz beim Schreiben kostet so nicht die Partie. */
 function write(file: string, recording: Recording): void {
   writeFileSync(`${file}.tmp`, JSON.stringify(recording));
-  renameSync(`${file}.tmp`, file);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return renameSync(`${file}.tmp`, file);
+    } catch (error) {
+      // Windows ersetzt keine Datei, die gerade jemand offen hat (der wartende Gegner, ein Virenscanner): nochmals
+      if (!isBusy(error) || attempt >= WRITE_ATTEMPTS) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, WRITE_RETRY_MS);
+    }
+  }
+}
+
+/** Meldet Windows, dass die Datei gerade von jemand anderem benutzt oder gelöscht wird? */
+function isBusy(error: unknown): boolean {
+  return ["EPERM", "EACCES", "EBUSY"].includes((error as NodeJS.ErrnoException).code ?? "");
+}
+
+/** Wann die Datei zuletzt geändert wurde. undefined, wenn es sie nicht gibt oder sie gerade ersetzt wird. */
+function modifiedAt(file: string): number | undefined {
+  try {
+    return statSync(file, { throwIfNoEntry: false })?.mtimeMs;
+  } catch (error) {
+    if (isBusy(error)) return undefined;
+    throw error;
+  }
 }
 
 function whole(options: ReadonlyMap<string, string>, name: string): number | undefined {
@@ -75,51 +112,111 @@ function parseArea(text: string | undefined): Area | undefined {
   return [Math.max(1, top), Math.max(1, left), Math.min(FIELD.bottom + 1, bottom), Math.min(COLS, right)];
 }
 
-function main(): void {
+/**
+ * Führt etwas aus, während kein anderer Aufruf die Datei anfasst: Im Duell schreiben zwei Sitzungen hinein.
+ * Die Sperre ist eine Datei daneben, die nur einer anlegen kann.
+ */
+async function locked<T>(file: string, action: () => T): Promise<T> {
+  const lock = `${file}.lock`;
+  for (;;) {
+    try {
+      closeSync(openSync(lock, "wx"));
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST" && !isBusy(error)) throw error;
+    }
+    const since = modifiedAt(lock);
+    if (since !== undefined && Date.now() - since > STALE_LOCK_MS) rmSync(lock, { force: true }); // ein Aufruf ist abgestürzt
+    else await sleep(LOCK_RETRY_MS);
+  }
+  try {
+    return action();
+  } finally {
+    rmSync(lock, { force: true, maxRetries: WRITE_ATTEMPTS, retryDelay: WRITE_RETRY_MS });
+  }
+}
+
+/** Duell: wartet, bis dieser Spieler am Zug ist. null, wenn der Gegner zu lange überlegt. */
+async function waitForTurn(file: string, index: 0 | 1): Promise<PlaySession | null> {
+  const deadline = Date.now() + WAIT_MS;
+  let seen = 0;
+  while (Date.now() < deadline) {
+    const changed = modifiedAt(file) ?? seen;
+    if (changed !== seen) {
+      seen = changed;
+      const recording = await locked(file, () => read(file));
+      if (recording.play?.duel?.[index].until === null) return new PlaySession(recording, index);
+    }
+    await sleep(POLL_MS);
+  }
+  return null;
+}
+
+/** Legt eine neue Partie, ein Labor oder ein Duell an. */
+function create(options: ReadonlyMap<string, string>, file: string): Recording {
+  if (existsSync(file)) throw new InputError(`${file} gibt es schon.`);
+  const from = options.get("from");
+  if (from !== undefined) {
+    if (!options.has("lab")) throw new InputError("--from geht nur mit --lab.");
+    const source = read(from);
+    return branch(source, from, whole(options, "at") ?? source.end.step);
+  }
+  const random = (limit: number): number => Math.floor(Math.random() * limit);
+  const map = whole(options, "map") ?? 1 + random(9999);
+  const ai = whole(options, "ai") ?? random(0x100000000);
+  return options.has("duel") ? newDuel(map, ai) : newRecording(map, ai, options.has("new") ? "match" : "lab");
+}
+
+/** Welcher Spieler ruft auf? Im Duell sagt es --as, gegen Claudy ist Claude immer Spieler 1. */
+function seatOf(recording: Recording, options: ReadonlyMap<string, string>): 0 | 1 {
+  const as = options.get("as");
+  if (!recording.play?.duel) {
+    if (as !== undefined) throw new InputError("--as gibt es nur im Duell.");
+    return 0;
+  }
+  if (as !== "1" && as !== "2") throw new InputError("Im Duell gehört zu jedem Aufruf --as 1 oder --as 2.");
+  return as === "1" ? 0 : 1;
+}
+
+async function main(): Promise<void> {
   const { words, options } = parseArgs(process.argv.slice(2));
   const area = parseArea(options.get("area"));
   const lookIn = whole(options, "look-in") ?? DEFAULT_LOOK_IN;
   const note = options.get("note");
-  const created = options.get("new") ?? options.get("lab");
-  let file: string;
-  let recording: Recording;
-  if (created !== undefined) {
-    if (existsSync(created)) throw new InputError(`${created} gibt es schon.`);
-    file = created;
-    const from = options.get("from");
-    if (from !== undefined) {
-      if (options.has("new")) throw new InputError("--from geht nur mit --lab.");
-      const source = read(from);
-      recording = branch(source, from, whole(options, "at") ?? source.end.step);
-    } else {
-      const random = (limit: number): number => Math.floor(Math.random() * limit);
-      recording = newRecording(whole(options, "map") ?? 1 + random(9999), whole(options, "ai") ?? random(0x100000000), options.has("new") ? "match" : "lab");
-    }
-  } else {
-    const first = words.shift();
-    if (first === undefined) throw new InputError('Aufruf: pls play DATEI ["go 12,40" ...]   oder   pls play --new DATEI');
-    file = first;
-    recording = read(file);
+  const created = options.get("new") ?? options.get("lab") ?? options.get("duel");
+  const file = created ?? words.shift();
+  if (file === undefined) throw new InputError('Aufruf: pls play DATEI ["go 12,40" ...]   oder   pls play --new DATEI');
+
+  if (options.has("duel")) {
+    write(file, create(options, file));
+    console.log(`Duell angelegt. Jede Sitzung ruft auf: pls play ${file} --as 1   beziehungsweise   --as 2`);
+    return;
+  }
+  let session: PlaySession | null = await locked(file, () => {
+    const recording = created === undefined ? read(file) : create(options, file);
+    const loaded = new PlaySession(recording, seatOf(recording, options));
+    if (options.has("resign")) loaded.resign(note);
+    else if (words.length) loaded.run(words, lookIn, note);
+    if (created !== undefined || words.length || options.has("resign")) write(file, recording);
+    return loaded;
+  });
+  if (!session.due) session = await waitForTurn(file, seatOf(session.recording, options));
+  if (!session) {
+    console.log(`Der Gegner überlegt noch. Weiter warten: pls play ${file} --as ${options.get("as")}`);
+    return;
   }
 
-  const session = new PlaySession(recording);
-  if (options.has("resign")) session.resign(note);
-  const results = words.length ? session.run(words, lookIn, note) : [];
-  if (created !== undefined || words.length || options.has("resign")) write(file, recording);
-
-  for (const line of results) console.log(`> ${line}`);
+  for (const line of session.report) console.log(`> ${line}`);
   console.log(session.status().join("\n"));
   const changes = session.changes();
-  const full = options.has("full") || (!area && (!words.length || changes.length > MANY_CHANGES));
+  const full = options.has("full") || (!area && (!session.report.length || changes.length > MANY_CHANGES));
   if (full || area) console.log(textView(session.game, area ?? [1, 1, FIELD.bottom + 1, COLS]).join("\n"));
   if (!full && changes.length) console.log(`Geändert: ${changes.join("  ")}`);
   if (options.has("legend") || created !== undefined) console.log(LEGEND.join("\n"));
 }
 
-try {
-  main();
-} catch (error) {
+main().catch((error: unknown) => {
   if (!(error instanceof InputError)) throw error;
   console.error(error.message);
   process.exitCode = 1;
-}
+});

@@ -1,7 +1,7 @@
 import { SquareWaveSound } from "./audio/sound";
 import { Renderer } from "./render/renderer";
 import { App } from "./ui/app";
-import { debugText } from "./ui/debug";
+import { debugText, filmThoughts } from "./ui/debug";
 import { formatToken, parseToken, tokenLink } from "./game/state-token";
 import { parseRecording, type Recording } from "./ui/recording";
 import { parseFilm } from "./ui/film";
@@ -228,6 +228,25 @@ addEventListener("keydown", (event) => {
 });
 addEventListener("blur", () => app.handleBlur());
 
+// Gedanken der Spieler zu einem Film. Die Zellen bleiben stehen, nur der Text wechselt, damit nichts flackert.
+const thoughts = document.getElementById("film-thoughts") as HTMLTableElement;
+function refreshThoughts(): void {
+  thoughts.hidden = app.film === null;
+  if (!app.film) return;
+  const { names, rows } = filmThoughts(app.film);
+  const body = thoughts.tBodies[0];
+  while (body.rows.length < rows.length) {
+    const row = body.insertRow();
+    for (const _ of names) row.insertCell().append(document.createElement("time"), document.createElement("span"));
+  }
+  names.forEach((name, i) => (thoughts.tHead!.rows[0].cells[i].textContent = name));
+  rows.forEach((row, r) => row.forEach((thought, c) => {
+    const [time, text] = body.rows[r].cells[c].children;
+    time.textContent = thought?.time ?? "";
+    text.textContent = thought?.text ?? "";
+  }));
+}
+
 /** Die Debug-Ansicht wird nur gezeichnet, wenn sie sichtbar ist, und höchstens viermal pro Sekunde. */
 let lastDebug = -Infinity;
 const loop = (timestamp: number): void => {
@@ -235,6 +254,7 @@ const loop = (timestamp: number): void => {
   if (debugOutput && debugPanel && !debugPanel.hidden && timestamp - lastDebug >= 250) {
     lastDebug = timestamp;
     debugOutput.textContent = debugText(app);
+    refreshThoughts();
     refreshTimeline();
     refreshCheck();
     refreshPauseButton();

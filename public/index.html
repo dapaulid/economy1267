@@ -25,6 +25,12 @@ canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
 #jump-text{flex:1;min-width:220px;box-sizing:border-box;padding:5px 8px;background:#111;color:#ddd;border:1px solid #555;font:13px ui-monospace,Consolas,monospace}
 #debug{background:#111;color:#ddd;padding:8px;overflow-x:auto;font:13px/1.35 ui-monospace,Consolas,monospace;margin:8px 0 0}
 h2{font-size:16px;color:#ff5}
+/* Gedanken zu einem Film: feste Spalten und Höhen, sonst springt beim Zuschauen alles darunter */
+#film-thoughts{table-layout:fixed;margin:8px 0 0}
+#film-thoughts th+th{background:#a00}
+#film-thoughts td{height:2.8em;color:#888}
+#film-thoughts tr:first-child td{height:4.2em;color:#fff;font-size:16px}
+#film-thoughts time{display:inline-block;min-width:5ch;color:#aa0;font-variant-numeric:tabular-nums}
 table{border-collapse:collapse;width:100%}
 th,td{border:1px solid #555;padding:5px 9px;text-align:left;vertical-align:top}
 th{background:#00a;color:#fff}
@@ -109,6 +115,10 @@ th{background:#00a;color:#fff}
 <input id=film-file type=file accept=".film" hidden>
 </form>
 <p id=jump-message></p>
+<table id=film-thoughts hidden>
+<thead><tr><th></th><th></th></tr></thead>
+<tbody></tbody>
+</table>
 <div class=output>
 <button id=debug-copy class=icon title="Text kopieren (z.B. für eine Fehlermeldung)" aria-label="Text kopieren">⧉</button>
 <pre id=debug>Kein Spiel gestartet.</pre>

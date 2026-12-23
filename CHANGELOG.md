@@ -11,7 +11,8 @@ Was sich für Spieler und Mitentwickler ändert. Die oberste Überschrift ist da
 - Claudy holt liegendes Gold sofort, auch mitten im Hausbau. Vorher liess er es kurz vor dem Sieg liegen
 - `pls simulate --claudy N --after 300` misst auf frischen Spielfeldern (Gegenprobe)
 - **Filme:** `pls film` macht aus einer Aufzeichnung einen Film, den die Debug-Ansicht abspielt ("Film laden"), mit Zeitstrahl und Tempo-Knöpfen. Er läuft auch, wenn sich Claudy inzwischen geändert hat
-- `pls play`: Claude kann selber gegen Claudy spielen, Aufruf für Aufruf (`docs/play.md`)
+- Zu einem Film zeigt eine Tabelle, was beide Spieler gerade denken, auch Claudy
+- `pls play`: Claude kann selber gegen Claudy spielen, Aufruf für Aufruf (`docs/play.md`), oder im Duell gegen einen anderen Claude (`--duel`)
 - `pls simulate --map N --timeline` zeigt die Absichten jedes Spielers als Phasen, `pls simulate --claudy N --sites` Claudys Weltwunder-Fundamente in den Partien, die er nicht gewinnt
 - `pls simulate --map N` zeigt eine Tabelle der Weltwunder-Fundamente (gelegt, gelieferte Waren, Sekunden je Ware, Ende)
 

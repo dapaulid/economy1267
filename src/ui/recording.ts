@@ -61,8 +61,24 @@ export interface PlayInfo {
   resigned: boolean;
   /** Angefangene und noch wartende Befehle. `continue` macht damit weiter. */
   queue: PlayCommand[];
-  /** Pro Aufruf: ab welchem Schritt, welche Eingabe, was daraus wurde und was Claude dabei dachte. */
-  log: { step: number; input: string; result: string; note?: string }[];
+  /** Pro Aufruf: ab welchem Schritt, welche Eingabe, was daraus wurde und was Claude dabei dachte. Duell: und wer (0 oder 1). */
+  log: { step: number; input: string; result: string; note?: string; player?: 0 | 1 }[];
+  /** Nur im Duell Claude gegen Claude: der Stand beider Spieler (dann bleibt `queue` leer). */
+  duel?: [PlaySeat, PlaySeat];
+}
+
+/** Ein Platz am Spielbrett: was dieser Spieler zuletzt entschieden hat und was seither geschah. */
+export interface PlaySeat {
+  /** Angefangene und noch wartende Befehle. */
+  queue: PlayCommand[];
+  /** Spätestens bei diesem Schritt will er wieder hinschauen. null: Er ist am Zug, das Spiel wartet auf ihn. */
+  until: number | null;
+  /** Was seine letzten Befehle ergaben. */
+  report: string[];
+  /** Das Spielfeld bei seinem letzten Blick, ein Zeichen pro Feld (für "Geändert"). */
+  seen: string;
+  /** Sein laufender Eintrag in `log` (-1: noch keiner). */
+  entry: number;
 }
 
 /** Zeichnet eine Partie auf, solange sie läuft. Die App meldet jeden Schritt und jede Taste. */

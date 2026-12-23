@@ -23,7 +23,8 @@ import * as P from "../src/ai/predicates";
 import { newMatch } from "./harness";
 import { VGA, screenToPng } from "./png";
 import { isTrap } from "../src/ai/traps";
-import { MOVE_TICKS, PlaySession, branch, newRecording } from "./play-session";
+import { MOVE_TICKS } from "./play-hand";
+import { PlaySession, branch, newDuel, newRecording } from "./play-session";
 import { textView } from "./text-view";
 import { FilmPlayer, FilmWriter, parseFilm, type Film } from "../src/ui/film";
 import { APP_VERSION, GAME_VERSION, versionHint } from "../src/version";
@@ -576,6 +577,54 @@ console.log("\nClaude spielt selber (pls play)");
   check("Ausgabe verrät weder Diamanten noch unbekannte Adern noch Claudys Absicht", output === seen() && intent !== "" && !output.includes(intent));
 }
 
+// ---- Duell Claude gegen Claude (pls play --duel) --------------------------------------------------
+console.log("\nDuell Claude gegen Claude");
+{
+  const reload = (r: Recording): Recording => JSON.parse(JSON.stringify(r)) as Recording;
+  // Spieler 2 ist auf Spielfeld 7 anfangs eingeschlossen, darum bleiben seine Ziele in der Ecke unten rechts.
+  // Wie zwei Sitzungen: Jeder lädt die Datei, wenn er am Zug ist, und entscheidet dann. `eager` ruft jeweils zuerst auf
+  const plans = [["work 4,12", "go 4,12", "go 10,10", "drop", "wait 300"], ["go 18,70", "keys DRR", "go 16,79", "wait 300"]];
+  const lookIns = [7, 12];
+  const duel = (eager: 0 | 1): Recording => {
+    let file = newDuel(7, 5);
+    const started = [false, false];
+    for (let calls = 0; calls < 60; calls++) {
+      const order = [eager, 1 - eager] as (0 | 1)[];
+      const index = order.find((i) => file.play!.duel![i].until === null)!;
+      const session = new PlaySession(reload(file), index);
+      const resume = started[index] && file.play!.duel![index].queue.length > 0;
+      session.run(resume ? ["continue"] : started[index] ? ["wait 9"] : plans[index], lookIns[index], `Gedanke ${index}`);
+      started[index] = true;
+      file = session.recording;
+    }
+    return file;
+  };
+  const [one, two] = [duel(0), duel(1)];
+  // Der letzte Aufruf kann verschieden weit reichen, darum die Tasten bis zum früheren Ende
+  const until = Math.min(one.end.step, two.end.step);
+  const keysOf = (r: Recording): string => r.keys.filter(([step]) => step < until).join();
+  check("wer zuerst antwortet, spielt keine Rolle", until > 1000 && keysOf(one) === keysOf(two));
+  const replay = new Replay(reload(one), new NullSound());
+  replay.runToEnd();
+  const moved = replay.game.world.players;
+  check("die Datei lässt sich nachspielen, beide Figuren sind gelaufen", replay.endMatches && one.keys.some(([, k]) => k === "ArrowLeft" || k === "ArrowDown") && one.keys.some(([, k]) => k === "KeyS") && moved[1].row === 16 && moved[1].col === 79);
+
+  const waiting = new PlaySession(newDuel(7, 5), 0);
+  waiting.run(["go 10,10"], 14, "geheimer Plan");
+  let refused = false;
+  try {
+    waiting.run(["go 10,11"], 14);
+  } catch {
+    refused = true;
+  }
+  check("das Spiel wartet, bis beide entschieden haben", !waiting.due && waiting.game.ticks === 0 && refused);
+  const rival = new PlaySession(reload(waiting.recording), 1);
+  const shown = [...rival.status(), ...rival.report, ...rival.changes()].join("\n");
+  check("der Gegner sieht weder Befehle noch Gedanken", rival.due && !shown.includes("10,10") && !shown.includes("geheimer Plan"));
+  rival.resign();
+  check("Aufgeben beendet das Duell für beide", new PlaySession(reload(rival.recording), 0).over && new PlaySession(reload(rival.recording), 0).due && rival.status()[0].includes("Spieler 2 hat aufgegeben"));
+}
+
 // ---- Filme (pls film, src/ui/film.ts) -------------------------------------------------------------
 console.log("\nFilm");
 {
@@ -594,7 +643,7 @@ console.log("\nFilm");
     writer.capture(game.ticks, game.world.screen);
     truth.push(snapshot(game.world.screen));
   }
-  const film: Film = { v: 1, type: "film", map: 3, ai: 1, names: ["A", "B"], winner: 0, steps: 6000, notes: [{ step: 100, input: "wait 1", result: "Zeit um" }], frames: writer.frames };
+  const film: Film = { v: 1, type: "film", map: 3, ai: 1, names: ["A", "B"], winner: 0, steps: 6000, notes: [{ step: 50, note: "alt, ohne Spieler" }, { step: 100, player: 1, note: "rot" }, { step: 120 }], frames: writer.frames };
   const read = parseFilm(JSON.stringify(film));
   const player = new FilmPlayer(film);
   const matches = (step: number): boolean => {
@@ -603,7 +652,8 @@ console.log("\nFilm");
     return snapshot(player.screen) === truth[step];
   };
   check("Film zeigt vorwärts, rückwärts und beim Springen dasselbe Bild wie die Partie", read.ok && [0, 1, 500, 499, 5999, 3, 2500, 0, 4000].every(matches));
-  check("Notizen erscheinen erst ab ihrer Stelle", player.recentNotes(4).length === 1 && (player.seek(1980), player.recentNotes(4).length === 0));
+  const thoughts = (): string => ([0, 1] as const).map((i) => player.recentNotes(i, 3).map((n) => n.note).join()).join("|");
+  check("Gedanken stehen beim richtigen Spieler und erst ab ihrer Stelle", thoughts() === "alt, ohne Spieler|rot" && (player.seek(1980), thoughts() === "alt, ohne Spieler|") && (player.seek(980), thoughts() === "|"));
   check("abgeschnittener Film und Aufzeichnung werden abgelehnt", !parseFilm(JSON.stringify({ ...film, frames: film.frames.slice(0, -1) })).ok && !parseFilm('{"type":"recording"}').ok);
 
   const app = mkApp();

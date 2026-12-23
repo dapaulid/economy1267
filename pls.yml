@@ -41,7 +41,7 @@ tasks:
     output: live
 
   play:
-    desc: Claude spielt selber gegen Claudy (siehe docs/play.md)
+    desc: Claude spielt selber gegen Claudy oder einen anderen Claude (siehe docs/play.md)
     run: 'node scripts/run-ts.mjs scripts/play.ts'
     output: live
 

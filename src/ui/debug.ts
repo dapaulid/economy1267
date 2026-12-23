@@ -20,21 +20,34 @@ function clock(ms: number): string {
   return `${Math.floor(tenths / 600)}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
 }
 
-/** So viele der letzten Gedanken stehen unter einem Film. */
-const FILM_NOTES = 4;
+/** So viele Gedanken pro Spieler zeigt die Tabelle zu einem Film. Mehr liest beim Zuschauen niemand. */
+const FILM_THOUGHTS = 3;
 
-/** Zu einem Film: wer spielt, und bei Partien von `pls play`, was Claude dabei dachte. */
+/** Die Tabelle zu einem Film: ein Spieler pro Spalte, zuoberst was er gerade denkt, darunter was er vorher dachte. */
+export interface ThoughtTable {
+  names: readonly [string, string];
+  /** Zeilen mit je einer Zelle pro Spieler, null: (noch) kein Gedanke. */
+  rows: ({ time: string; text: string } | null)[][];
+}
+
+export function filmThoughts(player: FilmPlayer): ThoughtTable {
+  const recent = ([0, 1] as const).map((i) => player.recentNotes(i, FILM_THOUGHTS));
+  const minutes = (ms: number): string => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+  const [one, two] = player.film.names.map((name) => name.replace("COMPUTER: ", ""));
+  return {
+    names: [one, two],
+    rows: Array.from({ length: FILM_THOUGHTS }, (_, row) =>
+      recent.map((notes) => (notes[row] ? { time: minutes(notes[row].step * TIMING.STEP), text: notes[row].note! } : null))),
+  };
+}
+
+/** Zu einem Film: wer spielt. Die Gedanken stehen in einer eigenen Tabelle (`filmThoughts`). */
 function filmText(player: FilmPlayer, speed: number): string {
   const { film } = player;
-  const lines = [
+  return [
     `Film: ${film.names[0]} (blau) gegen ${film.names[1]} (rot)   Spielfeld: ${film.map}   Version: ${film.game ?? "vor 1.0"}`,
     `Spielzeit: ${clock(player.time)} von ${clock(player.length)}   Tempo: ×${speed}`,
-  ];
-  if (film.notes.length) lines.push("", "Gedanken (neueste zuoberst):");
-  for (const { step, input, result, note } of player.recentNotes(FILM_NOTES)) {
-    lines.push(`${clock(step * TIMING.STEP).padStart(7)}  ${note ?? "-"}`, `         ${input}`, `         → ${result}`);
-  }
-  return lines.join("\n");
+  ].join("\n");
 }
 
 /**
