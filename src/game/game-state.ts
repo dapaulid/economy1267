@@ -124,6 +124,8 @@ export interface WonderState {
   gates: GatePos[];
   row: number;
   col: number;
+  /** So viele Gäste sind satt (Würste). */
+  sausages: number;
   gold: number;
   /** Diamant im Dach? */
   diamond: boolean;
@@ -185,6 +187,7 @@ export function saveGame(game: Game): GameState {
       gates: w.gates.map((g) => ({ ...g })),
       row: w.row,
       col: w.col,
+      sausages: w.sausages,
       gold: w.gold,
       diamond: w.diamond,
       intact: w.intact,
@@ -322,7 +325,8 @@ export function loadGame(state: GameState, sound: Sound): Game {
   world.wonders.length = 0;
   for (const saved of state.wonders) {
     const wonder = new Wonder(world.players[saved.owner], saved.gates.map((g) => ({ ...g })), saved.row, saved.col);
-    wonder.gold = saved.gold; // die Goldplätze stehen schon auf dem gespeicherten Bildschirm
+    wonder.sausages = saved.sausages; // Gäste und Goldplätze stehen schon auf dem gespeicherten Bildschirm
+    wonder.gold = saved.gold;
     wonder.diamond = saved.diamond;
     wonder.intact = saved.intact;
     world.wonders.push(wonder);

@@ -14,7 +14,7 @@ const STOCK_LIMIT = 8;
  * Der Arbeiter. Er tut, was seinen Spieler am meisten entlastet:
  *
  * 1. Förster (so viele wie Förstereien): Wasser holen und Setzlinge pflanzen.
- * 2. Steht das eigene Weltwunder: Gold schürfen und hineinbringen.
+ * 2. Braucht das eigene Weltwunder noch Gold: schürfen und hineinbringen. Würste bringt nur der Spieler.
  * 3. Gibt es eine Baustelle, Material dorthin liefern.
  * 4. Sucht der Spieler einen Bauplatz, dort Bäume, Fels und liegende Waren wegräumen.
  * 5. Sonst einen kleinen Vorrat an Holz und Stein anlegen.
@@ -42,9 +42,9 @@ export class WorkerBrain extends AiBrain {
       this.intent = "Förster: Wald pflanzen";
       return;
     }
-    // Steht das Weltwunder, zählt nur noch Gold: schürfen und hineinbringen (Danis Wunsch, docs/wonder-diamonds.md)
+    // Solange dem Weltwunder Gold fehlt, zählt nur das: schürfen und hineinbringen (Danis Wunsch, docs/wonder-diamonds.md)
     const wonder = world.wonderOf(owner);
-    if (wonder && chores.hasWorkshop()) {
+    if (wonder?.needsGold && chores.hasWorkshop()) {
       const keep = worker.item === "Gold" || worker.item === "Holz" || worker.item === "Eisen" || isPick(worker.item) || (worker.item === "Diamant" && !wonder.diamond);
       if (worker.item && !keep) {
         this.intent = "Last ablegen (fürs Gold)";

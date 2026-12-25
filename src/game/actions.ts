@@ -30,7 +30,7 @@ export class Actions {
   /**
    * Ein Schritt in Richtung (dr, dc). Die Figur dreht sich immer zuerst.
    * Das Feld davor kann frei sein (laufen), ein Gegenstand (aufheben, wenn die Hände
-   * leer sind), ein eigenes Tor (durchgehen, Gold ins Weltwunder), ein aufgebrochenes Tor des Gegners
+   * leer sind), ein eigenes Tor (durchgehen, Wurst oder Gold ins Weltwunder), ein aufgebrochenes Tor des Gegners
    * (Gold klauen) oder ein Eingang (Gebäude benutzen).
    */
   move(unit: Unit, dr: number, dc: number): void {
@@ -57,17 +57,13 @@ export class Actions {
       if (item) unit.item = item;
       this.stepTo(unit, row, col, null);
     } else if (Tiles.isGateOf(cell, unit.color)) {
-      // Mit Gold ins eigene Weltwunder: Es füllt einen Goldplatz. Ein Diamant füllt das Dach (nur einer).
-      // Sonst durchgehen und das Tor merken.
-      if (wonder && !wonder.complete && this.exchange(unit, "Gold", null)) {
-        wonder.addGold();
+      // Ins eigene Weltwunder: Eine Wurst macht einen Gast satt, Gold füllt einen Platz im Dach, ein Diamant
+      // das ganze Dach. Ist dafür kein Platz mehr, durchgehen und das Tor merken.
+      const brought = unit.item;
+      if (wonder && brought && wonder.accepts(brought) && this.exchange(unit, brought, null)) {
+        wonder.add(brought);
         wonder.paint(this.world.screen);
-        return;
-      }
-      if (wonder && !wonder.diamond && this.exchange(unit, "Diamant", null)) {
-        wonder.addDiamond();
-        wonder.paint(this.world.screen);
-        for (let i = 0; i < 6; i++) this.world.sound.beep(800 + i * 200, 0.06, i * 0.07);
+        if (brought === "Diamant") for (let i = 0; i < 6; i++) this.world.sound.beep(800 + i * 200, 0.06, i * 0.07);
         return;
       }
       this.stepTo(unit, row, col, cell);

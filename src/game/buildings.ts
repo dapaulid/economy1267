@@ -131,7 +131,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
     ],
   },
   { // Weltwunder: Ziel des Spiels. Säulen mit Stufen und rotem Dach (Entwurf mit Dani, docs/wonder-diamonds.md).
-    // Die Goldplätze (braune Rauten, wenn leer) stehen in `GOLD_SLOTS` (wonder.ts) und zeichnet `Wonder.paint`.
+    // Gäste und Goldplätze stehen in `GUEST_SLOTS` und `GOLD_SLOTS` (wonder.ts), `Wonder.paint` zeichnet sie.
     // Volle Blöcke nie auf grünem Grund, sonst hielte das Spiel sie für Fels (die roten ▄ am Dachrand wie bei der Burg).
     name: "Weltwunder", wood: 10, stone: 10, iron: 2, door: null, extraCells: [], gates: [-2, 2],
     area: { top: -5, bottom: -1, left: -4, right: 4 },

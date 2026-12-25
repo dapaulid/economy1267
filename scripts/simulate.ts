@@ -194,7 +194,7 @@ function goldReport(game: Game): void {
     console.log(`  ${"min".padStart(3)}  │ ${players.map(() => group(columns)).join(" │ ")}`);
     console.log(`  ${"─".repeat(5)}┼${players.map(() => "─".repeat(groupWidth + 2)).join("┼")}`);
   };
-  console.log("Schürfen je Minute (Schläge auf braune Berge, Spieler mit Arbeitern; Wunder = Gold, Diamant zählt 6):");
+  console.log("Schürfen je Minute (Schläge auf braune Berge, Spieler mit Arbeitern; Wunder = gefüllte Plätze von 10, Würste und Gold, Diamant zählt 6):");
   values.forEach((_v, minute) => {
     if (minute % 10 === 0) header();
     console.log(`  ${String(minute + 1).padStart(3)}  │ ${players.map((p) => group(cells(p.index, minute))).join(" │ ")}`);
@@ -314,7 +314,7 @@ interface Result {
 /** Eine Zeile zum Stand einer Partie: Weltwunder (Gold, Tore) und die Absicht der Spieler. */
 function note(game: Game): string {
   const { world } = game;
-  const wonders = world.wonders.map((w) => `Wunder ${w.owner.index + 1}: ${w.intact ? "heil" : "Tor kaputt"}, ${w.value} Gold${w.diamond ? " mit Diamant" : ""}`);
+  const wonders = world.wonders.map((w) => `Wunder ${w.owner.index + 1}: ${w.intact ? "heil" : "Tor kaputt"}, ${w.progress}`);
   const intents = world.players.map((p) => `${p.index + 1}: ${p.brain?.intent ?? "-"}`);
   return `${wonders.join("; ") || "kein Weltwunder"} | ${intents.join(" | ")}`;
 }

@@ -26,7 +26,7 @@ Diese Datei wird bei jeder Anfrage mitgeladen, darum stehen hier nur Regeln und 
 | selber spielen, Duelle | `docs/play.md` |
 | Balancing messen, Ideen dazu | `docs/balancing.md` |
 | Weltwunder und Diamanten (2.0), Tore für alle Gebäude (3.0, geplant) | `docs/wonder-diamonds.md`, `docs/gates.md` |
-| neue Siegbedingung mit Würsten und Gold (Richtfest, Entwurf) | `docs/wonder-feast.md` |
+| Siegbedingung mit Würsten und Gold (Richtfest, für 3.0) | `docs/wonder-feast.md` |
 | Version, Changelog, Release | `docs/versioning.md` |
 | interessante Stellen als Token (`pls test` prüft ihr `chk`) | `docs/tokens.md` |
 
@@ -84,7 +84,7 @@ Details stehen in `README.md`. Die wichtigsten Regeln:
 * Kette: Wasser → Acker (3× giessen) → Weizen → Schweinestall (ab 4 Schweinen im Gehege kommt eines heraus) → Schwein → Metzgerei → Wurst → Haus → Arbeiter. Wasser → Försterei → Setzling → nach 30 s Baum.
 * Werkstatt: Holz → Picke (ein Schlag), Eisen → Eisen-Picke (bricht mit 1 zu 5), Diamant → Diamant-Picke. Schmiede: Eisen → Brechstange, Diamant → Diamant-Brechstange.
 * Jeder braune Berg enthält Eisen oder Gold, unsichtbar, bis jemand Metall herausschlägt. Jeder Schlag gibt zu 50 % Stein. Zwei Diamanten pro Karte sind darin versteckt.
-* **Wer 10 Gold ins eigene Weltwunder bringt, gewinnt** (ein Diamant im Dach zählt 6). Es hat zwei Tore. Die Brechstange bricht nur Tore auf (keine Fundamente), dann lässt sich dort Gold klauen; der Besitzer repariert mit einem Eisen.
+* **Wer 4 Würste (Gäste) und 6 Gold (Dach) ins eigene Weltwunder bringt, gewinnt** (ein Diamant füllt das ganze Dach; Würste lassen sich nicht klauen). Es hat zwei Tore. Die Brechstange bricht nur Tore auf (keine Fundamente), dann lässt sich dort Gold klauen; der Besitzer repariert mit einem Eisen.
 * **Einmauern bleibt ein Spielelement** (Entscheid Dani): Wer trägt und kein freies Feld hat, sitzt fest. Keine Regel "Last wegwerfen" einführen.
 * Computer-Charaktere: Boomer (viele Häuser), Baumeister (ein Haus), Räuber (bricht Tore auf). **Claudy** ist Claudes eigener Computerspieler (`ai/claudy-brain.ts`), unabhängig von den anderen, ohne Spicken, Ziel mindestens 90 % der entschiedenen Partien.
 

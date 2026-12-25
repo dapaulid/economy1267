@@ -81,7 +81,7 @@ export class Chores {
   }
 
   /**
-   * Ein Schritt fürs eigene Weltwunder: Gold (oder einen Diamanten, solange keiner drin ist) durch ein heiles
+   * Ein Schritt fürs Dach des eigenen Weltwunders (solange es Gold braucht): Gold (oder einen Diamanten, solange keiner drin ist) durch ein heiles
    * Tor hineinbringen, sonst Gold besorgen (`fetchMetal`). Gibt false zurück, wenn es nichts zu tun gibt.
    */
   bringGold(unit: Unit, wonder: Wonder): boolean {

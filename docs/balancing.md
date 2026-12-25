@@ -45,6 +45,8 @@ Wie wir zu 2.0 kamen, steht in `docs/wonder-diamonds.md` (Teil 5).
 
 **Brechstange nur gegen Tore** (Entscheid Dani, 20.12.2026): Bis dahin zerstörte ein Schlag mit der Brechstange ein gegnerisches Fundament (das Material blieb liegen). Gegen Claudy entstand daraus ein Kreislauf: Der Räuber zerstörte Claudys Fundament, Claudy zerstörte das des Räubers, jeder legte neu, bis das Eisen der Karte in Brechstangen aufgebraucht war (Feld 20: 22 Weltwunder-Fundamente in 30 Minuten, keines bekam je ein Eisen). 111 von 195 Partien Claudy gegen Räuber blieben offen. Für Dani "eine blöde, langweilige, mühsame Mechanik". Im Original (`ECONOMY.BAS`, `CASE 8`) bricht die Brechstange nur Tore auf, das Zerstören von Fundamenten hatte ein früherer Claude für den Räuber erfunden. Folgen: Der Räuber verliert keine Zeit mehr mit Überfällen und wird vom schwächsten zum stärksten Charakter. Claudy: 467 / 117 / 16 statt 429 / 50 / 121 (300 Spielfelder), gegen den Räuber 164 / 23 / 8 statt 81 / 3 / 111. Als Nächstes geplant: Tore an allen Gebäuden (mit Eisen gesetzt, mit der Brechstange aufgebrochen), damit die Brechstange wieder mehr Ziele hat.
 
+**Richtfest** (25.12.2026, 4 Würste und 6 Gold statt 10 Gold): 2 ohne Sieger, 39 / 26 / 33, Sieg im Mittel nach 14,7 min. Tabellen und Alleingang gegen Arbeiter in `docs/wonder-feast.md`.
+
 ## Engpässe, die wir kennen
 
 * **Holz:** Eine Holz-Picke hält einen Schlag, jeder zweite Schlag in einen Erzberg bringt das Metall. Ein Gold kostet so 2 Holz. Die Eisen-Picke (bricht mit 1 zu 5) senkt das auf etwa 0,8 Holz. Ohne sie standen am Ende keine Bäume mehr, aber noch über 30 Goldfelder im Berg.

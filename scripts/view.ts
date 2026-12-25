@@ -160,7 +160,7 @@ function describe(game: Game): string[] {
   for (const wonder of world.wonders) {
     const gate = (cell: Cell | undefined): string => (!cell || cell.ch !== Glyph.GATE ? "kaputt" : Tiles.isDiamondGate(cell) ? "Diamant" : "heil");
     const gates = wonder.gates.map((g) => `${g.row},${g.col} ${gate(world.screen.get(g.row, g.col))}`).join(", ");
-    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: Tore ${gates}; ${wonder.value} Gold${wonder.diamond ? " (Diamant im Dach)" : ""}`);
+    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: Tore ${gates}; ${wonder.progress}`);
   }
   const hidden = [...world.diamonds].map((key) => `${Math.floor(key / 100)},${key % 100}`);
   lines.push(`Versteckte Diamanten: ${hidden.join(", ") || "keine mehr"} (nur zum Nachsehen, die KI kennt sie nicht)`);

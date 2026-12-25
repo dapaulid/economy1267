@@ -57,7 +57,7 @@ Die 37 Niederlagen in `--claudy 100 --details` hatten zwei Muster: Claudy sucht 
 | dazu reparieren erst, wenn beide Tore kaputt sind | 473 / 113 / 14 | 76 % | 78 % | 88 % |
 | dazu 2 Häuser nach dem Weltwunder | 479 / 103 / 18 | 77 % | 81 % | 89 % |
 | dazu 3 Häuser | 456 / 127 / 17 | 69 % | 79 % | 87 % |
-| **übernommen: nur 2 Häuser** (`HOUSES_AFTER_WONDER`) | 477 / 107 / 16 | 76 % | 80 % | 90 % |
+| **übernommen: nur 2 Häuser** (`HOUSES_AFTER_WONDER`; seit dem Richtfest 1, `docs/wonder-feast.md`) | 477 / 107 / 16 | 76 % | 80 % | 90 % |
 
 Der Angriff aufs Tor nützt also weiterhin (ohne ihn 27 Siege weniger), die Schwelle und die Reparatur ändern nichts Messbares. Zwei Häuser statt einem sind etwa 10 Siege besser, nahe an der Zufallsgrenze. Verworfen: die Schwelle "bis 2 Gold zurück" und "reparieren erst bei zwei kaputten Toren" (kein Unterschied, also die einfachere alte Regel), 3 Häuser (schlechter).
 

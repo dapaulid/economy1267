@@ -7,7 +7,7 @@ import { inflateSync } from "node:zlib";
 import { NullSound } from "../src/audio/sound";
 import { Color, Glyph } from "../src/core/charset";
 import { B, BUILDINGS } from "../src/game/buildings";
-import { GOLD_SLOTS, ROOF_FROM, WONDER_GOLD } from "../src/game/wonder";
+import { GOLD_SLOTS, GUEST_SLOTS, WONDER_GOLD, WONDER_SAUSAGES } from "../src/game/wonder";
 import { Worker, type Unit } from "../src/game/units";
 import { Placement } from "../src/game/placement";
 import { ITEMS, Tiles, type ItemName } from "../src/game/tiles";
@@ -71,9 +71,9 @@ for (const building of BUILDINGS) {
   check(`${building.name}: kein Teil sieht aus wie Fels, Baum oder Gegenstand${lookalikes.length ? ": " + lookalikes.join(" ") : ""}`, lookalikes.length === 0);
 }
 
-// ---- Weltwunder: Gold einbringen ---------------------------------------------------------------
-// Ein Weltwunder bauen, Gold durch das Tor bringen: Der Goldplatz wird gelb, er sieht nicht aus wie liegendes
-// Gold, und mit dem zehnten Gold gewinnt der Besitzer.
+// ---- Weltwunder: Würste und Gold einbringen ---------------------------------------------------------------
+// Ein Weltwunder bauen, Gold und Würste durch das Tor bringen: Der Goldplatz wird gelb, der Gast satt. Kein Platz
+// sieht aus wie eine liegende Ware, und mit 4 Würsten und 6 Gold gewinnt der Besitzer.
 {
   const game = newMatch(1);
   const { world, builder, placement, actions } = game;
@@ -85,7 +85,9 @@ for (const building of BUILDINGS) {
   builder.finish(me);
   const wonder = world.wonderOf(me)!;
   const slotLooks = GOLD_SLOTS.map(([dr, dc]) => world.screen.get(wonder.row + dr, wonder.col + dc)!);
-  check("Weltwunder: 10 leere Goldplätze, keiner sieht aus wie liegendes Gold", slotLooks.length === WONDER_GOLD && slotLooks.every((c) => c.fg === Color.BROWN && Tiles.itemAt(c) === undefined));
+  check("Weltwunder: 6 leere Goldplätze, keiner sieht aus wie liegendes Gold", slotLooks.length === 6 && slotLooks.every((c) => c.fg === Color.BROWN && Tiles.itemAt(c) === undefined));
+  const guest = (i: number) => world.screen.get(wonder.row + GUEST_SLOTS[i]![0], wonder.col + GUEST_SLOTS[i]![1])!;
+  check("Weltwunder: 4 hungrige Gäste (hohl, grau)", GUEST_SLOTS.length === 4 && GUEST_SLOTS.every((_, i) => guest(i).ch === Glyph.HAPPY_FACE && guest(i).fg === Color.DARK_GRAY));
   // Unter das linke Tor stellen und mit Gold hineinlaufen
   const gate = wonder.gates[0];
   [me.row, me.col] = [gate.row + 1, gate.col];
@@ -97,11 +99,30 @@ for (const building of BUILDINGS) {
   actions.move(me, -1, 0);
   check("Weltwunder: mit anderem Material geht man ins Tor, es zählt nicht", wonder.gold === 1 && me.row === gate.row);
   actions.move(me, 1, 0); // wieder hinaus, das Tor ist danach wieder da
+  me.item = "Wurst";
+  actions.move(me, -1, 0);
+  check("Weltwunder: eine Wurst macht einen Gast satt (voll, braun), sieht nicht aus wie eine Ware", wonder.sausages === 1 && wonder.gold === 1 && me.item === null && guest(0).ch === Glyph.SMILEY && guest(0).fg === Color.BROWN && Tiles.itemAt(guest(0)) === undefined && guest(1).ch === Glyph.HAPPY_FACE);
   wonder.gold = WONDER_GOLD - 1;
   me.item = "Gold";
   actions.move(me, -1, 0);
+  me.item = "Gold";
+  actions.move(me, -1, 0);
+  const goldRefused = me.item === "Gold" && me.row === gate.row && wonder.gold === WONDER_GOLD;
+  actions.move(me, 1, 0);
+  check("Weltwunder: volles Dach nimmt kein Gold mehr und gewinnt allein nicht", goldRefused && !wonder.complete);
+  wonder.sausages = WONDER_SAUSAGES;
+  wonder.gold = 0;
+  me.item = "Wurst";
+  actions.move(me, -1, 0);
+  const sausageRefused = me.item === "Wurst" && me.row === gate.row && wonder.sausages === WONDER_SAUSAGES;
+  actions.move(me, 1, 0);
+  check("Weltwunder: satte Gäste nehmen keine Wurst mehr und gewinnen allein nicht", sausageRefused && !wonder.complete);
+  wonder.sausages = WONDER_SAUSAGES - 1;
+  wonder.gold = WONDER_GOLD;
+  me.item = "Wurst";
+  actions.move(me, -1, 0);
   game.update(20);
-  check("Weltwunder: das zehnte Gold gewinnt", wonder.gold === WONDER_GOLD && game.winner === me);
+  check("Weltwunder: 4 Würste und 6 Gold gewinnen", wonder.complete && game.winner === me);
 }
 
 // ---- Weltwunder: Gold klauen ---------------------------------------------------------------------
@@ -118,6 +139,7 @@ for (const building of BUILDINGS) {
   builder.finish(owner);
   const wonder = world.wonderOf(owner)!;
   wonder.gold = 3;
+  wonder.sausages = 2;
   wonder.paint(world.screen);
   const gate = wonder.gates[0];
   const below = (unit: Unit): void => {
@@ -133,6 +155,11 @@ for (const building of BUILDINGS) {
   check("Klauen: der Spieler holt das zuletzt eingebrachte Gold, der Platz wird wieder braun", wonder.gold === 2 && thief.item === "Gold" && third.fg === Color.BROWN && thief.row === gate.row + 1);
   actions.move(thief, -1, 0);
   check("Klauen: mit vollen Händen geht es nicht", wonder.gold === 2);
+  wonder.gold = 0;
+  thief.item = null;
+  actions.move(thief, -1, 0);
+  check("Klauen: ohne Gold im Dach gibt es nichts, die Würste sind gegessen", wonder.sausages === 2 && thief.item === null);
+  wonder.gold = 2;
   thief.row = 1; // aus dem Weg
   const worker = new Worker(thief, gate.row + 1, gate.col);
   actions.move(worker, -1, 0);
@@ -214,20 +241,16 @@ for (const building of BUILDINGS) {
   check("Diamanten: Diamant-Tor (weiss, Kreis in Spielerfarbe), weder Diamant-Brechstange noch Brechstange brechen es auf", Tiles.isDiamondGate(diamondGate) && Tiles.isGateOf(diamondGate, owner.color) && !Tiles.isGateOf(diamondGate, thief.color) && held() === "Brechstange");
   thief.row = 1;
 
-  // Diamant ins Weltwunder: das ganze Dach weiss, zählt wie 6 Gold, Gold im Dach verschwindet
+  // Diamant ins Weltwunder: das ganze Dach weiss, zählt wie 6 Gold, Gold im Dach verschwindet, die Gäste bleiben
   wonder.gold = 5;
+  wonder.sausages = 2;
   wonder.paint(world.screen);
   [owner.row, owner.col] = [right.row + 1, right.col];
   owner.item = "Diamant";
   actions.move(owner, -1, 0);
-  const roofWhite = GOLD_SLOTS.every((_, i) => i < ROOF_FROM || slot(i).fg === Color.WHITE);
-  check("Diamanten: im Weltwunder ist das Dach weiss, Gold im Dach verschwindet (5 Gold + Diamant = 4 + 6)", wonder.diamond && wonder.gold === ROOF_FROM && wonder.value === WONDER_GOLD && roofWhite && owner.item === null);
-  // Von vorn mit 2 Gold: Diamant dazu, ein zweiter Diamant zählt nicht, Klauen nimmt nur Gold, 2 Gold mehr gewinnen
-  wonder.diamond = false;
-  wonder.gold = 2;
-  wonder.paint(world.screen);
-  owner.item = "Diamant";
-  actions.move(owner, -1, 0);
+  const roofWhite = GOLD_SLOTS.every((_, i) => slot(i).fg === Color.WHITE);
+  check("Diamanten: im Weltwunder ist das Dach weiss, das Gold verschwindet (2 Würste + Diamant = 2 + 6)", wonder.diamond && wonder.gold === 0 && wonder.sausages === 2 && wonder.value === 2 + WONDER_GOLD && !wonder.needsGold && roofWhite && owner.item === null);
+  // Ein zweiter Diamant zählt nicht, klauen lässt sich nichts, 2 Würste mehr gewinnen
   owner.item = "Diamant";
   actions.move(owner, -1, 0);
   const second = owner.item === "Diamant" && owner.row === right.row; // ging ins Tor, statt einzuwerfen
@@ -239,16 +262,16 @@ for (const building of BUILDINGS) {
   thief.item = null;
   actions.move(thief, -1, 0);
   actions.move(thief, 0, 0);
-  check("Diamanten: Diamant + 2 Gold = 8, ein zweiter Diamant zählt nicht, Klauen nimmt nur Gold", second && wonder.diamond && wonder.gold === 1 && thief.item === "Gold" && slot(ROOF_FROM).fg === Color.WHITE);
+  check("Diamanten: ein zweiter Diamant zählt nicht, und Klauen geht nicht", second && wonder.diamond && wonder.value === 2 + WONDER_GOLD && thief.item === null && slot(0).fg === Color.WHITE);
   thief.row = 1;
   world.screen.put(right.row, right.col, Glyph.GATE, owner.color, Color.GREEN);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     [owner.row, owner.col] = [right.row + 1, right.col];
-    owner.item = "Gold";
+    owner.item = "Wurst";
     actions.move(owner, -1, 0);
   }
   game.update(20);
-  check("Diamanten: Diamant und 4 Gold gewinnen", wonder.gold === ROOF_FROM && wonder.complete && game.winner === owner);
+  check("Diamanten: Diamant und 4 Würste gewinnen", wonder.complete && game.winner === owner);
 }
 
 // ---- Eisen-Picke --------------------------------------------------------------------------------
@@ -646,6 +669,7 @@ for (const duel of [false, true]) {
   }
   const wonder = world.wonderOf(me)!;
   const [gate] = wonder.gates;
+  wonder.sausages = WONDER_SAUSAGES;
   wonder.gold = WONDER_GOLD - 1;
   me.item = "Gold";
   [me.row, me.col] = [gate.row + 1, gate.col];

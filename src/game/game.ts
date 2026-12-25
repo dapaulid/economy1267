@@ -136,7 +136,7 @@ export class Game implements ActionHooks {
   }
 
   /**
-   * Prüft die Weltwunder: Sind die Tore heil (das braucht die KI)? Wer alle Goldplätze gefüllt hat, gewinnt.
+   * Prüft die Weltwunder: Sind die Tore heil (das braucht die KI)? Wer alle Gäste satt und das Dach voll hat, gewinnt.
    */
   private checkWonders(): void {
     const { world } = this;

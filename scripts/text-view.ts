@@ -132,5 +132,5 @@ export const LEGEND: readonly string[] = [
   "          █▀▄ Fels (Stein)   ▲▴ Berg (Erz, Gold)   ≈~ Teich   ‼ Holz   ▪ Stein   ¡ Wasser   ┬ Picke   ╤ Eisen-Picke   ƒ Brechstange   ♦ Eisen   ◊ Gold",
   "          ◆ Diamant   ⊤ Diamant-Picke   ℱ Diamant-Brechstange   ◙ Diamant-Tor",
   "          # Weizen   § Schwein   c Wurst   Buchstaben = Türen: S Schmiede, f Acker, s Stall, m Metzgerei, w Haus, v Försterei, p Werkstatt",
-  "          Leer = Gras. Gebäude: ▓▔▁ Wand, ╔═╗║ Rahmen; Zäune wie im Spiel (+ - |). ☻ im Gehege = Schwein. Weltwunder: ◊ Gold, ◆ Diamant (ganzes Dach), ○ leerer Goldplatz.",
+  "          Leer = Gras. Gebäude: ▓▔▁ Wand, ╔═╗║ Rahmen; Zäune wie im Spiel (+ - |). ☻ im Gehege = Schwein. Weltwunder: ◊ Gold, ◆ Diamant (ganzes Dach), ○ leerer Goldplatz, ☺ hungriger und ☻ satter Gast.",
 ];

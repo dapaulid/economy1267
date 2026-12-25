@@ -43,10 +43,10 @@ const WATER_STOCK = 4;
 /** Mit so viel Holz oder Stein am Boden ist der Computer zufrieden und sammelt nicht weiter. */
 const STOCK_LIMIT = 6;
 /**
- * So viele Häuser baut Claudy, wenn sein Weltwunder steht (für Arbeiter, die Gold schürfen). Seit die
- * Brechstange keine Fundamente mehr zerstört, sind 2 am besten (1 und 3 schlechter, docs/claudy.md).
+ * So viele Häuser baut Claudy, wenn sein Weltwunder steht (für Arbeiter, die Gold schürfen). Seit dem Richtfest
+ * ist 1 so gut wie keines, 2 und 3 sind schlechter (docs/wonder-feast.md).
  */
-const HOUSES_AFTER_WONDER = 2;
+const HOUSES_AFTER_WONDER = 1;
 
 /**
  * Ein Vorhaben, an dem die KI festhält, statt in jedem Gedanken neu zu entscheiden.
@@ -170,7 +170,9 @@ export class ClaudyBrain extends AiBrain {
     const rivalWonder = world.wonderOf(rival);
     // Erst das Weltwunder, dann ein Haus: Der Arbeiter schürft danach Gold mit. Vor dem Weltwunder kostete ein Haus
     // zu viel Tempo ("ein Haus wie der Baumeister", docs/claudy.md), danach ist der Vorsprung da und Gold zählt.
-    const booming = ownWonder !== undefined && me.points < HOUSES_AFTER_WONDER;
+    const booming = this.wantsWorkers();
+    // Würste braucht er für seine Häuser und für die Gäste im Weltwunder (Richtfest, docs/wonder-feast.md)
+    const farming = booming || (ownWonder?.needsSausages ?? false);
     const trees = () => world.tally().trees;
     const lying = (item: ItemName) => world.tally().items[item];
     this.intent = "nichts zu tun";
@@ -193,29 +195,31 @@ export class ClaudyBrain extends AiBrain {
 
     // 0. Ist ein Tor des eigenen Weltwunders kaputt, kann der Gegner Gold klauen: erst reparieren. Getragenes
     // Gold (oder einen Diamanten) bringt er aber zuerst durchs heile Tor hinein.
-    const deliverable = held === "Gold" || (held === "Diamant" && ownWonder !== undefined && !ownWonder.diamond);
-    if (ownWonder && !ownWonder.intact && !(deliverable && this.hasIntactGate(ownWonder))) return this.repairGate(ownWonder);
+    const deliverable = ownWonder !== undefined && ownWonder.accepts(held) && (held !== "Wurst" || this.feedsWonder());
+    const broken = ownWonder !== undefined && !ownWonder.intact;
+    const repairable = broken && this.canRepair();
+    if (ownWonder && repairable && !(deliverable && this.hasIntactGate(ownWonder))) return this.repairGate(ownWonder);
 
-    // Gold und Diamant gehören ins eigene Weltwunder
+    // Gold, Diamant und die Würste fürs Richtfest gehören ins eigene Weltwunder
     if (ownWonder && deliverable) return this.fillWonder(ownWonder);
 
     // Ein liegender Diamant zählt 6 Gold: sofort holen, egal was Claudy gerade vorhat. Vorher holte er ihn nur
     // beim Gold-Schürfen, nie beim Hausbau, Aufforsten oder Angriff (Feld 35: Diamant lag, 6 Gold drin, verloren)
-    if (ownWonder && !ownWonder.diamond && !held && lying("Diamant") > 0) {
+    if (ownWonder?.needsGold && !held && lying("Diamant") > 0) {
       this.intent = "Weltwunder: Diamant holen";
       if (pathfinder.approach(me, isItem("Diamant"))) return;
     }
 
     // Liegendes Gold ebenso, auch mitten im Hausbau. Gegen die anderen Charaktere bringt das nichts Messbares, aber
     // gegen Claude lief er mit 8 von 10 Gold an zwei liegenden vorbei und baute einen Schweinestall (Partie 4)
-    if (ownWonder && !held && lying("Gold") > 0) {
+    if (ownWonder?.needsGold && !held && lying("Gold") > 0) {
       this.intent = "Weltwunder: liegendes Gold holen";
       if (pathfinder.approach(me, isItem("Gold"))) return;
     }
 
     // Ein Tor des gegnerischen Weltwunders ist offen: Gold herausholen, aber nur, wenn er es behalten kann
     // (eigenes Weltwunder). Ohne das legte die KI die Beute vor dem Tor ab und sperrte den Besitzer aus.
-    if (rivalWonder && !rivalWonder.intact && rivalWonder.gold > 0 && !held && ownWonder) {
+    if (rivalWonder && !rivalWonder.intact && rivalWonder.gold > 0 && !held && ownWonder?.needsGold) {
       this.intent = "Angriff: Gold aus dem offenen Tor klauen";
       const gate: CellMatch = (cell, y, x) => cell.ch === Glyph.SPACE && rivalWonder.hasGateAt(y, x);
       if (pathfinder.approach(me, gate)) return;
@@ -234,8 +238,9 @@ export class ClaudyBrain extends AiBrain {
     // Fundamente zerstört die Brechstange seit 3.0 nicht mehr (wie im Original, nur Tore).
     const rivalAhead = rivalWonder !== undefined && ownWonder !== undefined && rivalWonder.value >= ownWonder.value &&
       rivalWonder.value >= RIVAL_CLOSE;
-    const attack = rivalWonder?.intact && rivalAhead && this.breakableGate(rivalWonder);
-    if (attack && !racing) {
+    const attack = rivalWonder?.intact && rivalWonder.gold > 0 && rivalAhead && this.breakableGate(rivalWonder);
+    // Gibt es kein Eisen mehr, sucht er auch keines für eine Brechstange.
+    if (attack && !racing && !(broken && !repairable)) {
       return this.prepareAttack(rivalWonder);
     }
 
@@ -259,21 +264,21 @@ export class ClaudyBrain extends AiBrain {
       return;
     }
 
-    // 4. Eigenes Weltwunder: Gold schürfen und hineinbringen (kaputte Tore hat Punkt 0 schon repariert)
-    if (ownWonder && !booming) return this.fillWonder(ownWonder);
+    // 4. Eigenes Weltwunder: Sind die Gäste satt, fehlt nur noch Gold (kaputte Tore hat Punkt 0 schon repariert)
+    if (ownWonder && !farming) return this.fillWonder(ownWonder);
 
     // Räuber legt sich schon vorher eine Brechstange bereit
     if (
-      this.personality.raider && me.points && held !== "Brechstange" &&
+      this.personality.raider && !ownWonder && me.points && held !== "Brechstange" &&
       this.has(Door.SMITHY) && this.has(Door.WORKSHOP) && lying("Brechstange") === 0
     ) {
       return this.prepareAttack(undefined);
     }
 
-    // 5. Waren dorthin tragen, wo sie gebraucht werden (nur solange er noch "boomt")
+    // 5. Waren dorthin tragen, wo sie gebraucht werden (nur solange er Würste braucht)
     const destination = this.destinationFor(held);
     if (!held) this.goal = null;
-    if (destination && booming) {
+    if (destination && farming) {
       this.intent = `Ware tragen: ${held}`;
       if (pathfinder.approachClearing(me, destination)) {
         if (me.item) {
@@ -316,7 +321,8 @@ export class ClaudyBrain extends AiBrain {
     }
 
     // Was als Nächstes gebaut wird. Ein Räuber wartet erst ab, ob der Gegner die Produktionsgebäude baut.
-    const steps = (booming ? this.buildOrder : [[Door.WORKSHOP, B.WORKSHOP] as BuildStep]).filter(
+    // Ein Haus nur für Arbeiter, fürs Richtfest genügt die Kette bis zur Metzgerei.
+    const steps = (farming ? this.buildOrder.filter(([door]) => booming || door !== Door.HOUSE) : [[Door.WORKSHOP, B.WORKSHOP] as BuildStep]).filter(
       ([door]) => door === Door.HOUSE || !this.personality.raider || world.time > this.patienceUntil,
     );
     const next = steps.find(([door]) => (door === Door.HOUSE ? !this.hasOwnHouse() : !this.has(door)));
@@ -325,7 +331,7 @@ export class ClaudyBrain extends AiBrain {
     if (wanted === undefined && this.personality.raider && !me.castle) wanted = B.CASTLE;
 
     // 6. Genug Häuser: Überschuss in einer Burg lagern (nur bei viel Platz), sonst Wald oder Weltwunder
-    if (wanted === undefined && !booming) {
+    if (wanted === undefined && !booming && !ownWonder) {
       this.intent = "Burg als Lager bauen";
       if (!me.castle && lying("Holz") + lying("Stein") >= SURPLUS_FOR_CASTLE && this.place(B.CASTLE, [2])) {
         if (me.site) me.castle = true;
@@ -343,22 +349,27 @@ export class ClaudyBrain extends AiBrain {
 
     if (wanted !== undefined) {
       this.intent = `Bauen: ${BUILDINGS[wanted].name}`;
-      if (!this.place(wanted, [2, 1]) && !this.clearSpaceFor(wanted)) this.wander();
-      return;
+      if (this.place(wanted, [2, 1]) || this.clearSpaceFor(wanted)) return;
+      // Kein Platz für ein Gebäude der Kette: wenigstens weiter Gold schürfen
+      if (ownWonder?.needsGold) return this.fillWonder(ownWonder);
+      return this.wander();
     }
 
     // 7. Nichts zu bauen: Waren transportieren und Vorrat halten
+    // Mit Schürfzeug in der Hand erst noch Gold holen, statt es abzulegen und wieder aufzuheben
+    const mining = isPick(held) || held === "Holz" || held === "Eisen";
+    if (mining && ownWonder?.needsGold) return this.fillWonder(ownWonder);
     if (held) {
       this.intent = "Vorrat: Last ablegen";
       return chores.dumpLoad(me);
     }
-    // Aufheben nur, wenn man die Ware auch ausliefert (das geschieht nur, solange er noch "boomt"),
+    // Aufheben nur, wenn man die Ware auch ausliefert (das geschieht nur, solange er Würste braucht),
     // sonst legt er sie gleich wieder ab und hebt sie erneut auf.
     const sinks: readonly (readonly [ItemName, boolean])[] = [
-      ["Wurst", booming && this.hasOwnHouse()],
-      ["Schwein", booming && this.has(Door.BUTCHER)],
-      ["Weizen", booming && this.has(Door.STY)],
-      ["Wasser", booming && this.has(Door.FARM)],
+      ["Wurst", this.feedsWonder() || (booming && this.hasOwnHouse())],
+      ["Schwein", farming && this.has(Door.BUTCHER)],
+      ["Weizen", farming && this.has(Door.STY)],
+      ["Wasser", farming && this.has(Door.FARM)],
     ];
     for (const [item, needed] of sinks) {
       if (needed && !this.avoiding(item) && pathfinder.approachClearing(me, this.safeItem(item))) {
@@ -374,6 +385,7 @@ export class ClaudyBrain extends AiBrain {
       this.intent = "Vorrat: Wasser für den Acker holen";
       return;
     }
+    if (ownWonder?.needsGold) return this.fillWonder(ownWonder);
     const stock = [
       ["Holz", isTree],
       ["Stein", isStoneRock],
@@ -488,7 +500,7 @@ export class ClaudyBrain extends AiBrain {
       // Gibt es keins mehr, bleibt das Tor offen, und er bringt weiter Gold durchs heile.
       this.intent = "Weltwunder: Eisen für das Tor besorgen";
       if (this.ensureWorkshops(false) || this.gatherIron(false)) return;
-      if (this.hasIntactGate(wonder)) return this.fillWonder(wonder);
+      if (this.hasIntactGate(wonder) && wonder.needsGold) return this.fillWonder(wonder);
       this.wander();
     }
   }
@@ -501,10 +513,9 @@ export class ClaudyBrain extends AiBrain {
     const { pathfinder, chores } = this.game;
     const me = this.me;
     const wantsDiamond = !wonder.diamond;
-    if (me.item === "Gold" || (me.item === "Diamant" && wantsDiamond)) {
+    if (wonder.accepts(me.item)) {
       this.intent = `Weltwunder: ${me.item} hineinbringen`;
-      const gate: CellMatch = (cell, y, x) => cell.ch === Glyph.GATE && wonder.hasGateAt(y, x);
-      if (!pathfinder.approachClearing(me, gate)) this.wander();
+      if (!pathfinder.approachClearing(me, this.wonderGate)) this.wander();
       return;
     }
     if (this.ensureWorkshops(false)) return;
@@ -752,6 +763,11 @@ export class ClaudyBrain extends AiBrain {
     return this.has(doorLetter) && this.game.pathfinder.canReach(this.me, isDoor(doorLetter));
   }
 
+  /** Will er noch Häuser versorgen? Erst wenn sein Weltwunder steht. */
+  private wantsWorkers(): boolean {
+    return this.game.world.wonderOf(this.me) !== undefined && this.me.points < HOUSES_AFTER_WONDER;
+  }
+
   /** Gibt es irgendwo (egal wem) ein Gebäude mit diesem Eingang? */
   private has(doorLetter: string): boolean {
     // Gleich wie `screen.some(isDoor(doorLetter))`, aber ohne den Bildschirm abzusuchen: Eine Tür hat genau ein Aussehen.
@@ -771,6 +787,7 @@ export class ClaudyBrain extends AiBrain {
     const { screen } = this.game.world;
     switch (item) {
       case "Wurst":
+        if (this.feedsWonder()) return this.wonderGate;
         return (cell, row, col) =>
           isDoor(Door.HOUSE)(cell, row, col) && screen.get(row - 1, col + 1)?.fg === this.me.color;
       case "Schwein":
@@ -782,6 +799,26 @@ export class ClaudyBrain extends AiBrain {
       default:
         return undefined;
     }
+  }
+
+  /**
+   * Kommt die nächste Wurst ins eigene Weltwunder? Ein wartendes eigenes Haus geht vor, solange er noch Arbeiter
+   * will: Der Arbeiter schürft dann schon mit, während die Würste fürs Richtfest entstehen.
+   */
+  private feedsWonder(): boolean {
+    const wonder = this.game.world.wonderOf(this.me);
+    return wonder !== undefined && wonder.needsSausages && !(this.wantsWorkers() && this.hasOwnHouse());
+  }
+
+  /** Ein heiles Tor des eigenen Weltwunders. */
+  private readonly wonderGate: CellMatch = (cell, row, col) =>
+    cell.ch === Glyph.GATE && (this.game.world.wonderOf(this.me)?.hasGateAt(row, col) ?? false);
+
+  /** Gibt es noch Eisen für ein kaputtes Tor (in der Hand, am Boden oder vielleicht in einem Berg)? */
+  private canRepair(): boolean {
+    const { world } = this.game;
+    return this.me.item === "Eisen" || this.me.item === "Diamant" || world.tally().items.Eisen > 0 ||
+      world.screen.some(isKnownVein(world, "Eisen")) || world.screen.some(isUnknownVein(world));
   }
 
   /** Meidet er diese Ware gerade, weil er sie zuletzt nicht ausliefern konnte? */

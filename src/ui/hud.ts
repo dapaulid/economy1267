@@ -2,11 +2,10 @@ import { Color } from "../core/charset";
 import type { Screen } from "../core/screen";
 import { HUD_ROWS } from "../config";
 import type { Game } from "../game/game";
-import { WONDER_GOLD } from "../game/wonder";
 
 /**
  * Die Statusanzeige unter dem Spielfeld: pro Spieler Name, Last, Arbeiter und
- * Baustelle, dazu das Gold im Weltwunder.
+ * Baustelle, dazu der Stand des Weltwunders.
  */
 export class Hud {
   draw(screen: Screen, game: Game): void {
@@ -27,8 +26,8 @@ export class Hud {
     }
 
     for (const wonder of world.wonders) {
-      const gold = `${wonder.value}/${WONDER_GOLD} Gold${wonder.diamond ? " mit Diamant" : ""}`;
-      const message = wonder.intact ? `WELTWUNDER: ${gold}` : `WELTWUNDER: Tor zerstört! (${gold})`;
+      // Höchstens 38 Zeichen, sonst ragt der Text in die Hälfte des anderen Spielers
+      const message = `${wonder.intact ? "WUNDER" : "TOR KAPUTT"}: ${wonder.progress}`;
       screen.text(HUD_ROWS.first, 3 + 40 * wonder.owner.index, message, Color.YELLOW);
     }
   }

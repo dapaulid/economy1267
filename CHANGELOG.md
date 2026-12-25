@@ -4,6 +4,8 @@ Was sich für Spieler und Mitentwickler ändert. Die oberste Überschrift ist da
 
 ## Unreleased
 
+- **Neue Siegbedingung (für 3.0), das Richtfest:** Wer 4 Würste und 6 Gold ins eigene Weltwunder bringt, gewinnt (vorher 10 Gold). Die Würste machen die Gäste im Säulengang satt, das Gold kommt ins Dach. Klauen lässt sich nur das Gold, ein Diamant füllt weiterhin das ganze Dach. Die Warenkette gehört damit zum Sieg
+- Alle Computerspieler bringen Würste ins Weltwunder. Claudy baut danach nur noch ein Haus statt zwei
 - **Neue Regel (für 3.0):** Die Brechstange bricht nur noch Tore auf, Fundamente zerstört sie nicht mehr, wie im Original. Vorher konnten sich zwei Spieler endlos die Fundamente zerstören, bis das Eisen alle war. Der Räuber baut dadurch sein Weltwunder viel schneller (im Mittel nach 8,6 statt 13,5 min), Partien mit Sieger dauern im Mittel 12,5 statt 15,2 min
 - Abhängigkeiten installiert man mit `pls install` (pls 0.2.0, braucht Python 3.11 oder neuer)
 - Claudy baut ein Haus, sobald sein Weltwunder steht: Der Arbeiter schürft Gold mit. 300 Spielfelder: 423 Siege, 57 Niederlagen, 120 offen (vorher 356 / 81 / 163), gegen Baumeister 88 % und Boomer 84 % der entschiedenen Partien (vorher 78 / 79 %)

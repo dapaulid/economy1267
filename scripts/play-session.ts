@@ -18,7 +18,6 @@ import type { Game } from "../src/game/game";
 import { stateHash } from "../src/game/state-hash";
 import { Tiles } from "../src/game/tiles";
 import type { Player, Unit } from "../src/game/units";
-import { WONDER_GOLD } from "../src/game/wonder";
 import { RECORDING_CHECK_EVERY, Replay, type PlayInfo, type PlaySeat, type Recording } from "../src/ui/recording";
 import { GAME_VERSION } from "../src/version";
 import { Hand, InputError, MOVE_TICKS, describe, lookAt, parseCommand } from "./play-hand";
@@ -271,7 +270,7 @@ export class PlaySession {
           const cell = lookAt(this.game, g.row, g.col)!;
           return `${g.row},${g.col} ${cell.ch !== Glyph.GATE ? "kaputt" : Tiles.isDiamondGate(cell) ? "Diamant" : "heil"}`;
         });
-        parts.push(`Weltwunder ${wonder.value}/${WONDER_GOLD}${wonder.diamond ? " mit Diamant" : ""}, Tore ${gates.join(" und ")}`);
+        parts.push(`Weltwunder ${wonder.progress}, Tore ${gates.join(" und ")}`);
       }
       lines.push(`${`${player === this.me ? "Ich" : this.play.duel ? "Gegner" : "Claudy"} (${player.index + 1})`.padEnd(10)} ${player.row},${player.col}: ${parts.join("; ")}`);
     }

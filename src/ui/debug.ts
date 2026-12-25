@@ -2,7 +2,6 @@ import { isItem, isTree } from "../ai/predicates";
 import { TIMING } from "../config";
 import type { Unit } from "../game/units";
 import { formatToken } from "../game/state-token";
-import { WONDER_GOLD } from "../game/wonder";
 import type { App } from "./app";
 import type { FilmPlayer } from "./film";
 import { APP_VERSION, versionHint } from "../version";
@@ -111,7 +110,7 @@ export function debugText(app: App): string {
 
   for (const wonder of world.wonders) {
     const gates = wonder.intact ? "Tore heil" : "Tor zerstört";
-    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: ${wonder.value} von ${WONDER_GOLD} Gold${wonder.diamond ? " (Diamant im Dach)" : ""}, ${gates}`);
+    lines.push(`Weltwunder von Spieler ${wonder.owner.index + 1}: ${wonder.progress}, ${gates}`);
   }
   return lines.join("\n").trimEnd();
 }
