@@ -86,7 +86,7 @@ const CLAUDY: Personality = { name: "Claudy", houses: 0, wonderAfter: 0, raider:
  * Metall in einem Berg steckt, solange niemand ihn angeschlagen hat).
  *
  * Ausgangslage (18.12.2026): eine Kopie von `ComputerBrain` mit dem Charakter des Baumeisters, der bis
- * dahin am häufigsten gewann. Was sich seitdem geändert hat und warum, steht in CLAUDE.md (Claudy).
+ * dahin am häufigsten gewann. Was sich seitdem geändert hat und warum, steht in docs/claudy.md.
  *
  * Die Entscheidungen in think(), von oben nach unten:
  * 0. Kaputtes Tor des eigenen Weltwunders reparieren.

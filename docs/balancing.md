@@ -62,3 +62,7 @@ Wie wir zu 2.0 kamen, steht in `docs/wonder-diamonds.md` (Teil 5).
 * **Erzberg gibt immer das Metall** (statt zur Hälfte Stein): gemessen 13 ohne Sieger und schnellere Siege, aber Dani mag die Ader mit 50/50. Stattdessen die Eisen-Picke.
 * **Eisen-Picke mit festem Zähler** (genau 5 Schläge): Eine liegende Picke bräuchte eigenen Zustand. Zufall 1 zu 5 passt besser zum Bildschirm als Spielstand und zu QBasic.
 * **Alle Computer zerstören Weltwunder-Fundamente:** 52 statt 18 ohne Sieger, sie reissen sich gegenseitig alles ein.
+
+## Partien ohne Sieger (Stand 2.0)
+
+* In der Simulation bleiben 5 von 100 Partien nach 30 Minuten ohne Sieger, 3 davon festgefahren (Stand 2.0, Teil 5 des Updates; `pls simulate --stats 100 --details` zeigt je Partie das Weltwunder und die Absichten, die Statistik zeigt je Charakter, wann sein Weltwunder steht). Version 1.0: 6. Ist kein Eisen mehr zu holen, bleibt ein kaputtes Tor offen; die KI bringt dann Gold durchs andere Tor. Der Diamant entscheidet sehr oft (beim Sieger in 64 von 95 Partien).

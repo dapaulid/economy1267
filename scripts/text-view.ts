@@ -98,15 +98,15 @@ function cellName(cell: Cell): string | null {
   return Tiles.itemAt(cell) ?? null;
 }
 
-/** Fasst benachbarte Spalten zusammen: 4 15-18 20 */
-function ranges(cols: readonly number[]): string {
+/** Fasst benachbarte Spalten zusammen: 4, 15-18, 20 */
+export function ranges(cols: readonly number[]): string[] {
   const runs: [number, number][] = [];
   for (const col of cols) {
     const last = runs.at(-1);
     if (last && last[1] === col - 1) last[1] = col;
     else runs.push([col, col]);
   }
-  return runs.map(([from, to]) => (from === to ? String(from) : `${from}-${to}`)).join(" ");
+  return runs.map(([from, to]) => (from === to ? String(from) : `${from}-${to}`));
 }
 
 /**
@@ -122,7 +122,7 @@ export function cellList(look: (row: number, col: number) => Cell | undefined, [
       const name = cell ? cellName(cell) : null;
       if (name) found.set(name, [...(found.get(name) ?? []), col]);
     }
-    if (found.size) lines.push(`${String(row).padStart(2)}| ${[...found].map(([name, cols]) => `${name} ${ranges(cols)}`).join(" | ")}`);
+    if (found.size) lines.push(`${String(row).padStart(2)}| ${[...found].map(([name, cols]) => `${name} ${ranges(cols).join(" ")}`).join(" | ")}`);
   }
   return lines;
 }

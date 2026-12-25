@@ -13,7 +13,8 @@ const script = process.argv[2];
 if (!script) throw new Error("Aufruf: node scripts/run-ts.mjs <skript.ts> [Argumente]");
 
 // Am Ende Uhrzeit und Dauer: So sieht man ohne Nachfragen, wie spät es ist und wie lange ein Lauf gedauert hat.
-process.on("exit", () => {
+// Nicht bei pls play: Claude ruft es in einer Partie Dutzende Male auf, und jede Zeile kostet Tokens.
+if (!script.endsWith("/play.ts")) process.on("exit", () => {
   const now = new Date();
   const clock = now.toLocaleTimeString("de-CH", { hour12: false });
   console.log(`[${now.toLocaleDateString("de-CH")} ${clock}, Dauer ${((Date.now() - started) / 1000).toFixed(1)} s]`);

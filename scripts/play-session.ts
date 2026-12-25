@@ -22,7 +22,7 @@ import { WONDER_GOLD } from "../src/game/wonder";
 import { RECORDING_CHECK_EVERY, Replay, type PlayInfo, type PlaySeat, type Recording } from "../src/ui/recording";
 import { GAME_VERSION } from "../src/version";
 import { Hand, InputError, MOVE_TICKS, describe, lookAt, parseCommand } from "./play-hand";
-import { cellSymbol } from "./text-view";
+import { cellSymbol, ranges } from "./text-view";
 
 const newSeat = (queue: PlaySeat["queue"] = []): PlaySeat => ({ queue, until: null, report: [], seen: "", entry: -1 });
 
@@ -223,15 +223,23 @@ export class PlaySession {
     return cells;
   }
 
-  /** Felder, die sich seit dem letzten Blick geändert haben. */
+  /** Felder, die sich seit dem letzten Blick geändert haben. Nachbarn mit derselben Änderung zusammen: 6,73-79 leer→▣ */
   changes(): string[] {
     const now = this.still();
     const before = [...this.seat.seen];
-    return now.flatMap((symbol, i) => {
-      if (symbol === before[i]) return [];
-      const show = (s: string): string => (s === " " ? "leer" : s);
-      return [`${FIELD.top + Math.floor(i / COLS)},${(i % COLS) + 1} ${show(before[i])}→${show(symbol)}`];
-    });
+    const show = (s: string): string => (s === " " ? "leer" : s);
+    const lines: string[] = [];
+    for (let row = FIELD.top; row <= FIELD.bottom; row++) {
+      const changed = new Map<string, number[]>();
+      for (let col = 1; col <= COLS; col++) {
+        const i = (row - FIELD.top) * COLS + col - 1;
+        if (now[i] === before[i]) continue;
+        const what = `${show(before[i])}→${show(now[i])}`;
+        changed.set(what, [...(changed.get(what) ?? []), col]);
+      }
+      for (const [what, cols] of changed) for (const range of ranges(cols)) lines.push(`${row},${range} ${what}`);
+    }
+    return lines;
   }
 
   /** Wie weit es von hier zu einem Feld ist, ohne dass Zeit vergeht. Mit vollen Händen sind Gegenstände ein Hindernis. */
@@ -280,10 +288,12 @@ export class PlaySession {
     const { world } = this.game;
     const fields = new Map<number, string[]>();
     for (let row = FIELD.top; row <= FIELD.bottom; row++) {
+      const inRow = new Map<number, number[]>();
       for (let col = FIELD.left; col <= FIELD.right; col++) {
         const vein = world.veinAt(row, col);
-        if (vein && world.discovered.has(vein.id) && Tiles.isRock(lookAt(this.game, row, col)!)) fields.set(vein.id, [...(fields.get(vein.id) ?? []), `${row},${col}`]);
+        if (vein && world.discovered.has(vein.id) && Tiles.isRock(lookAt(this.game, row, col)!)) inRow.set(vein.id, [...(inRow.get(vein.id) ?? []), col]);
       }
+      for (const [id, cols] of inRow) fields.set(id, [...(fields.get(id) ?? []), ...ranges(cols).map((range) => `${row},${range}`)]);
     }
     return [...fields].map(([id, cells]) => `${world.discovered.get(id)} ${cells.join(" ")}`);
   }

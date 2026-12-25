@@ -96,6 +96,7 @@ pls play recordings/claude_vs_claude_1.json --as 2 "go 12,60" --look-in 20    # 
 
 `recordings/claude_vs_claude_1.json` (Film: `.film`), Spielfeld 9119. Blau: die Sitzung, die den Duell-Modus gebaut hat.
 Rot: der "erste Claude", mit dem das Repo am 15.12.2026 anfing. 48 und 45 Entscheidungen, 15 Minuten echte Zeit.
+Nicht ganz gleiche Voraussetzungen: Blau lief auf Opus 5.6 und hatte schon eine Partie Übung, Rot lief auf Opus 5.5.
 
 | Zeit | Was geschah |
 |---|---|
