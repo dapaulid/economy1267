@@ -39,6 +39,9 @@ let stamp = 0;
 const removable = (cell: Cell): boolean =>
   Tiles.itemAt(cell) !== undefined || Tiles.isTree(cell) || Tiles.isRock(cell, Color.DARK_GRAY);
 
+/** Was eine Wegsuche über die Figur wissen muss: wo sie steht und welche Tore ihr gehören. */
+type PathStart = Pick<Unit, "row" | "col" | "color">;
+
 /** Was geschieht, sobald die Figur neben dem Ziel angekommen ist? */
 type Arrival =
   | { kind: "enter" } // ins Ziel laufen: aufheben oder Gebäude betreten
@@ -142,9 +145,9 @@ export class Pathfinder {
   /**
    * Der Weg zu genau diesem Feld, ohne etwas zu tun: die Richtung des nächsten Schritts und wie viele Schritte
    * es sind (1 = es liegt direkt daneben). Null, wenn es nicht erreichbar ist. Für `pls play`, das selbst läuft.
-   * Mit `throughFigures` zählen andere Figuren nicht als Hindernis.
+   * Mit `throughFigures` zählen andere Figuren nicht als Hindernis. Als `unit` genügt ein gedachter Start.
    */
-  route(unit: Unit, row: number, col: number, throughFigures = false): { dir: readonly [number, number]; steps: number } | null {
+  route(unit: PathStart, row: number, col: number, throughFigures = false): { dir: readonly [number, number]; steps: number } | null {
     const hit = this.find(unit, (_cell, y, x) => y === row && x === col, throughFigures);
     return hit && { dir: hit.first ?? hit.dir, steps: hit.steps };
   }
@@ -223,7 +226,7 @@ export class Pathfinder {
    * Passendes gibt oder es nicht erreichbar ist.
    */
   private find(
-    unit: Unit,
+    unit: PathStart,
     match: CellMatch,
     throughFigures: boolean,
     throughItems = false,

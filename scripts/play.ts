@@ -11,21 +11,21 @@
  *   pls play --duel DATEI [--map N]                  Duell Claude gegen Claude, in zwei Sitzungen
  *   pls play DATEI --as 1 "go 12,40"                 im Duell: als Spieler 1. Kommt zurück, wenn er wieder am Zug ist
  *
- * Befehle: keys LRUDA0, go Z,S, work Z,S, drop, build NAME, wait ZÜGE, continue
+ * Befehle: keys LRUDA, go Z,S, work Z,S, drop, build NAME, wait ZÜGE, continue
  * Optionen:
  *   --look-in N    spätestens in N Zügen wieder hinschauen (ein Zug = 220 ms, höchstens ein Feld; Standard 14)
  *   --note "..."   was Claude dabei denkt, kommt ins Protokoll der Datei
  *   --full         das ganze Spielfeld zeigen statt nur der Änderungen
  *   --area z,s,z,s einen Ausschnitt zeigen
  *   --cells        statt des Bildes eine Liste: was in jeder Zeile steht, mit Spalten (auch mit --area)
- *   --path "z,s z,s"  wie viele Züge es bis zu diesen Feldern sind, ohne dass Zeit vergeht
+ *   --path "z,s z,s"  wie viele Züge es bis zu diesen Feldern sind, ohne dass Zeit vergeht. "z,s>z,s": von einem Feld zum anderen
  *   --legend       die Zeichen erklären
  */
 import { closeSync, existsSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { COLS, FIELD } from "../src/config";
 import { parseRecording, type Recording } from "../src/ui/recording";
-import { InputError, lookAt, parseField } from "./play-hand";
+import { InputError, lookAt, parseField, type Field } from "./play-hand";
 import { PlaySession, branch, newDuel, newRecording } from "./play-session";
 import { LEGEND, cellList, textView, type Area } from "./text-view";
 
@@ -43,6 +43,9 @@ const STALE_LOCK_MS = 30_000;
 const WRITE_ATTEMPTS = 100;
 const WRITE_RETRY_MS = 20;
 const LOCK_RETRY_MS = 20;
+
+/** Erinnert im Duell daran: Wird Claudes Kontext gekürzt, vergisst er die Abmachungen sonst. */
+const DUEL_REMINDER = "Abmachungen fürs Duell: docs/play.md (kein Code, kein view/simulate/film, Datei nicht lesen, keine Nachrichten, immer --note)";
 
 const WITH_VALUE = ["new", "lab", "from", "at", "map", "ai", "look-in", "note", "area", "duel", "as", "path"];
 const FLAGS = ["full", "legend", "resign", "cells"];
@@ -112,6 +115,17 @@ function parseArea(text: string | undefined): Area | undefined {
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n))) throw new InputError("--area erwartet vier Zahlen: zeile,spalte,zeile,spalte");
   const [top, left, bottom, right] = parts;
   return [Math.max(1, top), Math.max(1, left), Math.min(FIELD.bottom + 1, bottom), Math.min(COLS, right)];
+}
+
+/** Ziele von --path: "9,55 7,18", oder mit eigenem Start "19,60>18,72". */
+function parsePaths(text: string | undefined): { from?: Field; to: Field }[] {
+  if (text === undefined) return [];
+  const context = `--path "${text}"`;
+  return text.trim().split(/\s+/).map((part) => {
+    const fields = part.split(">").map((field) => parseField(field, context));
+    if (fields.length > 2) throw new InputError(`Erwartet ein Ziel oder start>ziel: ${context}`);
+    return fields.length === 2 ? { from: fields[0], to: fields[1] } : { to: fields[0] };
+  });
 }
 
 /**
@@ -185,8 +199,7 @@ async function main(): Promise<void> {
   const area = parseArea(options.get("area"));
   const lookIn = whole(options, "look-in") ?? DEFAULT_LOOK_IN;
   const note = options.get("note");
-  const path = options.get("path");
-  const targets = path?.trim().split(/\s+/).map((field) => parseField(field, `--path "${path}"`)) ?? [];
+  const targets = parsePaths(options.get("path"));
   const created = options.get("new") ?? options.get("lab") ?? options.get("duel");
   const file = created ?? words.shift();
   if (file === undefined) throw new InputError('Aufruf: pls play DATEI ["go 12,40" ...]   oder   pls play --new DATEI');
@@ -212,7 +225,9 @@ async function main(): Promise<void> {
 
   for (const line of session.report) console.log(`> ${line}`);
   console.log(session.status().join("\n"));
-  for (const { row, col } of targets) console.log(`Weg nach ${row},${col}: ${session.distance(row, col)}`);
+  for (const { from, to } of targets) {
+    console.log(`Weg ${from ? `von ${from.row},${from.col} ` : ""}nach ${to.row},${to.col}: ${session.distance(to.row, to.col, from)}`);
+  }
   const changes = session.changes();
   const cells = options.has("cells");
   const { game } = session;
@@ -221,6 +236,7 @@ async function main(): Promise<void> {
   const full = options.has("full") || (!area && !cells && !targets.length && (!session.report.length || changes.length > MANY_CHANGES));
   if (full || (area && !cells)) console.log(textView(game, area ?? [1, 1, FIELD.bottom + 1, COLS]).join("\n"));
   if (!full && changes.length) console.log(`Geändert: ${changes.join("  ")}`);
+  if (session.play.duel && !session.over && full) console.log(DUEL_REMINDER);
   if (options.has("legend") || created !== undefined) console.log(LEGEND.join("\n"));
 }
 

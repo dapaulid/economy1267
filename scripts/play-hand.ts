@@ -28,9 +28,12 @@ function moveKey(keys: PlayerKeys, dir: readonly [number, number]): string {
   return Object.keys(keys.move).find((code) => keys.move[code][0] === dir[0] && keys.move[code][1] === dir[1])!;
 }
 
-/** Die Zeichen des Befehls `keys`, je Spieler: dieselben Buchstaben, aber jeder hat seine eigenen Tasten. */
+/**
+ * Die Zeichen des Befehls `keys`, je Spieler: dieselben Buchstaben, aber jeder hat seine eigenen Tasten. Ablegen
+ * fehlt bewusst, dafür gibt es `drop`: Als `0` hielt es Rot in Duell 2 für "anhalten" und legte das Siegesgold ab.
+ */
 const LETTERS = KEYS_OF.map((keys): Readonly<Record<string, string>> => ({
-  L: moveKey(keys, [0, -1]), R: moveKey(keys, [0, 1]), U: moveKey(keys, [-1, 0]), D: moveKey(keys, [1, 0]), A: keys.act, "0": keys.drop[0],
+  L: moveKey(keys, [0, -1]), R: moveKey(keys, [0, 1]), U: moveKey(keys, [-1, 0]), D: moveKey(keys, [1, 0]), A: keys.act,
 }));
 
 /** Gehört diese Taste Spieler 2? (Alles andere zählt zu Spieler 1.) */
@@ -41,8 +44,13 @@ function isSecondPlayersKey(code: string): boolean {
 /** Fehler in der Eingabe: Die Partie bleibt, wie sie war. */
 export class InputError extends Error {}
 
+export interface Field {
+  row: number;
+  col: number;
+}
+
 /** Ein Feld wie "12,40". `context` ist die ganze Eingabe, für die Fehlermeldung. */
-export function parseField(text: string, context: string): { row: number; col: number } {
+export function parseField(text: string, context: string): Field {
   const match = /^(\d+)\s*,\s*(\d+)$/.exec(text.trim());
   if (!match) throw new InputError(`Erwartet zeile,spalte: ${context}`);
   const [row, col] = [Number(match[1]), Number(match[2])];
@@ -60,7 +68,7 @@ export function parseCommand(text: string, player: 0 | 1): PlayCommand {
   switch (word) {
     case "keys": {
       const codes = [...arg.toUpperCase().replaceAll(" ", "")].map((key) => LETTERS[player][key]);
-      if (!codes.length || codes.includes(undefined as never)) throw new InputError(`keys erwartet Zeichen aus L R U D A 0: ${text}`);
+      if (!codes.length || codes.includes(undefined as never)) throw new InputError(`keys erwartet Zeichen aus L R U D A: ${text}. Ablegen: drop, nichts tun: wait ZÜGE`);
       return { kind: "keys", codes };
     }
     case "go":

@@ -23,7 +23,7 @@ import * as P from "../src/ai/predicates";
 import { newMatch } from "./harness";
 import { VGA, screenToPng } from "./png";
 import { isTrap } from "../src/ai/traps";
-import { MOVE_TICKS } from "./play-hand";
+import { MOVE_TICKS, parseCommand } from "./play-hand";
 import { PlaySession, branch, newDuel, newRecording } from "./play-session";
 import { cellList, textView } from "./text-view";
 import { FilmPlayer, FilmWriter, parseFilm, type Film } from "../src/ui/film";
@@ -549,7 +549,7 @@ check(`Aufzeichnung: ${recording.keys.length} Tasten, ${recording.checks.length}
 console.log("\nClaude spielt selber (pls play)");
 {
   // Spielfeld 7: zum Baum 4,12 laufen, fällen, aufheben, tragen, ablegen, Fundament legen, Tasten, warten
-  const inputs = ["work 4,12", "go 4,12", "go 10,10", "drop", "go 17,28", "build Werkstatt", "go 2,10", "keys RRDLU0", "wait 200"];
+  const inputs = ["work 4,12", "go 4,12", "go 10,10", "drop", "go 17,28", "build Werkstatt", "go 2,10", "keys RRDLU", "wait 200"];
   const start = (): Recording => newRecording(7, 5, "match");
   const reload = (r: Recording): Recording => JSON.parse(JSON.stringify(r)) as Recording;
 
@@ -572,6 +572,9 @@ console.log("\nClaude spielt selber (pls play)");
   const replay = new Replay(reload(file), new NullSound());
   replay.runToEnd();
   check("die Datei ist eine normale Aufzeichnung", parseRecording(JSON.stringify(file)).ok && file.checks.length > 0 && replay.mismatch === null && replay.endMatches);
+  const dropped = new PlaySession(start());
+  dropped.run(inputs.slice(0, 4), 10_000);
+  check("abgelegtes Holz steht unter \"Am Boden\"", dropped.status().includes("Am Boden: Holz 9,9"));
   check("nie schneller als Claudy", file.keys.every(([step], i) => i === 0 || step - file.keys[i - 1][0] >= MOVE_TICKS));
 
   const throws = (run: () => unknown): boolean => {
@@ -582,6 +585,7 @@ console.log("\nClaude spielt selber (pls play)");
       return true;
     }
   };
+  check("keys kennt kein Ablegen, damit niemand aus Versehen Gold fallen lässt", throws(() => parseCommand("keys 0", 0)));
   check("kein Labor aus einer laufenden Partie, nach dem Aufgeben schon", throws(() => branch(file, "x", 100)) && ((): boolean => {
     const session = new PlaySession(reload(file));
     session.resign();
@@ -695,9 +699,38 @@ for (const duel of [false, true]) {
   check("die Feldliste nennt genau die Bäume auf dem Spielfeld", trees.length > 10 && listed.join(" ") === trees.join(" "));
 
   const announced = parseInt(session.distance(10, 10), 10);
+  const fromStart = session.distance(10, 10, { row: game.world.players[0].row, col: game.world.players[0].col });
+  check("die Weglänge von einem anderen Feld aus stimmt", parseInt(fromStart, 10) === announced && session.distance(10, 10, { row: 10, col: 9 }) === "1 Zug");
   const quiet = game.ticks === 0 && session.recording.keys.length === 0;
   session.run(["go 10,10"], 1000);
   check("die Weglänge stimmt mit den gelaufenen Zügen überein und kostet keine Zeit", quiet && announced > 0 && session.recording.keys.length === announced);
+}
+
+// Schweine im Gehege: nur die Anzahl, ihr Herumlaufen ist keine Änderung. Beim Arbeiter steht, woran er arbeitet
+{
+  const session = new PlaySession(newRecording(7, 5, "match"));
+  const { world, builder, placement } = session.game;
+  const me = world.players[0];
+  for (let row = 8; row < 19 && !world.sties.length; row++) {
+    for (let col = 6; col < 73 && !world.sties.length; col++) {
+      if (!placement.fits(B.STY, row, col)) continue;
+      [me.row, me.col] = [row, col];
+      builder.build(me, B.STY);
+      builder.finish(me);
+    }
+  }
+  const [sty] = world.sties;
+  session.run(["wait 1"], 1);
+  const before = session.changes().length;
+  world.putItem(sty.row - 1, sty.col + 2, "Schwein");
+  world.putItem(sty.row + 1, sty.col + 1, "Schwein");
+  const status = session.status().join("\n");
+  check("ein Schwein im Gehege zählt nur, eines davor liegt am Boden", status.includes(`Im Gehege: 1 Schwein (Stall ${sty.row},${sty.col})`) && status.includes(`Schwein ${sty.row + 1},${sty.col + 1}`) && session.changes().length === before + 1);
+
+  const worker = new Worker(me, 10, 10);
+  world.workers.push(worker);
+  worker.work = { key: "10,11", row: 10, col: 11, cell: world.screen.get(10, 11)!, ticks: 20, outcome: { kind: "mine" }, progress: 0, nextAt: 0 };
+  check("beim Arbeiter steht, woran er arbeitet", session.status().some((line) => line.startsWith("Arbeiter: a 10,10 leer, arbeitet an 10,11")));
 }
 
 // ---- Filme (pls film, src/ui/film.ts) -------------------------------------------------------------

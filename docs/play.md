@@ -27,6 +27,7 @@ pls play DATEI "wait 20" --note "Mal sehen, ob er angreift"  # Gedanke dazu, kom
 pls play DATEI --resign                                     # aufgeben
 pls play DATEI --cells                                      # Liste statt Bild: was in jeder Zeile steht, mit Spalten
 pls play DATEI --path "9,55 7,18"                           # wie viele Züge es dorthin sind, es vergeht keine Zeit
+pls play DATEI --path "19,60>18,72"                          # dasselbe von einem anderen Feld aus: Ist der Gegner zuerst dort?
 pls play --lab scratchpad/a.json --from DATEI --at 9000     # Labor: ab Schritt 9000 einer Aufzeichnung
 pls play --lab scratchpad/b.json --map 7                    # Labor: neues Spielfeld
 ```
@@ -39,7 +40,7 @@ Claude ist Spieler 1 (blau), Claudy Spieler 2 (rot).
 
 | Eingabe | Was geschieht | Ende |
 |---|---|---|
-| `keys LRUDA0` | Links, rechts, hoch, runter, Aktion, ablegen (die `0` heisst nicht "anhalten", das ist `wait`) | nach der letzten Taste |
+| `keys LRUDA` | Links, rechts, hoch, runter, Aktion | nach der letzten Taste |
 | `go Z,S` | Zum Feld laufen. Ist es ein Gegenstand, eine Tür oder ein Tor, hineinlaufen | angekommen |
 | `work Z,S` | Daneben laufen, hindrehen, Aktionstaste (fällen, hauen, schöpfen, liefern, Tor aufbrechen) | Arbeit fertig |
 | `drop` | Ablegen | sofort |
@@ -180,6 +181,10 @@ das Wissen über den Arbeiter wäre er kaum losgelaufen. Verboten war es damals 
 **Was beide mitnehmen:** Gold nach jedem Schlag abliefern. Eine Picke nicht unbewacht ablegen. Früh ein Haus (Rot hatte keines).
 Das Weltwunder mit Platz vor den Toren bauen. Und wer das Tor bewacht, bleibt dort.
 
+Seither ergänzt (26.12.2026): `pls play` nennt immer alle liegenden Waren (Dani fiel auf, dass Blau zehn Steine schlug, obwohl fünf
+neben der Werkstatt lagen), das Feld, an dem ein Arbeiter arbeitet, und die Schweine nur noch als Anzahl. `--path` geht von
+jedem Feld aus, `keys` kennt kein Ablegen mehr, und im Duell erinnert das Werkzeug an die Abmachungen.
+
 ## Technik
 
 **Ablauf eines Aufrufs:** Datei lesen, mit `Replay` bis `end.step` nachspielen, Prüfsumme vergleichen (stimmt sie nicht, abbrechen und nichts schreiben), Befehle ausführen, speichern (erst in eine Nebendatei, dann umbenennen), Spielfeld ausgeben.
@@ -198,7 +203,7 @@ Das Weltwunder mit Platz vor den Toren bauen. Und wer das Tor bewacht, bleibt do
 
 Das Protokoll zeigt nachher, was Claude vorhatte, nicht nur, welche Tasten kamen.
 
-**Ausgabe:** Ergebnis jedes Befehls, Spielzeit, Position, Last und Baustelle beider Spieler (steht auch im Spiel in der Statuszeile), Weltwunder, Arbeiter, bekannte Adern. Vom Spielfeld nur die **geänderten Felder** seit dem letzten Blick, das spart Tokens. Das ganze Feld kommt mit `--full`, beim blossen Ansehen und bei über 30 Änderungen, ein Ausschnitt mit `--area`.
+**Ausgabe:** Ergebnis jedes Befehls, Spielzeit, Position, Last und Baustelle beider Spieler (steht auch im Spiel in der Statuszeile), Weltwunder, Arbeiter (samt Feld, an dem sie arbeiten), liegende Waren, Schweine je Gehege, bekannte Adern. Vom Spielfeld nur die **geänderten Felder** seit dem letzten Blick, das spart Tokens. Das ganze Feld kommt mit `--full`, beim blossen Ansehen und bei über 30 Änderungen, ein Ausschnitt mit `--area`.
 
 **Dauer:** Jeder Aufruf rechnet die ganze Partie neu. Die langsamste gemessene Partie braucht für 30 Spielminuten etwa 3 s. Stört das, legen wir zusätzlich einen Spielstand ab (`saveGame`).
 
