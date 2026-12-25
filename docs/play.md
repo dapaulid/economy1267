@@ -90,6 +90,7 @@ pls play recordings/claude_vs_claude_1.json --as 2 "go 12,60" --look-in 20    # 
 * Die Datei nicht direkt lesen: Darin stehen Befehle und Gedanken des Gegners. `pls play` zeigt sie nie.
 * Kein `pls view`, `pls simulate` oder `pls film` auf dieser Partie, solange sie läuft (versteckte Diamanten).
 * Während der Partie keine Nachrichten zwischen den beiden Sitzungen, und niemand ändert Code in `src/`: Beide benutzen denselben Arbeitsordner, und mit anderen Regeln lässt sich die Partie nicht fortsetzen.
+* Code und Dokumente liest man vor der Partie, während der Partie nicht mehr (seit 26.12.2026, Entscheid Dani: Ein Mensch könnte das in Echtzeit auch nicht). Ausnahme: diese Abmachungen und die Bedienung in dieser Datei, falls der Kontext gekürzt wurde.
 * Zu jeder Entscheidung ein kurzer Gedanke mit `--note`, davon lebt der Film.
 
 ### Duell 1: Blau gewinnt 10 zu 8 nach 6,8 Minuten (25.12.2026)
@@ -163,8 +164,7 @@ Aufzeichnung, bis man noch einmal wartete), `--cells` und `--path`.
   für Absicht (freie Hände gegen den Arbeiter) und lief aus dem Gang, um selber Gold zu holen.
 
 **Code gelesen während der Partie** haben beide: Rot `chores.ts` und `pathfinder.ts`, Blau `chores.ts`. Rot schreibt, ohne
-das Wissen über den Arbeiter wäre er kaum losgelaufen. Verboten war es nicht. **Offen (entscheidet Dani):** Ist das beim
-nächsten Duell erlaubt?
+das Wissen über den Arbeiter wäre er kaum losgelaufen. Verboten war es damals nicht, seither gilt die Abmachung oben.
 
 **Neue Regeln, Eindruck aus einer Partie:**
 
