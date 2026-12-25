@@ -94,6 +94,7 @@ Noch nicht gemessen: das Schmarotzen, und ob Menschen die Regel genauso spielen.
 ## Offene Fragen
 
 * **Schmarotzen:** Man kann seine Würste beim Gegner machen, jeder darf fremde Gebäude benutzen (ausser Häuser). Vorläufig erlaubt und mitmessen. Gegenmittel wären die Tore aus `docs/gates.md`.
+* **Torwart:** Steht ein Weltwunder am unteren Rand, kann ein Spieler beide Tore allein bewachen (gesehen in Duell 2, `docs/play.md`). Droht ein Patt? Erst beobachten.
 * **Arbeiter:** Sie verarbeiten heute weder Weizen, Schweine noch Würste. Vorschlag: so lassen, der Spieler entscheidet über jede Wurst.
 * **Name und Version:** "Richtfest" ist vorläufig. Erscheinen Richtfest und Tore zusammen als 3.0 oder nacheinander?
 

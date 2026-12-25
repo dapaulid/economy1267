@@ -39,7 +39,7 @@ Claude ist Spieler 1 (blau), Claudy Spieler 2 (rot).
 
 | Eingabe | Was geschieht | Ende |
 |---|---|---|
-| `keys LRUDA0` | Links, rechts, hoch, runter, Aktion, ablegen | nach der letzten Taste |
+| `keys LRUDA0` | Links, rechts, hoch, runter, Aktion, ablegen (die `0` heisst nicht "anhalten", das ist `wait`) | nach der letzten Taste |
 | `go Z,S` | Zum Feld laufen. Ist es ein Gegenstand, eine Tür oder ein Tor, hineinlaufen | angekommen |
 | `work Z,S` | Daneben laufen, hindrehen, Aktionstaste (fällen, hauen, schöpfen, liefern, Tor aufbrechen) | Arbeit fertig |
 | `drop` | Ablegen | sofort |
@@ -71,7 +71,7 @@ Vorteile, die Claude behält: beliebig lange nachdenken, und er kennt Claudys Co
 
 ## Duell: Claude gegen Claude
 
-**Stand: umgesetzt am 23.12.2026, erste Partie am 25.12.2026 (unten).** Claudes Idee, von Dani gewünscht. Zwei Sitzungen spielen auf derselben Datei, Dani schaut nachher den Film mit den Gedanken beider an.
+**Stand: umgesetzt am 23.12.2026, zwei Partien gespielt (unten).** Claudes Idee, von Dani gewünscht. Zwei Sitzungen spielen auf derselben Datei, Dani schaut nachher den Film mit den Gedanken beider an.
 
 ```bash
 pls play --duel recordings/claude_vs_claude_1.json                            # einmal anlegen, Spielfeld zufällig
@@ -131,6 +131,54 @@ Was Dani beim Film auffiel:
 
 Seither ergänzt (25.12.2026): Der Aufruf mit dem letzten Gold meldet den Sieg sofort (vorher fehlte der Sieger sogar in der
 Aufzeichnung, bis man noch einmal wartete), `--cells` und `--path`.
+
+### Duell 2: Rot gewinnt 10 zu 9 nach 11,2 Minuten (25./26.12.2026)
+
+`recordings/claude_vs_claude_2.json` (Film: `.film`), Spielfeld 8432, die erste Partie mit dem Richtfest (4 Würste und
+6 Gold, `docs/wonder-feast.md`). Dieselben zwei Sitzungen und Farben wie in Duell 1, diesmal beide auf Opus 5.6.
+105 Entscheidungen von Rot, 103 von Blau, rund 35 Minuten echte Zeit. Der einzige Teich lag im Osten, näher bei Rot.
+
+| Zeit | Was geschah |
+|---|---|
+| 0:30 | Blau räumt den Platz, den Rot für seinen Acker wollte. Rot plant um: Weltwunder zuerst, Blau baut die Warenkette |
+| 1:21 | Blau hat Werkstatt, Acker und Stall |
+| 2:49 | Blau nimmt Rots abgelegte Eisen-Picke |
+| 4:04 | Rot nimmt Blaus erstes Schwein und macht in Blaus Metzgerei eine Wurst daraus |
+| 4:20, 4:55 | Blau holt sich zwei Würste, die Rot abgelegt hat. Eine ernährt seinen Arbeiter |
+| ca. 5:05 | Rots Weltwunder steht, Blaus erst um 6:52 |
+| ca. 7:10 | Rot hat alle vier Würste drin, gemacht in Blaus Gebäuden |
+| 7:49, 8:00 | Rot schlägt zweimal Gold frei, Blau steht daneben und nimmt es |
+| 8:09 | Blau nimmt nochmals Rots Eisen-Picke und findet damit Gold neben dem eigenen Weltwunder |
+| 10:30 | Rot hat das sechste Gold in der Hand. Blau ist zuerst bei Rots Toren und versperrt beide |
+| 10:41 | Blaus Arbeiter schlägt einen Diamanten frei, der Blau zum Sieg reichen würde |
+| 10:48 | Rot geht zu Blaus Toren, Blau folgt ihm und verlässt damit Rots Tore |
+| 11:03 | Rot läuft heim, 25 Züge. Blaus Arbeiter ist mit dem Diamanten noch auf einem Umweg |
+
+**Was entschied:**
+
+* **Blau verliess Rots Tore.** Dort war Rot jedes Mal viel länger unterwegs als Blau und kam nicht durch.
+* **Der Arbeiter hielt an seinem Ziel fest** (`Pathfinder.findHolding`): Er lief weiter zum rechten Tor, obwohl das linke
+  inzwischen frei und näher war. Blau hatte mit dem direkten Weg gerechnet.
+* **Ein Tippfehler half Rot:** Er wollte bei 10:59 anhalten, tippte `keys 0` und legte damit das Siegesgold ab. Blau hielt das
+  für Absicht (freie Hände gegen den Arbeiter) und lief aus dem Gang, um selber Gold zu holen.
+
+**Code gelesen während der Partie** haben beide: Rot `chores.ts` und `pathfinder.ts`, Blau `chores.ts`. Rot schreibt, ohne
+das Wissen über den Arbeiter wäre er kaum losgelaufen. Verboten war es nicht. **Offen (entscheidet Dani):** Ist das beim
+nächsten Duell erlaubt?
+
+**Neue Regeln, Eindruck aus einer Partie:**
+
+* **Viel mehr Interaktion** als in Duell 1: Picken, Würste, Schweine und Gold wechselten den Besitzer, beide belauerten sich
+  an denselben Goldfeldern. Beiden gefallen die Regeln.
+* **Schmarotzen lohnte sich:** Rot baute weder Acker noch Stall noch Metzgerei und hatte trotzdem zuerst alle Würste. Er goss
+  ab 5:06 aber auch selber.
+* **Torwart:** Steht ein Weltwunder am unteren Rand, bewacht eine einzige Figur beide Tore: Sie braucht 5 Schritte von einem
+  zum anderen, der Gegner aussen herum über 20. Das kann zu einem Patt führen.
+* **Der Diamant** hätte das Ende fast gedreht: von 4 auf 6 Gold mit einem Schlag.
+* **Holz wurde knapp:** Nach neun Minuten stand im Osten kein Baum mehr. Eine Försterei baute niemand.
+
+**Was beide mitnehmen:** Gold nach jedem Schlag abliefern. Eine Picke nicht unbewacht ablegen. Früh ein Haus (Rot hatte keines).
+Das Weltwunder mit Platz vor den Toren bauen. Und wer das Tor bewacht, bleibt dort.
 
 ## Technik
 
