@@ -149,7 +149,10 @@ export class PlaySession {
       // Im Duell beginnt abwechselnd der eine und der andere, sonst bekäme beim selben Schritt immer Spieler 1 das Feld
       const first = seats.length > 1 ? game.ticks % 2 : 0;
       for (let i = 0; i < seats.length; i++) this.act((first + i) % seats.length);
-      if (seats.some((seat) => seat.until === null)) return;
+      // Das letzte Gold ist drin, aber den Sieger stellt das Spiel erst im nächsten Schritt fest: den noch rechnen,
+      // sonst meldete dieser Aufruf den Sieg nicht, und in der Aufzeichnung fehlte der Sieger
+      const decided = game.world.wonders.some((wonder) => wonder.complete);
+      if (!decided && seats.some((seat) => seat.until === null)) return;
       this.tick();
       if (game.winner) {
         for (const seat of seats) {
@@ -229,6 +232,14 @@ export class PlaySession {
       const show = (s: string): string => (s === " " ? "leer" : s);
       return [`${FIELD.top + Math.floor(i / COLS)},${(i % COLS) + 1} ${show(before[i])}→${show(symbol)}`];
     });
+  }
+
+  /** Wie weit es von hier zu einem Feld ist, ohne dass Zeit vergeht. Mit vollen Händen sind Gegenstände ein Hindernis. */
+  distance(row: number, col: number): string {
+    const { pathfinder } = this.game;
+    const path = pathfinder.route(this.me, row, col);
+    if (path) return `${path.steps} ${path.steps === 1 ? "Zug" : "Züge"}`;
+    return pathfinder.route(this.me, row, col, true) ? "eine Figur steht im Weg" : "kein Weg dorthin";
   }
 
   /** Der Stand in Worten, aus Sicht des eigenen Spielers. Ohne versteckte Diamanten, unbekannte Adern und die Absicht des Gegners. */

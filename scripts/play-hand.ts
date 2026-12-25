@@ -41,6 +41,15 @@ function isSecondPlayersKey(code: string): boolean {
 /** Fehler in der Eingabe: Die Partie bleibt, wie sie war. */
 export class InputError extends Error {}
 
+/** Ein Feld wie "12,40". `context` ist die ganze Eingabe, für die Fehlermeldung. */
+export function parseField(text: string, context: string): { row: number; col: number } {
+  const match = /^(\d+)\s*,\s*(\d+)$/.exec(text.trim());
+  if (!match) throw new InputError(`Erwartet zeile,spalte: ${context}`);
+  const [row, col] = [Number(match[1]), Number(match[2])];
+  if (row < FIELD.top || row > FIELD.bottom || col < FIELD.left || col > FIELD.right) throw new InputError(`Feld ausserhalb des Spielfelds: ${context}`);
+  return { row, col };
+}
+
 /** Übersetzt eine Eingabe wie "go 12,40" in einen Befehl für diesen Spieler. */
 export function parseCommand(text: string, player: 0 | 1): PlayCommand {
   const [word, ...rest] = text.trim().split(/\s+/);
@@ -56,10 +65,7 @@ export function parseCommand(text: string, player: 0 | 1): PlayCommand {
     }
     case "go":
     case "work": {
-      const match = /^(\d+)\s*,\s*(\d+)$/.exec(arg);
-      if (!match) throw new InputError(`${word} erwartet zeile,spalte: ${text}`);
-      const [row, col] = [Number(match[1]), Number(match[2])];
-      if (row < FIELD.top || row > FIELD.bottom || col < FIELD.left || col > FIELD.right) throw new InputError(`Feld ausserhalb des Spielfelds: ${text}`);
+      const { row, col } = parseField(arg, text);
       return word === "go" ? { kind: "go", row, col, blockedSince: null } : { kind: "work", row, col, blockedSince: null, acted: false };
     }
     case "wait": {

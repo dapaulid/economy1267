@@ -86,6 +86,47 @@ export function textView(game: Game, [top, left, bottom, right]: Area): string[]
   return lines;
 }
 
+/** Wie eine Zelle in der Feldliste heisst. null: steht nicht darin (Gras, Wände, Fundamente). */
+function cellName(cell: Cell): string | null {
+  if (cell.lock) return null;
+  if (Tiles.isTree(cell)) return "Baum";
+  if (Tiles.isRock(cell, Color.DARK_GRAY)) return "Fels";
+  if (Tiles.isRock(cell, Color.BROWN)) return "Berg";
+  if (Tiles.isRock(cell, Color.BLUE)) return "Teich";
+  if (cell.ch === Glyph.GATE) return "Tor";
+  if (Tiles.isDoorCell(cell) && cell.ch !== Glyph.SPACE) return `Tür ${String.fromCharCode(cell.ch)}`;
+  return Tiles.itemAt(cell) ?? null;
+}
+
+/** Fasst benachbarte Spalten zusammen: 4 15-18 20 */
+function ranges(cols: readonly number[]): string {
+  const runs: [number, number][] = [];
+  for (const col of cols) {
+    const last = runs.at(-1);
+    if (last && last[1] === col - 1) last[1] = col;
+    else runs.push([col, col]);
+  }
+  return runs.map(([from, to]) => (from === to ? String(from) : `${from}-${to}`)).join(" ");
+}
+
+/**
+ * Was in jeder Zeile steht, mit seinen Spalten, statt des Bildes: Im Bild verzählt sich Claude leicht.
+ * `look` liefert die Zelle, die gezeigt werden soll (`pls play` schaut unter die Figuren).
+ */
+export function cellList(look: (row: number, col: number) => Cell | undefined, [top, left, bottom, right]: Area): string[] {
+  const lines: string[] = [];
+  for (let row = top; row <= bottom; row++) {
+    const found = new Map<string, number[]>();
+    for (let col = left; col <= right; col++) {
+      const cell = look(row, col);
+      const name = cell ? cellName(cell) : null;
+      if (name) found.set(name, [...(found.get(name) ?? []), col]);
+    }
+    if (found.size) lines.push(`${String(row).padStart(2)}| ${[...found].map(([name, cols]) => `${name} ${ranges(cols)}`).join(" | ")}`);
+  }
+  return lines;
+}
+
 export const LEGEND: readonly string[] = [
   "Legende:  1 2 Spieler (blau, rot)   a b Arbeiter von 1, 2   ♠ Baum   τ Setzling   ░▒▥ Acker (frisch, wächst, reif)   ◘ Tor   ▣ Fundament",
   "          █▀▄ Fels (Stein)   ▲▴ Berg (Erz, Gold)   ≈~ Teich   ‼ Holz   ▪ Stein   ¡ Wasser   ┬ Picke   ╤ Eisen-Picke   ƒ Brechstange   ♦ Eisen   ◊ Gold",

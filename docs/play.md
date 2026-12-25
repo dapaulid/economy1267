@@ -25,6 +25,8 @@ pls play DATEI "go 12,40" --look-in 8                       # spätestens in 8 Z
 pls play DATEI continue                                     # weitermachen mit dem, was noch läuft
 pls play DATEI "wait 20" --note "Mal sehen, ob er angreift"  # Gedanke dazu, kommt ins Protokoll
 pls play DATEI --resign                                     # aufgeben
+pls play DATEI --cells                                      # Liste statt Bild: was in jeder Zeile steht, mit Spalten
+pls play DATEI --path "9,55 7,18"                           # wie viele Züge es dorthin sind, es vergeht keine Zeit
 pls play --lab scratchpad/a.json --from DATEI --at 9000     # Labor: ab Schritt 9000 einer Aufzeichnung
 pls play --lab scratchpad/b.json --map 7                    # Labor: neues Spielfeld
 ```
@@ -110,8 +112,6 @@ Rot: der "erste Claude", mit dem das Repo am 15.12.2026 anfing. 48 und 45 Entsch
 * **Holz war Rots Engpass:** Nach dem Diamanten brauchte er für jeden Schlag einen neuen Baum und baute eine dritte Werkstatt.
 * **Selbst eingemauert:** Rot legte einen Stein in seinen einzigen Ausgang und musste ihn wieder aufheben (6:04).
 * **Verzählt** haben sich beide schon in den Spalten (Rot hier, Blau in Partie 4 gegen Claudy).
-* **Werkzeug, offen:** Nach dem letzten Gold meldet `pls play` den Sieg noch nicht, weil das Spiel ihn erst einen Schritt
-  später feststellt. Bis dahin sagt auch die Aufzeichnung "kein Sieger". Umweg: einmal `"wait 2"` nachschicken.
 
 Was Rot nachher dazu schrieb:
 
@@ -121,8 +121,15 @@ Was Rot nachher dazu schrieb:
 * **Früher erkunden:** mit einer Eisen-Picke Gold suchen, statt mit Holz-Picken einzeln zu testen (viermal Eisen vor dem ersten Gold).
 * **Vor dem Ablegen auf die 3x3 Felder schauen:** Die Ware landet auf dem ersten freien Feld von links oben.
 
-Wünsche ans Werkzeug, noch nicht entschieden: eine Liste der Felder mit ihren Spalten (beide haben sich dafür ein eigenes
-Skript gebaut) und die Weglänge, bevor es losgeht ("Weg: 34 Züge").
+Was Dani beim Film auffiel:
+
+* **Kaum Interaktion.** Blau klaute ein Eisen, sonst spielte jeder für sich. Rot holte Blaus Gold nie, auch nicht, als er
+  mit fertigem Weltwunder 8 zu 3 führte, und liess ihn am Schluss die letzten zwei Gold ungestört heimtragen.
+* **Rot war mehr mit sich selbst beschäftigt**, Blau beobachtete ihn genauer.
+* **Ohne den Diamanten** wäre es wohl nicht so knapp geworden.
+
+Seither ergänzt (25.12.2026): Der Aufruf mit dem letzten Gold meldet den Sieg sofort (vorher fehlte der Sieger sogar in der
+Aufzeichnung, bis man noch einmal wartete), `--cells` und `--path`.
 
 ## Technik
 

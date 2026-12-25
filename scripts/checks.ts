@@ -25,7 +25,7 @@ import { VGA, screenToPng } from "./png";
 import { isTrap } from "../src/ai/traps";
 import { MOVE_TICKS } from "./play-hand";
 import { PlaySession, branch, newDuel, newRecording } from "./play-session";
-import { textView } from "./text-view";
+import { cellList, textView } from "./text-view";
 import { FilmPlayer, FilmWriter, parseFilm, type Film } from "../src/ui/film";
 import { APP_VERSION, GAME_VERSION, versionHint } from "../src/version";
 
@@ -623,6 +623,57 @@ console.log("\nDuell Claude gegen Claude");
   check("der Gegner sieht weder Befehle noch Gedanken", rival.due && !shown.includes("10,10") && !shown.includes("geheimer Plan"));
   rival.resign();
   check("Aufgeben beendet das Duell für beide", new PlaySession(reload(rival.recording), 0).over && new PlaySession(reload(rival.recording), 0).due && rival.status()[0].includes("Spieler 2 hat aufgegeben"));
+}
+
+// Das letzte Gold: Den Sieger stellt das Spiel erst einen Schritt später fest. Der Aufruf muss ihn trotzdem schon melden.
+for (const duel of [false, true]) {
+  const recording = duel ? newDuel(1, 5) : newRecording(1, 5, "match");
+  if (duel) {
+    // Der Gegner hat schon entschieden: Er wartet lange
+    recording.play!.log.push({ step: 0, input: "wait 500", result: "", player: 1 });
+    recording.play!.duel![1] = { queue: [{ kind: "wait", ticks: 500 * MOVE_TICKS }], until: 500 * MOVE_TICKS, report: [], seen: "", entry: 0 };
+  }
+  const session = new PlaySession(recording);
+  const { world, builder, placement } = session.game;
+  const me = world.players[0];
+  for (let row = 8; row < 19 && !world.wonderOf(me); row++) {
+    for (let col = 6; col < 75 && !world.wonderOf(me); col++) {
+      if (!placement.fits(B.WONDER, row, col)) continue;
+      [me.row, me.col] = [row, col];
+      builder.build(me, B.WONDER);
+      builder.finish(me);
+    }
+  }
+  const wonder = world.wonderOf(me)!;
+  const [gate] = wonder.gates;
+  wonder.gold = WONDER_GOLD - 1;
+  me.item = "Gold";
+  [me.row, me.col] = [gate.row + 1, gate.col];
+  const report = session.run(["keys U"], 5);
+  check(`das letzte Gold meldet den Sieg im selben Aufruf (${duel ? "Duell" : "gegen Claudy"})`, report.at(-1) === "Die Partie ist entschieden." && recording.end.winner === 0 && session.over && session.due);
+}
+
+// Feldliste und Weglänge
+{
+  const session = new PlaySession(newRecording(7, 5, "match"));
+  const { game } = session;
+  // Aus der Liste zurückgerechnet müssen genau die Bäume herauskommen, die auf dem Bildschirm stehen
+  const listed = cellList((row, col) => game.world.screen.get(row, col), [2, 2, 19, 79]).flatMap((line) => {
+    const [row, ...groups] = line.split("| ");
+    const trees = groups.map((group) => group.trim()).find((group) => group.startsWith("Baum "));
+    return (trees?.split(" ").slice(1) ?? []).flatMap((part) => {
+      const [from, to = from] = part.split("-").map(Number);
+      return Array.from({ length: to - from + 1 }, (_, i) => `${Number(row)},${from + i}`);
+    });
+  });
+  const trees: string[] = [];
+  for (let row = 2; row <= 19; row++) for (let col = 2; col <= 79; col++) if (Tiles.isTree(game.world.screen.get(row, col)!)) trees.push(`${row},${col}`);
+  check("die Feldliste nennt genau die Bäume auf dem Spielfeld", trees.length > 10 && listed.join(" ") === trees.join(" "));
+
+  const announced = parseInt(session.distance(10, 10), 10);
+  const quiet = game.ticks === 0 && session.recording.keys.length === 0;
+  session.run(["go 10,10"], 1000);
+  check("die Weglänge stimmt mit den gelaufenen Zügen überein und kostet keine Zeit", quiet && announced > 0 && session.recording.keys.length === announced);
 }
 
 // ---- Filme (pls film, src/ui/film.ts) -------------------------------------------------------------

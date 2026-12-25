@@ -17,15 +17,17 @@
  *   --note "..."   was Claude dabei denkt, kommt ins Protokoll der Datei
  *   --full         das ganze Spielfeld zeigen statt nur der Änderungen
  *   --area z,s,z,s einen Ausschnitt zeigen
+ *   --cells        statt des Bildes eine Liste: was in jeder Zeile steht, mit Spalten (auch mit --area)
+ *   --path "z,s z,s"  wie viele Züge es bis zu diesen Feldern sind, ohne dass Zeit vergeht
  *   --legend       die Zeichen erklären
  */
 import { closeSync, existsSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { COLS, FIELD } from "../src/config";
 import { parseRecording, type Recording } from "../src/ui/recording";
-import { InputError } from "./play-hand";
+import { InputError, lookAt, parseField } from "./play-hand";
 import { PlaySession, branch, newDuel, newRecording } from "./play-session";
-import { LEGEND, textView, type Area } from "./text-view";
+import { LEGEND, cellList, textView, type Area } from "./text-view";
 
 /** Ein Zug sind 220 ms. 14 Züge sind etwa 3 s, so lange dauert auch ein Baum. */
 const DEFAULT_LOOK_IN = 14;
@@ -42,8 +44,8 @@ const WRITE_ATTEMPTS = 100;
 const WRITE_RETRY_MS = 20;
 const LOCK_RETRY_MS = 20;
 
-const WITH_VALUE = ["new", "lab", "from", "at", "map", "ai", "look-in", "note", "area", "duel", "as"];
-const FLAGS = ["full", "legend", "resign"];
+const WITH_VALUE = ["new", "lab", "from", "at", "map", "ai", "look-in", "note", "area", "duel", "as", "path"];
+const FLAGS = ["full", "legend", "resign", "cells"];
 
 function parseArgs(args: readonly string[]): { words: string[]; options: Map<string, string> } {
   const words: string[] = [];
@@ -183,6 +185,8 @@ async function main(): Promise<void> {
   const area = parseArea(options.get("area"));
   const lookIn = whole(options, "look-in") ?? DEFAULT_LOOK_IN;
   const note = options.get("note");
+  const path = options.get("path");
+  const targets = path?.trim().split(/\s+/).map((field) => parseField(field, `--path "${path}"`)) ?? [];
   const created = options.get("new") ?? options.get("lab") ?? options.get("duel");
   const file = created ?? words.shift();
   if (file === undefined) throw new InputError('Aufruf: pls play DATEI ["go 12,40" ...]   oder   pls play --new DATEI');
@@ -208,9 +212,14 @@ async function main(): Promise<void> {
 
   for (const line of session.report) console.log(`> ${line}`);
   console.log(session.status().join("\n"));
+  for (const { row, col } of targets) console.log(`Weg nach ${row},${col}: ${session.distance(row, col)}`);
   const changes = session.changes();
-  const full = options.has("full") || (!area && (!session.report.length || changes.length > MANY_CHANGES));
-  if (full || area) console.log(textView(session.game, area ?? [1, 1, FIELD.bottom + 1, COLS]).join("\n"));
+  const cells = options.has("cells");
+  const { game } = session;
+  if (cells) console.log(cellList((row, col) => lookAt(game, row, col), area ?? [FIELD.top, FIELD.left, FIELD.bottom, FIELD.right]).join("\n"));
+  // Wer nur nach einem Weg oder der Liste fragt, braucht das Bild nicht
+  const full = options.has("full") || (!area && !cells && !targets.length && (!session.report.length || changes.length > MANY_CHANGES));
+  if (full || (area && !cells)) console.log(textView(game, area ?? [1, 1, FIELD.bottom + 1, COLS]).join("\n"));
   if (!full && changes.length) console.log(`Geändert: ${changes.join("  ")}`);
   if (options.has("legend") || created !== undefined) console.log(LEGEND.join("\n"));
 }
