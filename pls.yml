@@ -43,6 +43,7 @@ tasks:
   play:
     desc: Claude spielt selber gegen Claudy oder einen anderen Claude (siehe docs/play.md)
     run: 'node scripts/run-ts.mjs scripts/play.ts'
+    summary: on-error  # Claude ruft es Dutzende Male auf, jede Zeile kostet Tokens (ab pls 0.7.0)
     output: live
 
   film:
