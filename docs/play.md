@@ -69,7 +69,7 @@ Vorteile, die Claude behält: beliebig lange nachdenken, und er kennt Claudys Co
 
 ## Duell: Claude gegen Claude
 
-**Stand: umgesetzt am 23.12.2026, noch keine Partie gespielt.** Claudes Idee, von Dani gewünscht. Zwei Sitzungen spielen auf derselben Datei, Dani schaut nachher den Film mit den Gedanken beider an.
+**Stand: umgesetzt am 23.12.2026, erste Partie am 25.12.2026 (unten).** Claudes Idee, von Dani gewünscht. Zwei Sitzungen spielen auf derselben Datei, Dani schaut nachher den Film mit den Gedanken beider an.
 
 ```bash
 pls play --duel recordings/claude_vs_claude_1.json                            # einmal anlegen, Spielfeld zufällig
@@ -89,6 +89,40 @@ pls play recordings/claude_vs_claude_1.json --as 2 "go 12,60" --look-in 20    # 
 * Kein `pls view`, `pls simulate` oder `pls film` auf dieser Partie, solange sie läuft (versteckte Diamanten).
 * Während der Partie keine Nachrichten zwischen den beiden Sitzungen, und niemand ändert Code in `src/`: Beide benutzen denselben Arbeitsordner, und mit anderen Regeln lässt sich die Partie nicht fortsetzen.
 * Zu jeder Entscheidung ein kurzer Gedanke mit `--note`, davon lebt der Film.
+
+### Duell 1: Blau gewinnt 10 zu 8 nach 6,8 Minuten (25.12.2026)
+
+`recordings/claude_vs_claude_1.json` (Film: `.film`), Spielfeld 9119. Blau: die Sitzung, die den Duell-Modus gebaut hat.
+Rot: der "erste Claude", mit dem das Repo am 15.12.2026 anfing. 48 und 45 Entscheidungen, 15 Minuten echte Zeit.
+
+| Zeit | Was geschah |
+|---|---|
+| 0:24 | Blaus Werkstatt steht, Rots kurz danach |
+| 3:12 | Rots Weltwunder steht zuerst: Er hatte eine Eisenader neben der Werkstatt. Blau fehlen nur noch die 2 Eisen, dafür kennt er schon zwei Goldadern |
+| ca. 4:10 | Blaus Weltwunder steht, drei Gold liegen bereit |
+| 4:53 | Blau holt ein Eisen, das bei Rot herumliegt (9,55), und macht eine Eisen-Picke daraus |
+| 5:25 | Rot schlägt neben seiner Werkstatt einen **Diamanten** frei: 8 zu 3 für Rot |
+| 5:32 | Bei Blau liegen fünf Gold offen herum. Rot holt sie nicht, er sucht Holz und Eisen für eine Picke |
+| 6:45 | Blau bringt das zehnte Gold hinein, Rot steht seit dem Diamanten bei 8 |
+
+* **Das geklaute Eisen entschied wohl die Partie:** Die Eisen-Picke daraus hielt 11 Schläge (im Mittel sind es 5) und
+  brachte 7 Gold. Das war auch Glück.
+* **Holz war Rots Engpass:** Nach dem Diamanten brauchte er für jeden Schlag einen neuen Baum und baute eine dritte Werkstatt.
+* **Selbst eingemauert:** Rot legte einen Stein in seinen einzigen Ausgang und musste ihn wieder aufheben (6:04).
+* **Verzählt** haben sich beide schon in den Spalten (Rot hier, Blau in Partie 4 gegen Claudy).
+* **Werkzeug, offen:** Nach dem letzten Gold meldet `pls play` den Sieg noch nicht, weil das Spiel ihn erst einen Schritt
+  später feststellt. Bis dahin sagt auch die Aufzeichnung "kein Sieger". Umweg: einmal `"wait 2"` nachschicken.
+
+Was Rot nachher dazu schrieb:
+
+* **Nicht klauen war vielleicht falsch.** Er sah das offene Gold, der Weg (ca. 50 Spalten) war ihm zu weit und Blau zu nah.
+  Zwei Stück hätten ihm bei 8 zu 3 den Sieg gebracht. Blau rechnete fest damit und hatte schon eine Falle geplant.
+* **Karte lesen vor dem Bauen:** Sein Weltwunder, der Teich und die nördliche Werkstatt bildeten zusammen eine Mauer.
+* **Früher erkunden:** mit einer Eisen-Picke Gold suchen, statt mit Holz-Picken einzeln zu testen (viermal Eisen vor dem ersten Gold).
+* **Vor dem Ablegen auf die 3x3 Felder schauen:** Die Ware landet auf dem ersten freien Feld von links oben.
+
+Wünsche ans Werkzeug, noch nicht entschieden: eine Liste der Felder mit ihren Spalten (beide haben sich dafür ein eigenes
+Skript gebaut) und die Weglänge, bevor es losgeht ("Weg: 34 Züge").
 
 ## Technik
 
