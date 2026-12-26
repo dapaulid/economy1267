@@ -27,6 +27,7 @@ Diese Datei wird bei jeder Anfrage mitgeladen, darum stehen hier nur Regeln und 
 | Balancing messen, Ideen dazu | `docs/balancing.md` |
 | Weltwunder und Diamanten (2.0), Tore für alle Gebäude (3.0, geplant) | `docs/wonder-diamonds.md`, `docs/gates.md` |
 | Siegbedingung mit Würsten und Gold (Richtfest, für 3.0) | `docs/wonder-feast.md` |
+| Arbeiter: Zuständigkeiten, Sichtweite (Worker Update, geplant) | `docs/workers.md` |
 | Version, Changelog, Release | `docs/versioning.md` |
 | interessante Stellen als Token (`pls test` prüft ihr `chk`) | `docs/tokens.md` |
 
